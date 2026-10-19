@@ -1,0 +1,24 @@
+--- saved_pose.py
++++ saved_pose.py
+@@ -1,5 +1,6 @@
+ """Named seven-joint return through MoveIt with feedback and browser deadman."""
+ import math
+ from .motion_speed import positive_speed, model_speed_limits, trajectory_speed_scale
++from .initial_pose import load_initial_target
+ import time
+ 
+@@ -38,8 +39,11 @@
+ def select_pose(data, limits):
+     key = data.get('pose_id', 'recognition')
+-    if key not in POSES:
+-        raise ValueError('未知的记录位置')
+-    name, target = POSES[key]
++    if key == 'initial':
++        name, target = '初始位置', load_initial_target()
++    else:
++        if key not in POSES:
++            raise ValueError('未知的记录位置')
++        name, target = POSES[key]
+     for joint, value in target.items():
+         lo, hi = limits[joint]
+         if not lo <= value <= hi:

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nav-sdk"
+version = "0.1.0"
+description = "Python SDK and CLI for the FISHNAV navigation controller"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "FISHNAV" }]
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+topics = ["websocket-client>=1.6"]
+webrtc = []
+media = ["aiortc>=1.9", "Pillow>=10", "pyOpenSSL>=24"]
+
+[project.scripts]
+navsdk = "nav_sdk.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nav_sdk*"]

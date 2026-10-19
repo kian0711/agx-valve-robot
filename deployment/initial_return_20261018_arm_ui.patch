@@ -1,0 +1,25 @@
+--- arm_ui.py
++++ arm_ui.py
+@@ -68 +68,2 @@
+- handle_vertical:{button:'goHandleVertical',status:'handleVerticalStatus',speed:'handleVerticalSpeed',record:'handleVerticalData'}
++ handle_vertical:{button:'goHandleVertical',status:'handleVerticalStatus',speed:'handleVerticalSpeed',record:'handleVerticalData'},
++ initial:{button:'goInitial',status:'initialStatus',speed:'initialSpeed',record:'initialJointData'}
+@@ -71 +72,2 @@
+  const record=JSON.parse(document.getElementById(savedPoseControls[poseId].record).textContent);
++ if(!Array.isArray(record.joint_names)||record.joint_names.length!==7||!Array.isArray(record.joint_rad)||record.joint_rad.length!==7||record.joint_rad.some(v=>!Number.isFinite(v)))return '记录位置的七关节数据无效，暂不可执行。';
+@@ -231 +233,7 @@
+     from .saved_pose import POSES
++    from .initial_pose import load_initial_target
++    try:
++        initial_target=load_initial_target()
++        initial_data=json.dumps({'name':'初始位置','joint_names':list(initial_target),'joint_rad':list(initial_target.values())},ensure_ascii=False)
++    except (OSError,ValueError,TypeError):
++        initial_data=json.dumps({'name':'初始位置','joint_names':[],'joint_rad':[]},ensure_ascii=False)
+@@ -239 +247,4 @@
+         paired_note = ('<p class="hint">已与 <a href="/hm-motor">HM 电机旋转任务</a>配对；到位并停稳后自动载入绑定参数，仍需在电机页确认安全并手动点击执行。</p>' if key == 'handle_horizontal' else '')
++        initial_control = (f'''<div class="toolbar" style="margin-top:12px"><label>初始位关节速度（°/s） <input id="initialSpeed" type="number" min="0" step="any" value="10" required style="width:110px"></label><button id="goInitial" onclick="goValveRecognitionPosition('initial')" disabled>一键机械臂回初始位置</button></div>
++<p id="initialStatus" class="hint" role="status">使用已保存的初始位置；执行前请清空机械臂运动范围。</p>
++<pre id="initialJointData" hidden>{initial_data}</pre>''' if key == 'handle_vertical' else '')
+@@ -244 +255,2 @@
+ {paired_note}
++{initial_control}

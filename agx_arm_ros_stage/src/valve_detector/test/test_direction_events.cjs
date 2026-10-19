@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(process.argv[2],'utf8');const code=source.slice(source.indexOf('<script>')+8,source.indexOf('</script>'));
+class Element{constructor(){this.listeners={};this.dataset={};this.disabled=false;this.value='';this.classList={add(){},remove(){}};}addEventListener(n,f){(this.listeners[n]??=[]).push(f);}fire(n,e={}){for(const f of this.listeners[n]||[])f(e);}reportValidity(){return true;}setPointerCapture(){}getBoundingClientRect(){return {left:0,top:0,right:100,bottom:100};}}
+const buttons=['forward','back','left','right','turn_left','turn_right'].map(direction=>{const b=new Element();b.dataset.drive=direction;return b;});
+const elements=new Map();for(const id of ['Stop','Linear','Angular','Status'])elements.set('chassisDirection'+id,new Element());elements.get('chassisDirectionLinear').value='.1';elements.get('chassisDirectionAngular').value='.2';
+const sent=[],intervals=[],window=new Element(),document=new Element();document.hidden=false;document.querySelectorAll=()=>buttons;document.getElementById=id=>elements.get(id);
+const scope={window,document,crypto:{randomUUID:()=> 'test'},Date,Math,Number,JSON,Error,AbortSignal,
+setTimeout:()=>0,setInterval:(f)=>intervals.push(f),fetch:async(path,opts={})=>{if(opts.body)sent.push(JSON.parse(opts.body));return {ok:true,json:async()=>({ok:true,connected:true,active:false,message:'ready'})};}};
+vm.createContext(scope);vm.runInContext(code,scope);const flush=()=>new Promise(r=>setImmediate(r));
+(async()=>{await flush();const b=buttons[0];b.onpointerdown({button:0,pointerId:1,preventDefault(){}});await flush();assert.equal(sent.at(-1).action,'start');await intervals[0]();assert.equal(sent.at(-1).action,'pulse');b.fire('pointerup');await flush();assert.equal(sent.at(-1).action,'stop');
+b.onpointerdown({button:0,pointerId:2,preventDefault(){}});window.fire('blur');await flush();assert.equal(sent.at(-1).action,'stop');
+b.onkeydown({key:'Enter',repeat:false,preventDefault(){}});const starts=sent.filter(d=>d.action==='start').length;b.onkeydown({key:'Enter',repeat:true,preventDefault(){}});assert.equal(sent.filter(d=>d.action==='start').length,starts);b.onkeyup({key:'Enter'});await flush();assert.equal(sent.at(-1).action,'stop');
+b.onpointerdown({button:0,pointerId:3,preventDefault(){}});b.onpointermove({clientX:150,clientY:20});await flush();assert.equal(sent.at(-1).action,'stop');console.log('PASS: press, heartbeat, release, blur, key repeat and pointer exit');})().catch(e=>{console.error(e);process.exitCode=1;});

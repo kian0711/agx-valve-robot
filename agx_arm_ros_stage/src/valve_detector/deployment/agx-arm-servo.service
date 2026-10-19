@@ -1,0 +1,15 @@
+[Unit]
+Description=AGX continuous jogging Servo
+PartOf=agx-studio.target
+After=agx-arm-driver.service agx-arm-planning.service
+Requires=agx-arm-driver.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dog/agx_arm_ws
+ExecStart=/bin/bash /home/dog/agx_arm_ws/boot/run-arm-servo.sh
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group

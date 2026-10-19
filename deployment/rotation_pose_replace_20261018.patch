@@ -1,0 +1,22 @@
+--- saved_pose.py
++++ saved_pose.py
+@@ -19,5 +19,5 @@
+ ROTATION_TARGET = dict(zip(TARGET, [
+-    -0.019879300180215415, -0.49391072502187533, 0.0512777734235934,
+-    2.178258172951523, 0.2106263341306757, -0.0010122909661567112,
+-    -0.10526080718777801]))
++    -1.2903568225844477, -1.6764061998330735, 0.11842058974781526,
++    1.2152902114561717, 1.273043156404664, 0.5252393850951735,
++    1.5348076376187736]))
+ POSES = {'recognition': (POSE_NAME, TARGET),
+--- arm_ui.py
++++ arm_ui.py
+@@ -33 +33 @@
+-<p class="hint">已保存 · 2026-10-18 14:59:33 · 以下为记录的七关节角度。</p>
++<p class="hint">已更新 · 来源：2026-10-18 15:23:05 示教记录 · 以下为记录的七关节角度。</p>
+@@ -35 +35 @@
+-<div><dt>J1</dt><dd style="margin:0">−1.139°</dd></div><div><dt>J2</dt><dd style="margin:0">−28.299°</dd></div><div><dt>J3</dt><dd style="margin:0">2.938°</dd></div><div><dt>J4</dt><dd style="margin:0">124.805°</dd></div><div><dt>J5</dt><dd style="margin:0">12.068°</dd></div><div><dt>J6</dt><dd style="margin:0">−0.058°</dd></div><div><dt>J7</dt><dd style="margin:0">−6.031°</dd></div>
++<div><dt>J1</dt><dd style="margin:0">−73.932°</dd></div><div><dt>J2</dt><dd style="margin:0">−96.051°</dd></div><div><dt>J3</dt><dd style="margin:0">6.785°</dd></div><div><dt>J4</dt><dd style="margin:0">69.631°</dd></div><div><dt>J5</dt><dd style="margin:0">72.940°</dd></div><div><dt>J6</dt><dd style="margin:0">30.094°</dd></div><div><dt>J7</dt><dd style="margin:0">87.938°</dd></div>
+@@ -37 +37 @@
+-<details><summary class="hint">查看完整关节数据（弧度）</summary><pre id="valveRotationJointData" style="white-space:pre-wrap;overflow-wrap:anywhere">{"name":"旋转阀门的位置","joint_names":["joint1","joint2","joint3","joint4","joint5","joint6","joint7"],"joint_rad":[-0.019879300180215415,-0.49391072502187533,0.0512777734235934,2.178258172951523,0.2106263341306757,-0.0010122909661567112,-0.10526080718777801]}</pre></details>
++<details><summary class="hint">查看完整关节数据（弧度）</summary><pre id="valveRotationJointData" style="white-space:pre-wrap;overflow-wrap:anywhere">{"name":"旋转阀门的位置","record":"当前关节位置_20261018_152305","joint_names":["joint1","joint2","joint3","joint4","joint5","joint6","joint7"],"joint_rad":[-1.2903568225844477,-1.6764061998330735,0.11842058974781526,1.2152902114561717,1.273043156404664,0.5252393850951735,1.5348076376187736]}</pre></details>
