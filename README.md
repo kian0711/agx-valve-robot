@@ -1,44 +1,66 @@
-# AGX Valve Robot · 小狗开阀门
+# agx_arm_ws
 
-ROS 2 Humble / Jetson 上的机械臂、相机阀门识别、四足底盘通信与独立阀门电机项目。
+Jetson 实机工作空间，源目录：`/home/dog/agx_arm_ws`。
 
-## 入口
+本仓库 `main` 按完整 ROS 工作空间组织，包含 `src/` 下各功能包和 SDK、`boot/`、部署服务、工作空间说明和教程。不是单独的 `valve_detector` 包。
 
-- [项目使用与维护教程](项目使用与维护教程.md)：部署、启动、网页操作、备份及故障排查。
-- [ROS 工程](agx_arm_ros_stage/README.md)：Nero 驱动、模型和 MoveIt 配置。
-- [底盘通信交接](Jetson与底盘通信交接.md)：hrsnav API 和网络职责。
-- [Web 审查记录](docs/Web逻辑审查与修复_20261018.md)。
+## 目录
 
-网页服务在 Jetson 的 8082 端口：`/studio` 为相机和机械臂，`/dog-ops` 为底盘任务，`/hm-motor` 为独立电机。机械臂使用 can0，独立 HM 电机使用 can2。
+```text
+agx_arm_ws/
+├── src/
+│   ├── agx_arm_ros/              # 机械臂、模型、MoveIt、阀门识别、HM 电机
+│   ├── OrbbecSDK_ROS2/          # 相机驱动和所需厂商 SDK 资源
+│   ├── hrsnav/                  # 底盘通信 SDK、API 文档及回位脚本
+│   └── fmindos_sdk/             # 实机工作空间附属 SDK
+├── boot/                       # 当前服务启动脚本
+├── deployment/systemd/          # 有效用户/系统服务与覆盖配置
+├── docs/                       # 教程和相关文档
+├── WORKSPACE_MAP.md             # 原工作空间说明
+├── WORKSPACE_SNAPSHOT.json      # 远端快照文件、模式和 SHA-256
+└── UPLOAD_MANIFEST.json         # 来源、运行版差异、脱敏和 ROS 包清单
+```
 
-## 仓库范围
+`build/`、`install/`、日志、照片数据、旧备份及缓存可重新生成，不作为源代码上传。厂商 SDK 自带的库属于源目录依赖资源，与工作空间编译输出不同，保留在原位置。
 
-本仓库保留本地项目源码、模型网格、配置、教程、测试和专项部署补丁。`agx_arm_ros_stage/*_update`、`deployment/`、点开头的暂存目录属于不同时间的修改/部署快照，不应按修改时间盲目叠加到真机。
+部分部署过的 Python 模块在原始 `src` 与当前 `install` 中不一致。本次上传副本用当前运行版补齐这些模块，路径和原始/运行版哈希记录在清单中；Jetson 原文件未修改。
 
-`nero_web/` 和 `nero_tcp_gui/` 是早期 Windows 控制入口，与 Jetson 上当前 Web 的部署方式不同。
+## 使用文档
 
-首次代码归档时间为 2026-10-19。远端同步状态和文件校验信息见 [SOURCE_MANIFEST.json](SOURCE_MANIFEST.json)；它明确区分本地归档与是否已核对 Jetson。
+- [项目使用与维护教程](docs/项目使用与维护教程.md)
+- [原工作空间说明](WORKSPACE_MAP.md)
+- 源码中各功能包自己的 README 和许可证。
 
-## 依赖与构建
+教程包含部分 Windows 历史工程路径，远端工作空间的实际位置以本 README 和上传清单为准。
 
-请先阅读教程，准备与硬件匹配的 ROS 2 Humble、MoveIt/Servo、Orbbec 驱动、pyAgxArm 和 hrsnav。依赖以相应 `package.xml`、`setup.py`、锁文件和上游项目的许可证为准。
+## 编译
+
+设备环境为 ROS 2 Humble。先按各功能包要求安装匹配的 pyAgxArm、相机 SDK、MoveIt/Servo 及 Python 依赖，再执行：
 
 ```bash
 cd /home/dog/agx_arm_ws
 source /opt/ros/humble/setup.bash
-colcon build --packages-select valve_detector
+rosdep install --from-paths src --ignore-src -r -y --rosdistro humble
+colcon build
 source install/setup.bash
 ```
 
-上述命令仅演示已有完整工作空间的构建；历史暂存源码不保证与当前真机运行版一致。导入包、规划通过或软件测试成功，都不代表实物动作已验收。
+已有设备只修改某个包时，可使用 `colcon build --packages-select <包名>`。不要同时启动两套机械臂驱动或手动启动与 systemd 重复的节点。
 
-## 数据和凭据
+```bash
+export ROS_DOMAIN_ID=0
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+systemctl --user status agx-studio.target agx-web.service --no-pager
+```
 
-- 不包含安装包、PDF/海报输出、node_modules、虚拟环境、编译产物、运行日志和大压缩备份。
-- 发现的凭据字面值已在上传副本中移除或改为环境变量输入；原工程保持不变。需要凭据的 Python 示例可通过 `AGX_PASSWORD` 环境变量提供。
-- 不上传 `.env`、SSH 私钥、浏览器凭据或设备运行时登录配置。设备零点、硬件限位、标定和记录位置不能直接套用到其他机器。
-- 现有第三方许可证保留在原目录。本仓库不对厂商代码另行授权，也不将其统一改为其他许可证。
+`boot/` 和 systemd 配置使用实机绝对路径、相机串号、CAN 硬件映射及外部启动文件，迁移到新机器前必须按实际设备调整。仓库不包含设备登录密码、Token、私钥，也不包含 `/home/dog/.config/agx-studio` 的私密运行配置。
 
-## 当前限制
+## 网页
 
-垂直按把手记录的 J7 为 93.528°，超过当前模型/SDK 的 ±90°，不会强行解锁；需重新示教或依据厂家资料核对限位。底盘及接触转阀的实际效果仍需逐项现场核验。
+- `/studio`：相机、机械臂、保存位置、底盘方向控制。
+- `/dog-ops`：底盘连接、地图、点位和任务。
+- `/hm-motor`：独立 HM 阀门电机。
+
+当前实机地址为 `http://192.168.10.45:8082`，具体配置参见教程。编译和启动配置不是运动验收；执行前需核对现场状态及程序就绪提示。
+
+先前上传的 Windows 本地项目归档保留在分支 `local-project-archive-20261019`，不混入此工作空间根目录。

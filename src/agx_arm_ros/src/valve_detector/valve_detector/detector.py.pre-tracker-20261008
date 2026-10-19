@@ -1,0 +1,96 @@
+"""Model-free circular valve-wheel detector using progressive Hough thresholds.
+
+This detects circular geometry, not the semantic class of every valve. A high
+score means the circumference has strong edge support, not VLM confidence.
+"""
+
+from dataclasses import dataclass
+from typing import List, Tuple
+
+import cv2
+import numpy as np
+
+
+@dataclass
+class ValveDetection:
+    x: int
+    y: int
+    width: int
+    height: int
+    score: float
+
+
+def _clip_box(x: int, y: int, w: int, h: int, image_shape) -> Tuple[int, int, int, int]:
+    height, width = image_shape[:2]
+    x = max(0, min(x, width - 1))
+    y = max(0, min(y, height - 1))
+    w = max(1, min(w, width - x))
+    h = max(1, min(h, height - y))
+    return int(x), int(y), int(w), int(h)
+
+
+def _circumference_support(edge_band: np.ndarray, cx: float, cy: float,
+                           radius: float) -> Tuple[float, float]:
+    """Return visible circumference fraction and fraction supported by edges."""
+    angles = np.linspace(0.0, 2.0 * np.pi, 120, endpoint=False)
+    xs = np.rint(cx + radius * np.cos(angles)).astype(int)
+    ys = np.rint(cy + radius * np.sin(angles)).astype(int)
+    height, width = edge_band.shape
+    visible = (xs >= 0) & (xs < width) & (ys >= 0) & (ys < height)
+    coverage = float(np.mean(visible))
+    if not np.any(visible):
+        return coverage, 0.0
+    support = float(np.mean(edge_band[ys[visible], xs[visible]] > 0))
+    return coverage, support
+
+
+def detect_valves(image: np.ndarray, min_radius: int = 35,
+                  max_radius: int = 0, min_score: float = 0.65,
+                  max_detections: int = 10) -> List[ValveDetection]:
+    """Return one well-supported wheel circle, or none if ambiguous.
+
+    Search starts with a strict Hough vote threshold and gradually relaxes it.
+    Large enclosure circles are excluded by the radius bound; an accepted
+    circle also needs edge support around most of its circumference.
+    """
+    if image is None or image.size == 0 or max_detections < 1:
+        return []
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (7, 7), 1.5)
+    height, width = gray.shape[:2]
+    min_radius = max(1, int(min_radius))
+    if max_radius <= 0:
+        max_radius = max(min_radius + 1, min(height, width) // 4)
+    max_radius = int(max_radius)
+    if max_radius <= min_radius:
+        return []
+
+    edges = cv2.Canny(blurred, 70, 160)
+    edge_band = cv2.dilate(edges, np.ones((9, 9), dtype=np.uint8))
+    for votes in range(70, 24, -5):
+        circles = cv2.HoughCircles(
+            blurred, cv2.HOUGH_GRADIENT, dp=1.2,
+            minDist=max(30, min(height, width) // 10),
+            param1=100, param2=votes,
+            minRadius=min_radius, maxRadius=max_radius,
+        )
+        if circles is None:
+            continue
+        accepted = []
+        for cx, cy, radius in circles[0]:
+            coverage, support = _circumference_support(edge_band, cx, cy, radius)
+            if coverage < 0.9 or support < min_score:
+                continue
+            r = int(round(radius))
+            x, y, w, h = _clip_box(
+                int(round(cx)) - r, int(round(cy)) - r,
+                2 * r, 2 * r, image.shape,
+            )
+            accepted.append(ValveDetection(x, y, w, h, support))
+        if len(accepted) == 1:
+            return accepted
+        if len(accepted) > 1:
+            # No semantic cue to decide which of several strong circles is the
+            # valve. Publishing no target is safer than arbitrarily picking one.
+            return []
+    return []

@@ -1,0 +1,12 @@
+valve_detector:
+  ros__parameters:
+    # Change this to the actual topic shown by: ros2 topic list | findstr image
+    image_topic: /camera/color/image_raw
+    detections_topic: /valve_detector/detections
+    annotated_image_topic: /valve_detector/image_annotated
+    json_topic: /valve_detector/detections_json
+    min_radius_px: 12
+    max_radius_px: 0
+    min_score: 0.35
+    max_detections: 10
+    publish_annotated_image: true

@@ -1,0 +1,57 @@
+"""Bounds for continuous Servo output, independent of ROS and hardware."""
+import math
+
+
+def validate_servo_setpoint(names, positions, velocities, actual, limits,
+                            velocity_ceiling=math.radians(5.1)):
+    if len(names) != len(positions) or len(set(names)) != len(names) or set(names) != set(limits):
+        raise ValueError('Servo 轨迹必须包含全部七个关节')
+    if velocities and len(velocities) != len(names):
+        raise ValueError('Servo 速度维数不匹配')
+    target = dict(zip(names,positions))
+    for name,value in target.items():
+        lo,hi = limits[name]
+        if not math.isfinite(value) or not lo <= value <= hi:
+            raise ValueError('Servo 输出超出关节限位')
+        if name not in actual or abs(value-actual[name]) > .02:
+            raise ValueError('Servo 输出与实测位置偏差过大')
+    if any(not math.isfinite(v) or abs(v) > velocity_ceiling for v in velocities):
+        raise ValueError('Servo 关节速度超限')
+    return [target[name] for name in limits]
+
+
+def validate_servo_stream_setpoint(names, positions, velocities, actual, limits, horizon,
+                                   previous=None, elapsed=None, velocity_limits=None):
+    """Bound each accepted command step while retaining the feedback leash."""
+    if not math.isfinite(horizon) or not 0 < horizon <= .1:
+        raise ValueError('Servo 单帧时间跨度无效')
+    if len(velocities)!=len(names):raise ValueError('直接控制需要完整速度反馈')
+    # Servo's reported velocity can briefly exceed its requested speed. The
+    # JS driver only consumes positions, so bound the transmitted position
+    # step below instead of stopping for a small velocity estimate spike.
+    ceilings=velocity_limits or {name:math.radians(5.1) for name in limits}
+    if set(ceilings)!=set(limits) or any(not math.isfinite(v) or v<=0 for v in ceilings.values()):
+        raise ValueError('模型关节速度上限无效')
+    if any(not math.isfinite(v) or abs(v)>ceilings[name]+1e-6 for name,v in zip(names,velocities)):
+        raise ValueError('Servo 关节速度超出模型上限')
+    target=validate_servo_setpoint(names,positions,velocities,actual,limits,max(ceilings.values()))
+    if previous is None:
+        reference=actual
+        step_seconds=min(horizon,.05)
+    else:
+        if set(previous)!=set(limits) or elapsed is None or not math.isfinite(elapsed) or elapsed < 0:
+            raise ValueError('连续点动上一帧状态无效')
+        reference=previous
+        # Servo targets may lead feedback during sustained motion. Bound the
+        # change from the last accepted target using real frame spacing;
+        # validate_servo_setpoint independently keeps it near actual joints.
+        step_seconds=min(elapsed+.01,.2)
+    bounded=[]
+    for name,value in zip(limits,target):
+        max_step=ceilings[name]*step_seconds+2*math.radians(.001)
+        delta=value-reference[name]
+        command=reference[name]+max(-max_step,min(max_step,delta))
+        if abs(command-actual[name])>.02:
+            raise ValueError('直接控制目标与实测位置偏差过大，已停止')
+        bounded.append(command)
+    return bounded

@@ -1,0 +1,86 @@
+{
+  "remote_verified": true,
+  "source_workspace": "/home/dog/agx_arm_ws",
+  "captured_at": "2026-10-19T12:38:19.997211+08:00",
+  "archive_sha256": "5364a2306920c0dd8f6fbfbddb877dbab0ccbc2b3bd4c196ba40c536fe65734c",
+  "runtime_overlays": [
+    {
+      "path": "src/agx_arm_ros/src/valve_detector/valve_detector/chassis_web.py",
+      "source_sha256": "18ba5c48909e51a77216541800146ac6b912ddbc29cfc5d635f4cc12db3a7856",
+      "runtime_sha256": "2a16b35665cb24e6d3f951348e4c76346fb24bbc15103f7780b73d68ab24d88f"
+    },
+    {
+      "path": "src/agx_arm_ros/src/valve_detector/valve_detector/chassis_direction.py",
+      "source_sha256": "5e1307be4aa590e920163beb1a65178d0765bc7eb61cc2ab357ffee49e040811",
+      "runtime_sha256": "913bc20594698a65893f313d181da6a13e6c1630c1e542889fe871bcfd04af15"
+    },
+    {
+      "path": "src/agx_arm_ros/src/valve_detector/valve_detector/web_camera_valve.py",
+      "source_sha256": "38fd814e3992ef0c2eb7ebe741948815fd69eccce8609b1ac48134b56683f127",
+      "runtime_sha256": "1c109f736cf4e99a70c07252f0923c02e1ec3dc80222c43dbd056bb5d63bd556"
+    },
+    {
+      "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/teach_restore.py",
+      "source_sha256": null,
+      "runtime_sha256": "9bdde2192a67c578afbad3b22488e487263f6ffd04eb76583e2b739243460eed"
+    },
+    {
+      "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py",
+      "source_sha256": "0189f4edb72a62a17241ae24c8f11461f11b725c1f1b7dea1c29d84022bb784b",
+      "runtime_sha256": "9c1d802cfa7c09dc3a95dea0f276866c4bb664c1bc4b7bde5a799d3bc4014913"
+    }
+  ],
+  "redactions": [
+    {
+      "path": "src/hrsnav/api/00-authentication.md",
+      "redactions": 2
+    },
+    {
+      "path": "src/hrsnav/api/05-media-devices.md",
+      "redactions": 1
+    },
+    {
+      "path": "src/hrsnav/api/WS_API.md",
+      "redactions": 1
+    },
+    {
+      "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/common.py",
+      "redactions": 1
+    },
+    {
+      "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/create_map_waypoint_nav.py",
+      "redactions": 1
+    },
+    {
+      "path": "src/fmindos_sdk/examples/common.py",
+      "redactions": 1
+    },
+    {
+      "path": "src/fmindos_sdk/examples/create_map_waypoint_nav.py",
+      "redactions": 1
+    },
+    {
+      "path": "src/fmindos_sdk/fmindos_sdk/examples/common.py",
+      "redactions": 1
+    },
+    {
+      "path": "src/fmindos_sdk/fmindos_sdk/examples/create_map_waypoint_nav.py",
+      "redactions": 1
+    },
+    {
+      "path": "src/agx_arm_ros/src/valve_detector/test/test_boot_home.py",
+      "redactions": 1
+    }
+  ],
+  "ros_packages": [
+    "src/OrbbecSDK_ROS2/orbbec_camera",
+    "src/OrbbecSDK_ROS2/orbbec_camera_msgs",
+    "src/OrbbecSDK_ROS2/orbbec_description",
+    "src/agx_arm_ros/src/agx_arm_ctrl",
+    "src/agx_arm_ros/src/agx_arm_description",
+    "src/agx_arm_ros/src/agx_arm_moveit",
+    "src/agx_arm_ros/src/agx_arm_msgs",
+    "src/agx_arm_ros/src/hm_motor_control",
+    "src/agx_arm_ros/src/valve_detector"
+  ]
+}

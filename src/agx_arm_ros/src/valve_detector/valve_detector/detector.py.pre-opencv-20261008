@@ -1,0 +1,103 @@
+"""Model-free valve-like target detector.
+
+This is deliberately a conservative baseline for commissioning a camera topic.
+It uses circles and contour geometry, so it does not claim semantic recognition
+of every valve. A trained detector can replace this module without changing the
+ROS interface.
+"""
+
+from dataclasses import dataclass
+from typing import List, Tuple
+
+import cv2
+import numpy as np
+
+
+@dataclass
+class ValveDetection:
+    x: int
+    y: int
+    width: int
+    height: int
+    score: float
+
+
+def _clip_box(x: int, y: int, w: int, h: int, image_shape) -> Tuple[int, int, int, int]:
+    height, width = image_shape[:2]
+    x = max(0, min(x, width - 1))
+    y = max(0, min(y, height - 1))
+    w = max(1, min(w, width - x))
+    h = max(1, min(h, height - y))
+    return int(x), int(y), int(w), int(h)
+
+
+def _iou(a: ValveDetection, b: ValveDetection) -> float:
+    ax2, ay2 = a.x + a.width, a.y + a.height
+    bx2, by2 = b.x + b.width, b.y + b.height
+    ix1, iy1 = max(a.x, b.x), max(a.y, b.y)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    intersection = max(0, ix2 - ix1) * max(0, iy2 - iy1)
+    union = a.width * a.height + b.width * b.height - intersection
+    return intersection / union if union else 0.0
+
+
+def _nms(detections: List[ValveDetection], threshold: float) -> List[ValveDetection]:
+    result = []
+    for detection in sorted(detections, key=lambda item: item.score, reverse=True):
+        if all(_iou(detection, kept) < threshold for kept in result):
+            result.append(detection)
+    return result
+
+
+def detect_valves(image: np.ndarray, min_radius: int = 12,
+                  max_radius: int = 0, min_score: float = 0.35,
+                  max_detections: int = 10) -> List[ValveDetection]:
+    """Return 2-D valve-like candidates from a BGR image.
+
+    The detector combines Hough circles and closed contours. It is intended as
+    a deterministic bring-up detector; use a trained model for production
+    semantic accuracy and keep this ROS topic contract unchanged.
+    """
+    if image is None or image.size == 0:
+        return []
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 1.5)
+    height, width = gray.shape[:2]
+    if max_radius <= 0:
+        max_radius = max(min_radius + 1, min(height, width) // 2)
+
+    candidates: List[ValveDetection] = []
+    circles = cv2.HoughCircles(
+        blurred, cv2.HOUGH_GRADIENT, dp=1.2,
+        minDist=max(20, min(height, width) // 8),
+        param1=80, param2=28, minRadius=min_radius, maxRadius=max_radius,
+    )
+    if circles is not None:
+        for cx, cy, radius in np.round(circles[0]).astype(int):
+            diameter = max(2 * radius, 1)
+            circularity_score = min(1.0, radius / max(min(height, width) * 0.25, 1))
+            score = 0.55 + 0.35 * circularity_score
+            x, y, w, h = _clip_box(cx - radius, cy - radius, diameter, diameter, image.shape)
+            candidates.append(ValveDetection(x, y, w, h, float(score)))
+
+    edges = cv2.Canny(blurred, 60, 160)
+    kernel = np.ones((3, 3), np.uint8)
+    edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel, iterations=2)
+    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    image_area = float(height * width)
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if area < image_area * 0.002 or area > image_area * 0.65:
+            continue
+        perimeter = cv2.arcLength(contour, True)
+        if perimeter <= 0:
+            continue
+        circularity = 4.0 * np.pi * area / (perimeter * perimeter)
+        x, y, w, h = cv2.boundingRect(contour)
+        aspect = min(w, h) / max(w, h)
+        if circularity < 0.25 or aspect < 0.35:
+            continue
+        score = min(0.92, 0.35 + 0.45 * min(circularity, 1.0) + 0.20 * aspect)
+        candidates.append(ValveDetection(x, y, w, h, float(score)))
+
+    return _nms([item for item in candidates if item.score >= min_score], 0.45)[:max_detections]

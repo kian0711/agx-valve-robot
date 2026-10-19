@@ -1,0 +1,129 @@
+"""ROS 2 image subscriber and valve detection publisher."""
+
+import json
+from typing import List
+
+import cv2
+from cv_bridge import CvBridge, CvBridgeError
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from sensor_msgs.msg import Image
+from std_msgs.msg import String
+try:
+    from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
+    HAS_VISION_MSGS = True
+except ImportError:
+    # Keep bring-up usable on minimal Jetson images. JSON remains available.
+    HAS_VISION_MSGS = False
+
+from .detector import ValveDetection, detect_valves
+
+
+class ValveDetectorNode(Node):
+    def __init__(self):
+        super().__init__('valve_detector')
+        self.declare_parameter('image_topic', '/camera/color/image_raw')
+        self.declare_parameter('detections_topic', '~/detections')
+        self.declare_parameter('annotated_image_topic', '~/image_annotated')
+        self.declare_parameter('json_topic', '~/detections_json')
+        self.declare_parameter('min_radius_px', 12)
+        self.declare_parameter('max_radius_px', 0)
+        self.declare_parameter('min_score', 0.35)
+        self.declare_parameter('max_detections', 10)
+        self.declare_parameter('publish_annotated_image', True)
+
+        self.bridge = CvBridge()
+        image_topic = str(self.get_parameter('image_topic').value)
+        self.min_radius = int(self.get_parameter('min_radius_px').value)
+        self.max_radius = int(self.get_parameter('max_radius_px').value)
+        self.min_score = float(self.get_parameter('min_score').value)
+        self.max_detections = int(self.get_parameter('max_detections').value)
+        self.publish_annotated = bool(self.get_parameter('publish_annotated_image').value)
+
+        detections_topic = str(self.get_parameter('detections_topic').value)
+        annotated_topic = str(self.get_parameter('annotated_image_topic').value)
+        json_topic = str(self.get_parameter('json_topic').value)
+        detection_type = Detection2DArray if HAS_VISION_MSGS else String
+        self.detection_pub = self.create_publisher(detection_type, detections_topic, 10)
+        self.json_pub = self.create_publisher(String, json_topic, 10)
+        self.annotated_pub = self.create_publisher(Image, annotated_topic, 10)
+        self.image_sub = self.create_subscription(Image, image_topic, self._image_callback, 10)
+        self.get_logger().info(f'Valve detector subscribed to {image_topic}')
+
+    def _image_callback(self, msg: Image):
+        try:
+            image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
+        except CvBridgeError as exc:
+            self.get_logger().warning(f'Cannot convert image: {exc}')
+            return
+
+        detections = detect_valves(
+            image,
+            min_radius=self.min_radius,
+            max_radius=self.max_radius,
+            min_score=self.min_score,
+            max_detections=self.max_detections,
+        )
+        payload = self._to_json(detections)
+        if HAS_VISION_MSGS:
+            detection_msg = Detection2DArray()
+            detection_msg.header = msg.header
+            detection_msg.detections = [self._to_ros_detection(item) for item in detections]
+            self.detection_pub.publish(detection_msg)
+        else:
+            self.detection_pub.publish(String(data=json.dumps(payload)))
+        self.json_pub.publish(String(data=json.dumps(payload)))
+
+        if self.publish_annotated:
+            annotated = image.copy()
+            for item in detections:
+                cv2.rectangle(annotated, (item.x, item.y),
+                              (item.x + item.width, item.y + item.height),
+                              (0, 220, 0), 2)
+                cv2.putText(annotated, f'valve {item.score:.2f}',
+                            (item.x, max(18, item.y - 6)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 220, 0), 2)
+            try:
+                self.annotated_pub.publish(self.bridge.cv2_to_imgmsg(annotated, encoding='bgr8'))
+            except CvBridgeError as exc:
+                self.get_logger().warning(f'Cannot publish annotated image: {exc}')
+
+    @staticmethod
+    def _to_ros_detection(item: ValveDetection):
+        detection = Detection2D()
+        # vision_msgs/BoundingBox2D.center is geometry_msgs/Pose2D.
+        detection.bbox.center.x = item.x + item.width / 2.0
+        detection.bbox.center.y = item.y + item.height / 2.0
+        detection.bbox.size_x = float(item.width)
+        detection.bbox.size_y = float(item.height)
+        hypothesis = ObjectHypothesisWithPose()
+        hypothesis.hypothesis.class_id = 'valve'
+        hypothesis.hypothesis.score = item.score
+        detection.results = [hypothesis]
+        return detection
+
+    @staticmethod
+    def _to_json(detections: List[ValveDetection]):
+        return [
+            {'class_id': 'valve', 'score': item.score,
+             'x': item.x, 'y': item.y, 'width': item.width, 'height': item.height}
+            for item in detections
+        ]
+
+
+def main(args=None):
+    import rclpy
+    rclpy.init(args=args)
+    node = ValveDetectorNode()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

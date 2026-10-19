@@ -1,6 +1,0 @@
---- web_camera_valve.py
-+++ web_camera_valve.py
-@@ -486 +486,3 @@
-+                if path == '/api/hm-motor/handle-profile':
-+                    self._json(node.handle_motor_pair()); return
-                 if path == '/api/status': self._json(node._status()); return

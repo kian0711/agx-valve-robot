@@ -7,5 +7,7 @@
 *.dae -text -diff
 *.stl -text -diff
 *.STL -text -diff
-*.png -text
-*.jpg -text
+*.so* -text -diff
+*.a -text -diff
+*.png -text -diff
+*.jpg -text -diff

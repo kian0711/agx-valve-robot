@@ -1,0 +1,94 @@
+"""Initialize the planning controller at measured, stationary joint positions.
+
+This node never commands the arm. It samples feedback before launching MoveIt.
+"""
+import math
+import os
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import rclpy
+import yaml
+from rclpy.node import Node
+from sensor_msgs.msg import JointState
+from agx_arm_msgs.msg import AgxArmStatus
+from ament_index_python.packages import get_package_share_directory
+
+
+def validate_positions(names, positions, limits):
+    if len(names) != len(positions) or len(set(names)) != len(names):
+        raise ValueError('Invalid joint feedback dimensions')
+    angles = dict(zip(names, positions))
+    for name, (lower, upper) in limits.items():
+        value = angles.get(name)
+        if value is None or not math.isfinite(value) or not lower <= value <= upper:
+            raise ValueError(f'{name} feedback missing or outside URDF limits')
+    grip = angles.get('gripper')
+    if grip is None or not math.isfinite(grip) or not 0 <= grip <= .1:
+        raise ValueError('Missing/invalid gripper feedback')
+    return {name: float(angles[name]) for name in [*limits, 'gripper']}
+
+
+class Seed(Node):
+    def __init__(self):
+        super().__init__('agx_planning_seed')
+        self.joints = None
+        self.status = None
+        self.joint_at = self.status_at = 0.
+        self.create_subscription(JointState, '/feedback/joint_states', self._joints, 10)
+        self.create_subscription(AgxArmStatus, '/feedback/arm_status', self._status, 10)
+
+    def _joints(self, msg):
+        self.joints = msg
+        self.joint_at = time.monotonic()
+
+    def _status(self, msg):
+        self.status = msg
+        self.status_at = time.monotonic()
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = Seed()
+    source = Path(get_package_share_directory('agx_arm_description')) / 'agx_arm_urdf/nero/urdf/nero_description.urdf'
+    limits = {j.attrib['name']: (float(j.find('limit').attrib['lower']), float(j.find('limit').attrib['upper']))
+              for j in ET.parse(source).findall('joint') if j.attrib['type'] == 'revolute'}
+    stable_since = None
+    baseline = None
+    seed = None
+    deadline = time.monotonic()+120
+    try:
+        while time.monotonic() < deadline:
+            rclpy.spin_once(node, timeout_sec=.05)
+            now = time.monotonic()
+            try:
+                if now-node.joint_at > .5 or now-node.status_at > .5:
+                    raise ValueError('Waiting for fresh arm feedback')
+                if node.status.err_status or node.status.arm_status != 0 or node.status.motion_status != 0 or any(node.status.communication_status_joint):
+                    raise ValueError('Waiting for healthy arm state')
+                # The Nero speed feedback jitters around zero even with stable
+                # encoder positions. Require both a coarse speed guard and a
+                # tighter two-second measured-position stability window.
+                if any(not math.isfinite(v) or abs(v) > .1 for v in node.joints.velocity):
+                    raise ValueError('Waiting for stationary arm')
+                seed = validate_positions(node.joints.name, node.joints.position, limits)
+                if baseline is None or max(abs(seed[k]-baseline[k]) for k in seed) > .0008:
+                    baseline, stable_since = seed, now
+                if now-stable_since >= 2.:
+                    break
+            except ValueError:
+                baseline = stable_since = None
+        else:
+            raise RuntimeError('No valid stationary joint state within 120 seconds')
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+    with tempfile.NamedTemporaryFile(mode='w', prefix='agx_measured_initial_', suffix='.yaml', delete=False) as f:
+        yaml.safe_dump({'initial_positions': seed}, f)
+        name = f.name
+    print('Planning controller initialized from measured joints: '+str(seed), flush=True)
+    os.execvp('ros2', ['ros2', 'launch', 'agx_arm_moveit', 'demo.launch.py',
+                      'arm_type:=nero', 'effector_type:=agx_gripper', 'follow:=true',
+                      'auto_control_gate:=true', 'use_rviz:=false', 'initial_positions_file:='+name])
