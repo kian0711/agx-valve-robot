@@ -1,0 +1,3981 @@
+{
+  "snapshot_date": "2026-10-19",
+  "remote_verified": false,
+  "files": [
+    {
+      "path": ".compact_pose_stage/arm_ui.py",
+      "bytes": 37627,
+      "sha256": "a36b6a953109059ae4983091ffdd53c683556d9b6afc97e41ea920bfa547ca40"
+    },
+    {
+      "path": ".compact_pose_stage/compact_script_0.js",
+      "bytes": 26721,
+      "sha256": "7e319235bf846915ff14cd629a2520d8f509ee70093932d73b8458e23143931e"
+    },
+    {
+      "path": ".compact_pose_stage/compact_script_1.js",
+      "bytes": 865,
+      "sha256": "46e5a33bfd2a2ecbb4795a29295a807c15c8d7c47f493c9b6cce5995a02ae7e0"
+    },
+    {
+      "path": ".compact_pose_stage/deploy.py",
+      "bytes": 1027,
+      "sha256": "b69e6355c5a4cfdc2b3e792526b296b666ae71afe72f47d3009a0ce6e7433f35"
+    },
+    {
+      "path": ".compact_pose_stage/full_names_deploy.py",
+      "bytes": 925,
+      "sha256": "55389dd1898a8a7cb12b867f50aee6db6eed4d29b238cb959e70bddddcf253f5"
+    },
+    {
+      "path": ".compact_pose_stage/live_check.py",
+      "bytes": 784,
+      "sha256": "89cf34cf73d1816675f16aecf9b37922f45dc5d8ed85c0bc5989dabe0f8ec995"
+    },
+    {
+      "path": ".compact_pose_stage/validate.py",
+      "bytes": 1629,
+      "sha256": "5336dc098fe3518734db6bcdefc1d91372d46e593f328ab364ac4601cec187f3"
+    },
+    {
+      "path": ".jog_fix_stage/arm_bridge.py",
+      "bytes": 57244,
+      "sha256": "2a5720d6ffad0a20afee6a96fd9999b39373309ce71fdc1589d4620baf3c79fa"
+    },
+    {
+      "path": ".jog_fix_stage/arm_bridge_fixed.py",
+      "bytes": 57504,
+      "sha256": "f248072cda2393fd4231f27f7f4d31683a24c83e295fca6bc38ed580cbb3907c"
+    },
+    {
+      "path": ".jog_fix_stage/axis_check.py",
+      "bytes": 1525,
+      "sha256": "151132d4a0e22fd0f99d4260f4ec5fac95d9da8ed6f3f7266edade5bd30eaa23"
+    },
+    {
+      "path": ".jog_fix_stage/axis_patch.py",
+      "bytes": 2117,
+      "sha256": "4bc2841459fcc80bc8414b495d30d46fbc693be3da460cabdc0b133980758879"
+    },
+    {
+      "path": ".jog_fix_stage/axis_verify_deploy.py",
+      "bytes": 2013,
+      "sha256": "0ffe3815efd6940ce7df0fb5ea64bebb49c2cb07484d4c7d057bcd5d693b34bf"
+    },
+    {
+      "path": ".jog_fix_stage/continuous_jog.py",
+      "bytes": 13285,
+      "sha256": "3f1357d4a559d8d9ef209e47fe417a7decebda2f704e0889c00c871312c146f5"
+    },
+    {
+      "path": ".jog_fix_stage/deploy.py",
+      "bytes": 786,
+      "sha256": "26721a300fbe30022aaa38bcf639fb367ce3b593e31f5823cbbf92661f0a539f"
+    },
+    {
+      "path": ".jog_fix_stage/gray_fix.py",
+      "bytes": 2777,
+      "sha256": "145e10d3a671656ccf7b74fb45ad87e251ad6458c710488590b25f14730dc4bf"
+    },
+    {
+      "path": ".jog_fix_stage/live.py",
+      "bytes": 850,
+      "sha256": "a4787d6fb1f188afb7a882fe83784bb9aec4b2102855adb61d9253f6aa53266c"
+    },
+    {
+      "path": ".jog_fix_stage/patch.py",
+      "bytes": 1332,
+      "sha256": "547a91e6186c4ddc1a2e55deb4674a3f4a23d0de76d1e978f26e18457e33f793"
+    },
+    {
+      "path": ".jog_fix_stage/test.py",
+      "bytes": 1850,
+      "sha256": "3c2ba2580dad7502df465f6ba8b50b4b5ded71c9162eb8256eafd7fa39d6d657"
+    },
+    {
+      "path": ".limit_recovery/deploy.py",
+      "bytes": 1124,
+      "sha256": "b89c594f16b5c036c7391033ebfab9a4087d61f2520ac8b0af1dfb770e491a2a"
+    },
+    {
+      "path": ".limit_recovery/limit_recovery.py",
+      "bytes": 4519,
+      "sha256": "76f37c87c7c107a422ed4af405e13aa748d03b9f5769d8f60958ecccd2ffe6f6"
+    },
+    {
+      "path": ".limit_recovery/limit_recovery_ui.js",
+      "bytes": 27992,
+      "sha256": "8a92504ea9f3109429324342f8f0860dd37e668c60333ddbc4216b32eeff3169"
+    },
+    {
+      "path": ".limit_recovery/observe.py",
+      "bytes": 1157,
+      "sha256": "4228aea22d7a87fde53d85c8775ff1285e165ab62235c64b63814f14cda2a924"
+    },
+    {
+      "path": ".limit_recovery/patch.py",
+      "bytes": 3612,
+      "sha256": "449324fee8eeb96e2c2258d02a014be5d7323ae6c392a6a17f81b96f6462cd81"
+    },
+    {
+      "path": ".limit_recovery/readiness_consistency.py",
+      "bytes": 2264,
+      "sha256": "8802d469b472ea461db68cd4d5ea71cd5dccc4ebdd03a5de5997fe3119f67ce2"
+    },
+    {
+      "path": ".limit_recovery/seed_fix.py",
+      "bytes": 1724,
+      "sha256": "6058f5fa2be290593092a00dc2ad55d0ab9f3912e14942be96d24adecfeea019"
+    },
+    {
+      "path": ".limit_recovery/test_limit_recovery.py",
+      "bytes": 2168,
+      "sha256": "e6e58f1aff62dbf639e35ba3208bec03a0d254d20de003c666595b3f24e4b975"
+    },
+    {
+      "path": ".limit_wait_fix/deploy.py",
+      "bytes": 1002,
+      "sha256": "07c0acb01849f6dccfe6746fd6a20f6e9a2e4ba76e73f85954970f37cfc0624b"
+    },
+    {
+      "path": ".limit_wait_fix/live.py",
+      "bytes": 665,
+      "sha256": "eac059302f17cbc04200e6bc33889059ba293a30d94aec10da42ad05395f7b46"
+    },
+    {
+      "path": ".limit_wait_fix/patch.py",
+      "bytes": 2550,
+      "sha256": "d3be8b43c2dc3c199ce623717ba4268455aa543704f09368aca0a9623a4d6a03"
+    },
+    {
+      "path": ".limit_wait_fix/test.py",
+      "bytes": 2568,
+      "sha256": "313f551c596d4260b1a562dc20bffd7aa3014f4fe5134a53a40c8c6f525bd9c6"
+    },
+    {
+      "path": ".photo_feature_stage/web_camera_valve.py",
+      "bytes": 61829,
+      "sha256": "9190747ad2a15c9528155e31b7b94697fddaacfbd6ead052f230f6cf03dd8f67"
+    },
+    {
+      "path": ".recovery_stage/arm_ui.py",
+      "bytes": 38024,
+      "sha256": "a6c6cd63353b638b4300c34bbd8900ece77c55f3db0cfa265286c647b73553ee"
+    },
+    {
+      "path": ".recovery_stage/deploy.py",
+      "bytes": 500,
+      "sha256": "9be55a46023cbb284857c035840ea7f670c15e75dee4f1378dc36b4fb673e3f3"
+    },
+    {
+      "path": ".recovery_stage/live.py",
+      "bytes": 711,
+      "sha256": "563cfe80b3adcd539b72cc715863f3787f4b69ccf3e143d50158c19d7be32f6d"
+    },
+    {
+      "path": ".recovery_stage/patch.py",
+      "bytes": 1420,
+      "sha256": "8d01707102cf60384c0b995c8b00cbf3246b71252455866dd3b56ad16f8ebfc8"
+    },
+    {
+      "path": ".recovery_stage/planning_boot.py",
+      "bytes": 5468,
+      "sha256": "7dbcf75bdbb71637cf7ab6ff53f0e22f4e11c452fdeb8c079769afa76ec75bcb"
+    },
+    {
+      "path": ".recovery_stage/planning_recovery.py",
+      "bytes": 1100,
+      "sha256": "ecd8e10aec9f93d3cf4ca2284206957d7e8587824f8a81606449125477441ed4"
+    },
+    {
+      "path": ".recovery_stage/recovery_script_0.js",
+      "bytes": 27118,
+      "sha256": "ad3c5756c94d7ea661e5fa78c3ee258023188f6ae77aee7ed4df27b90ce1bf3a"
+    },
+    {
+      "path": ".recovery_stage/recovery_script_1.js",
+      "bytes": 865,
+      "sha256": "46e5a33bfd2a2ecbb4795a29295a807c15c8d7c47f493c9b6cce5995a02ae7e0"
+    },
+    {
+      "path": ".recovery_stage/test_prepare.js",
+      "bytes": 4994,
+      "sha256": "4ed70bcf47df972e7ee7aaad72cbb8d68263861e8ae2067d15e744bcc70edcfd"
+    },
+    {
+      "path": ".recovery_stage/verify.py",
+      "bytes": 1568,
+      "sha256": "02a4b34170415623aec86447944076ffbb90e33923a06c046031603ed78666e7"
+    },
+    {
+      "path": ".recovery_stage/web_arm.py",
+      "bytes": 36969,
+      "sha256": "118ddfac19dd2fd7da48af86575f91b8c022bda63ed02306cc9fd9d7e08da476"
+    },
+    {
+      "path": ".recovery_stage/web_camera_valve.py",
+      "bytes": 62519,
+      "sha256": "b422c3455646ae28646b4877002a46e0a0d3da9927927134dace1fd74959c495"
+    },
+    {
+      "path": ".web_audit/arm_candidate.py",
+      "bytes": 38671,
+      "sha256": "b717c94fb861eb9f06089e625a20dae163eda5dbe558c40007d0a1ad1a0da552"
+    },
+    {
+      "path": ".web_audit/arm_latest.py",
+      "bytes": 37458,
+      "sha256": "77fd5828771bcc4930b42a532ced4679841865f5f94dabfc819cdb03c69521aa"
+    },
+    {
+      "path": ".web_audit/baseline.json",
+      "bytes": 346,
+      "sha256": "70c49c6e17c3d3619036a8a1114cbb291db2403a2a16e4b07619f9859c4f7c98"
+    },
+    {
+      "path": ".web_audit/deploy.py",
+      "bytes": 1768,
+      "sha256": "e3d8faf327faef3991778027a9ca82507ab798f26c08e05064d40239909ebb8f"
+    },
+    {
+      "path": ".web_audit/live.py",
+      "bytes": 2077,
+      "sha256": "145d83923d3b8a2c8bd30f3f04d4692decef69d1960cfef38fcbb1c8615e1b00"
+    },
+    {
+      "path": ".web_audit/live_results.json",
+      "bytes": 1751,
+      "sha256": "b0e39500792c57adb95d33f84d4d34fdfe490682ac01f3965fd12075d0090d7d"
+    },
+    {
+      "path": ".web_audit/merge.py",
+      "bytes": 750,
+      "sha256": "ca270bb28b8c50be772c32292c9843fb59ab995f420d0f9dc8000a47277b71e1"
+    },
+    {
+      "path": ".web_audit/patch.py",
+      "bytes": 4351,
+      "sha256": "be808bd8fb34c43c0df48ca218a686cb2e429837624b34b9a19bfcbc83ff858f"
+    },
+    {
+      "path": ".web_audit/render.py",
+      "bytes": 1155,
+      "sha256": "9a334d8cb286d67c4cb7f5223af860fe0f92ca121b543b350cc66ad5e7937a1f"
+    },
+    {
+      "path": ".web_audit/test_ui_disconnect.cjs",
+      "bytes": 2272,
+      "sha256": "274044d83c23550b362d20a14d694b1e2a6750fd2bd2ae46c229929b3346c92d"
+    },
+    {
+      "path": ".web_audit/test_web_regressions.py",
+      "bytes": 2454,
+      "sha256": "1140e348b636d2ac8954f26c1f27d55f3d0734465755769ff950bf9edca75584"
+    },
+    {
+      "path": ".web_audit/valve_detector/config/continuous_servo.yaml",
+      "bytes": 1223,
+      "sha256": "b7a3606f07a8b60a782d7192a44eb6b4a74c08c0f917e5e6a9157b97b9da4625"
+    },
+    {
+      "path": ".web_audit/valve_detector/config/valve_detector.yaml",
+      "bytes": 872,
+      "sha256": "d5dce63555e1b47e3f0c29890a63ec7c0d2ab74cff0b37684e4a62d39d780bbe"
+    },
+    {
+      "path": ".web_audit/valve_detector/launch/continuous_servo.launch.py",
+      "bytes": 2193,
+      "sha256": "83a2d8d881dc5610f7af5760dd1eac9a0bb90bf552f1b53af635fdb1a0ab3a8e"
+    },
+    {
+      "path": ".web_audit/valve_detector/launch/handeye_eye_in_hand.launch.py",
+      "bytes": 1207,
+      "sha256": "f3ae402cc72a82bc4a97d479a1c3784aa83d105946efe063a613d75fc37270aa"
+    },
+    {
+      "path": ".web_audit/valve_detector/launch/valve_detector.launch.py",
+      "bytes": 1105,
+      "sha256": "41404e888613946c8e57ab009a94768357074a03a926a3dcd6104e86bf592cee"
+    },
+    {
+      "path": ".web_audit/valve_detector/package.xml",
+      "bytes": 1371,
+      "sha256": "105c4e51740f683467b590f21d87230eaf322f6a7a15445aea9f6359fdc44d91"
+    },
+    {
+      "path": ".web_audit/valve_detector/README.md",
+      "bytes": 6027,
+      "sha256": "4d46e088da8a5cd11f4f5c5039eb666079ca113552c944a5fe4bf177c06feead"
+    },
+    {
+      "path": ".web_audit/valve_detector/setup.cfg",
+      "bytes": 97,
+      "sha256": "9d702541c211e0c60dbdfefc60ac416b0dfd4ecd8afd9e44cea8d0d53800c778"
+    },
+    {
+      "path": ".web_audit/valve_detector/setup.py",
+      "bytes": 921,
+      "sha256": "d9c0c30c4d97099e3f8cc4785049c11862e91797c205c381ec89623a9437ff06"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_boot_can_maintenance.py",
+      "bytes": 1994,
+      "sha256": "f86f91d2f8fbac553733e5b360c66f20eac48c490ec41ee0e48fdcccb5505bc2"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_boot_home.py",
+      "bytes": 5253,
+      "sha256": "933fc2fc1940dfd3576fff9828382c2c7c8ccf267ffe8e6c8c97619416f97a7a"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_boot_voice.py",
+      "bytes": 2677,
+      "sha256": "680baf8e2053840e1ae2e045f53130a80e79081299161d7df3ae58dce07b14b6"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_chassis_localization.py",
+      "bytes": 2494,
+      "sha256": "2ecf732f0ea2d142fee137456765d703bb1a63b38879f6bba876c3764683486b"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_chassis_web.py",
+      "bytes": 6565,
+      "sha256": "457794dc63394c7a9f2b633f1818df408e81ec994031149ba320f17295953296"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_detector.py",
+      "bytes": 2425,
+      "sha256": "1cd4ff7dfac846fc2e1af7b7d67d5f157f4d05fca30a4daacce23d19e1b8d753"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_dog_ops.py",
+      "bytes": 26911,
+      "sha256": "6db4196706c0294fc78120cedc7e8da5a1b2a08b8d3645464e8f77997ef608cc"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_dog_ops_bridge.py",
+      "bytes": 11770,
+      "sha256": "7ea7031ccef0225e16433ac82774e9fe7782825ba268ed42515662c71ffad98e"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_handeye_coordinates.py",
+      "bytes": 2206,
+      "sha256": "93e1635e9ee593f948ad04f3068a0678c2a7b42ab45bf4684decf33bf5c69120"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_photo_store.py",
+      "bytes": 1448,
+      "sha256": "d1e0fc347a9394f759ab30065ff0755670181bbca726578a3b28fda45f056d93"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_point_heartbeat.py",
+      "bytes": 2432,
+      "sha256": "a9ffaad87464cd84a95e8b4ed7f6eaf7217909fe8afa40d858e8ccf87551ba7d"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_point_valve.py",
+      "bytes": 4326,
+      "sha256": "52334cbc2f54db91d43103087bd823dca04da2c586dab49f259a87dc7882fd90"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_saved_pose_speed.py",
+      "bytes": 1477,
+      "sha256": "3d42e6feb90c62c8cdc9060bdec9e3efbe983d0276fcf2b4c878f83970d470ec"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_saved_pose_watchdog.py",
+      "bytes": 993,
+      "sha256": "9748bbfd323dec8a0d2db8d51117dfc724911c619a97a7ee8a044b7d8720266c"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_valve_workflow.py",
+      "bytes": 5071,
+      "sha256": "681e1577be61ce83fc181abccfec921c9f68940996ce1098b1e47cb02440764f"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/test_xyz_move.py",
+      "bytes": 2667,
+      "sha256": "7e82965e08b76819651e5b9226b7f7598d2e3fecc199fa77f5600e8989ec05db"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/valve_scene_offset.jpg",
+      "bytes": 82954,
+      "sha256": "a60f49c334978b3f3ffd16a8d2866064c637c3e0bf412365ebc3fd25aa2cbc21"
+    },
+    {
+      "path": ".web_audit/valve_detector/test/valve_scene_regression.jpg",
+      "bytes": 84699,
+      "sha256": "26b084a97a8564ec43b5191f5dbfc8804ec76350ab684ceb48ce09b09d151504"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/__init__.py",
+      "bytes": 46,
+      "sha256": "2d7b1365beb6235f69845c65515b15fae63c021bbcc92f4f83f4c43396bf5ac6"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/arm_bridge.py",
+      "bytes": 57504,
+      "sha256": "f248072cda2393fd4231f27f7f4d31683a24c83e295fca6bc38ed580cbb3907c"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/arm_ui.py",
+      "bytes": 38024,
+      "sha256": "a6c6cd63353b638b4300c34bbd8900ece77c55f3db0cfa265286c647b73553ee"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/boot_home.py",
+      "bytes": 6444,
+      "sha256": "159742998f6489cc6d7a4d4acd0cf1637062afcb7114572019a5811506c32c54"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/boot_voice.py",
+      "bytes": 2375,
+      "sha256": "36fd225b5220eb1d6f709730e238db5ff9f74447b894fda1de875d000b4864b6"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/chassis_direction.py",
+      "bytes": 16722,
+      "sha256": "5e1307be4aa590e920163beb1a65178d0765bc7eb61cc2ab357ffee49e040811"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/chassis_localization.py",
+      "bytes": 5297,
+      "sha256": "01e56689a36a5a86e24cb5b85a0acb71b57a600640f230679f9fe5c08ce98799"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/chassis_ui.py",
+      "bytes": 12576,
+      "sha256": "5a2cd4b1fa89cb744760371e57df0b328afcbe63dace4f3260dd316491bc71bf"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/chassis_web.py",
+      "bytes": 14205,
+      "sha256": "2737e9f4f47bd62db6bfbcc5397131cdb72b2938a0789027c376bdd757f62c03"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/compact_pose_ui.py",
+      "bytes": 5057,
+      "sha256": "023c274ebdde831612fa3d33981fce6e16b419d3bf4753fbba61b6534b57c6eb"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/console_theme.py",
+      "bytes": 25168,
+      "sha256": "04f55aa6dcefdb95d6267f277eb6b78432b751c93b6868f5bd1f083125b6f3b4"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/continuous_jog.py",
+      "bytes": 13285,
+      "sha256": "3f1357d4a559d8d9ef209e47fe417a7decebda2f704e0889c00c871312c146f5"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/detector.py",
+      "bytes": 12420,
+      "sha256": "678022fdd7096706aabf224b5a002e345bdc06aa57adb715d681113322f4a668"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/dog_ops_bridge.py",
+      "bytes": 21326,
+      "sha256": "04e580f8ba08cb8e59667ec43a5362e36a819ba3af4050f8c848b33ebcf46a10"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/dog_ops_ui.py",
+      "bytes": 33063,
+      "sha256": "383e608922201d9398b6c38ee08252ac829815bb7e11c86009520ec0c7fb9f99"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/dog_ops_web.py",
+      "bytes": 10290,
+      "sha256": "e536270e60e1b792de10c628cd46773a5b269272cb8a613317d7364b563eb9fe"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/dog_ops_workflow.py",
+      "bytes": 49357,
+      "sha256": "6fd2b9fa1752af6a38b2b41c923d36d4ea85b68488d97d8e2324aab807821a31"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/handeye_coordinates.py",
+      "bytes": 8418,
+      "sha256": "1b01ed3eb3c38753cb734bddfdb949c24fb5186e37b7a1f65e3571d333c227f1"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/handle_motor_pair.py",
+      "bytes": 2564,
+      "sha256": "aa981e1feb930cfd2eb86bf4b84347cb7734925b46b0edf36ce4088ced3454fe"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/hm_motor_web.py",
+      "bytes": 807,
+      "sha256": "3f884626642000331dd2532cc9b53bed98c379d0705e5e55611182b4326c9bb9"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/initial_pose.py",
+      "bytes": 866,
+      "sha256": "d83890c19c15094bb5caafa171646fff571a7e0b0ed5a96ec6e11d369b428fb5"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/jetson_network.py",
+      "bytes": 2003,
+      "sha256": "28a7cc5b4c2913e52dfb0f6dab5b6d8ab0ce378c2a67af532dfce25be63b5d06"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/jetson_network_ui.py",
+      "bytes": 5501,
+      "sha256": "cdc766af80f997a850ff92e4bc103fbdd561c40355d2c756ef5fb7415f796070"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/motion_speed.py",
+      "bytes": 5006,
+      "sha256": "0bb9da6c03ae924dc48dae9e9f427eec382ab731f9a2172ee7372376e96323bf"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/photo_store.py",
+      "bytes": 4408,
+      "sha256": "1620736a22049eff32eb644cde1b3d95cccbe142a73163f8fc9315fe58c399ed"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/photo_ui.py",
+      "bytes": 5579,
+      "sha256": "85a939e4a9d37f31dc76e91a1744d97a7735cbd84dc697da8d58d0687991b303"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/planning_boot.py",
+      "bytes": 5468,
+      "sha256": "7dbcf75bdbb71637cf7ab6ff53f0e22f4e11c452fdeb8c079769afa76ec75bcb"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/planning_recovery.py",
+      "bytes": 1100,
+      "sha256": "ecd8e10aec9f93d3cf4ca2284206957d7e8587824f8a81606449125477441ed4"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/point_valve_task.py",
+      "bytes": 13391,
+      "sha256": "a67a037f30d1b1e0167f7262b8cd507f38f9fcba149dee5d6728f1cffa08b2b8"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/robot_live_ui.py",
+      "bytes": 20301,
+      "sha256": "829cdc54babb795374eee765c3ed6624bd68d12ab647c6b8cc96b49967a4ade3"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/rpy_control.py",
+      "bytes": 1003,
+      "sha256": "b17b2ed5c11296cac117a31dcd903912dd8e9dce13d648b6a2cb06ab523a53a1"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/saved_pose.py",
+      "bytes": 12316,
+      "sha256": "ed1545f8e14c21c06114faa04df605e564f8aadaa24bbd37f32dad70c339a960"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/speed_settings_ui.py",
+      "bytes": 993,
+      "sha256": "8b0dacc38d9e9a3c46e2d4d37d5d5713188201207d4b4d3d3cac1a17e8158724"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/urdf_mesh.py",
+      "bytes": 3511,
+      "sha256": "418455568e4ab0ddf4b77c11da8f06e5d864dd072fcbe66b7bf7d76f6ee05dab"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/valve_detector_node.py",
+      "bytes": 10690,
+      "sha256": "07d720fb78aa6b192fa949c7755a5cc50218ec8a6f252c96631df0f0c439c50e"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/valve_workflow.py",
+      "bytes": 21682,
+      "sha256": "983e96040971c179a472d83afaab90864fa322a3558085e0afcc36a2b455fb2a"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/web_arm.py",
+      "bytes": 36969,
+      "sha256": "118ddfac19dd2fd7da48af86575f91b8c022bda63ed02306cc9fd9d7e08da476"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/web_camera_valve.py",
+      "bytes": 62519,
+      "sha256": "b422c3455646ae28646b4877002a46e0a0d3da9927927134dace1fd74959c495"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/workflow_ui.py",
+      "bytes": 9447,
+      "sha256": "14e7b30ace945d6c4777bc65045dbbc7e975c29dee78704d49202f11a57813c1"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/xyz_move.py",
+      "bytes": 4621,
+      "sha256": "4ca2018cc0f3d0524acc04913229d408fb48eb712c2af0eab3c1e74b46821c5b"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/xyz_path_geometry.py",
+      "bytes": 5294,
+      "sha256": "3ef0153559cfa32bb6f33c8ede7744d1730e6b5277856ffea62b6b47ac1786b2"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/xyz_ui.py",
+      "bytes": 5987,
+      "sha256": "2d3ce8bdeb00f6a2ee660a4b1525f370e12038e3d7354db8ffbda8e17bfe1865"
+    },
+    {
+      "path": ".web_audit/valve_detector/valve_detector/xyz_window.py",
+      "bytes": 4239,
+      "sha256": "d79af6270cf6e78a2b791b321bf315b9bf8c8c64584dab175aa3686df5ededb5"
+    },
+    {
+      "path": ".web_audit/xyz_candidate.py",
+      "bytes": 6287,
+      "sha256": "6fbf0ef9bcbb050043c2b30b9e63e89802ef22ebeb62c7548790b072d519a889"
+    },
+    {
+      "path": ".workflow_remote_review/web_arm.py",
+      "bytes": 25556,
+      "sha256": "8003c9eb3a2dfb08914a03f6229f2eab7031cb083ead6513be1793bb86b1511c"
+    },
+    {
+      "path": ".workflow_remote_review/web_camera_valve.py",
+      "bytes": 38728,
+      "sha256": "285249899650a803f2e79ac177e51cbc074ef7a5273157a0d6b0f24d0cf76a89"
+    },
+    {
+      "path": "agx_arm_ros_stage/.gitignore",
+      "bytes": 217,
+      "sha256": "aceb437cc5b698f4e9cf6e4d639e296af7466fff0ca0357d71d605f80aeff970"
+    },
+    {
+      "path": "agx_arm_ros_stage/.gitmodules",
+      "bytes": 169,
+      "sha256": "9a1cb4b5cfb8d3fa6c085bc164f6e5b39eb606b9b484a98412985bb454364fac"
+    },
+    {
+      "path": "agx_arm_ros_stage/assets/pictures/piper_rviz_tcp_1.png",
+      "bytes": 238543,
+      "sha256": "b0ad274ab5d8f8cff0571b84b85f2d8b581903625392b32b72780e5779015f15"
+    },
+    {
+      "path": "agx_arm_ros_stage/assets/pictures/piper_rviz_tcp_2.png",
+      "bytes": 220137,
+      "sha256": "24114b15356605d479738cb4a2b56fa22d5b1c18925b0ce772d41b9ed1cabe9c"
+    },
+    {
+      "path": "agx_arm_ros_stage/assets/pictures/piper_rviz_tcp_3.png",
+      "bytes": 213104,
+      "sha256": "0abaee3e2ea5cebdff941f062d0e4b0972b6e809c940143c27e83ab1d149b3f1"
+    },
+    {
+      "path": "agx_arm_ros_stage/assets/pictures/piper_rviz_tcp_4.png",
+      "bytes": 263205,
+      "sha256": "a50747c94aa74f08d85f4863499858bbd990f997c970e325fc0c47833c0075b4"
+    },
+    {
+      "path": "agx_arm_ros_stage/chassis_posture_update/chassis_direction.py",
+      "bytes": 16722,
+      "sha256": "5e1307be4aa590e920163beb1a65178d0765bc7eb61cc2ab357ffee49e040811"
+    },
+    {
+      "path": "agx_arm_ros_stage/chassis_posture_update/test_direction_transport.py",
+      "bytes": 2617,
+      "sha256": "905190821c9fc995343ff6a49d2fa0a20c285cd46da1a1fbd7ea72a1bcd7e00d"
+    },
+    {
+      "path": "agx_arm_ros_stage/chassis_posture_update/web_camera_valve.py",
+      "bytes": 61462,
+      "sha256": "c14878bb1c841569ea9d626414fd40ea401e6370c79ada09da6461d0627475de"
+    },
+    {
+      "path": "agx_arm_ros_stage/docs/CAN_USER.md",
+      "bytes": 4274,
+      "sha256": "dc957d1f237ae340772b55410230d4d37a2670b1b866b4553fbef7382f5ebb59"
+    },
+    {
+      "path": "agx_arm_ros_stage/docs/CAN_USER_EN.md",
+      "bytes": 4816,
+      "sha256": "46b07a71b6188005c750a550ccd4d7175b64195e328ced69b0451a307362d8ff"
+    },
+    {
+      "path": "agx_arm_ros_stage/docs/Q&A.md",
+      "bytes": 18,
+      "sha256": "16b62117da1a040bd7cf8f06046bb3f46aab1213f8d8e71446271712fdc5f95a"
+    },
+    {
+      "path": "agx_arm_ros_stage/docs/tcp_offset/TCP_OFFSET.md",
+      "bytes": 2724,
+      "sha256": "ab64f94b1e3a990a146c3a2b25bb685346d4e8b31c42b2d82877d35833b9bb40"
+    },
+    {
+      "path": "agx_arm_ros_stage/docs/tcp_offset/TCP_OFFSET_EN.md",
+      "bytes": 3005,
+      "sha256": "e7cbd889e624b165a8179dda20231900431916575aa0666d6a2b14b7ec8613a1"
+    },
+    {
+      "path": "agx_arm_ros_stage/handle_pose_update/arm_ui.py",
+      "bytes": 35931,
+      "sha256": "1d8d2d468f89958f42093b9304ffc4d992db52f63c2978a7088c32f0f29800a0"
+    },
+    {
+      "path": "agx_arm_ros_stage/handle_pose_update/saved_pose.py",
+      "bytes": 12162,
+      "sha256": "2d0e8d0303a2147adb5a1b3103355fbc53bd0623a4947423767bf532d16c6424"
+    },
+    {
+      "path": "agx_arm_ros_stage/LICENSE",
+      "bytes": 1065,
+      "sha256": "247944c63de1573653722ba784f96123da267105b7b48577e0c8826a24b809f6"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/arm_ui.py",
+      "bytes": 41530,
+      "sha256": "6768b904a48f318c6f6928104fdaf4dfa2e5bbd924f11d093bb4cd86a28b4776"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/compact_pose_ui.py",
+      "bytes": 5141,
+      "sha256": "319d07c0ce444d817d1962e40cdfd0c8681c0966605dcbb185bdd284d3b11c48"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/dog_ops_bridge.py",
+      "bytes": 25229,
+      "sha256": "b73592e6e7f804fb3cc74a07a3ca02b4b63bc61c71276e65b0c8072708172c96"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/dog_ops_web.py",
+      "bytes": 10475,
+      "sha256": "38ea3838dded36e1c0746d6bf085e7271498be1ccaf526fddc4c114fe704ed07"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/return_initial_pose.py",
+      "bytes": 10882,
+      "sha256": "3545c412fdcb2ece5f791d0dd307b0ffe3fd16386c6de53b6e9052b065c36c49"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/saved_pose.py",
+      "bytes": 13158,
+      "sha256": "659e6f37203ce45f254df6450f3db028749d3d84de449c1351f770d1228b7b96"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/test_manual_next.cjs",
+      "bytes": 3634,
+      "sha256": "396fcf04390538cbd8b951fb6b19ac19b1b55c43bbbe34fd0ed81c191402682d"
+    },
+    {
+      "path": "agx_arm_ros_stage/manual_next_action_update/web_arm.py",
+      "bytes": 38497,
+      "sha256": "69bbbc0591b6813ee74f13004e85524768f9392804172dddb6baac1e67e82a81"
+    },
+    {
+      "path": "agx_arm_ros_stage/move_confirmed_tip.py",
+      "bytes": 5049,
+      "sha256": "0ead28f0d6337a214a0a8df43174594abc50be1c53c19beb046518bc7da3c523"
+    },
+    {
+      "path": "agx_arm_ros_stage/README.md",
+      "bytes": 37792,
+      "sha256": "d3853c3b0d4bf378cc2d694ebdfb3adcd767d222cae1ab55e867c70f6ab5162d"
+    },
+    {
+      "path": "agx_arm_ros_stage/README_EN.md",
+      "bytes": 39638,
+      "sha256": "3c5787b5f00323fd629b3ec45f4a407352af8b1887e1bea22058151b4e9074ed"
+    },
+    {
+      "path": "agx_arm_ros_stage/recognition_pose_update/arm_ui.py",
+      "bytes": 33884,
+      "sha256": "132b1db870e9d3b8a54bfd4ddc0b0704b21c7ad71e9b753068fac737d9cc2bd2"
+    },
+    {
+      "path": "agx_arm_ros_stage/recognition_pose_update/saved_pose.py",
+      "bytes": 11563,
+      "sha256": "bc043ae695d6c044111ccc909545904e381d35705e9911b3b690c20cb00e8bed"
+    },
+    {
+      "path": "agx_arm_ros_stage/remote_arm_ui_before_teach_fix.py",
+      "bytes": 20713,
+      "sha256": "578b77bd00c267d1c0ab9f04a3414f8bdef45a8e98f00c3bd1b310d8f08310e6"
+    },
+    {
+      "path": "agx_arm_ros_stage/remote_driver_before_teach_fix.py",
+      "bytes": 52936,
+      "sha256": "9ed5adf85766e133bf97786b7e05e6b5e56ac40a72986b6e55c1c185e0b8e1bc"
+    },
+    {
+      "path": "agx_arm_ros_stage/remote_installed_arm_ui_before_teach_fix.py",
+      "bytes": 28985,
+      "sha256": "cd5d09546c8b846900b284ca21e0707531257cccab39166254b816d89e203f17"
+    },
+    {
+      "path": "agx_arm_ros_stage/remote_installed_driver_before_teach_fix.py",
+      "bytes": 52936,
+      "sha256": "9ed5adf85766e133bf97786b7e05e6b5e56ac40a72986b6e55c1c185e0b8e1bc"
+    },
+    {
+      "path": "agx_arm_ros_stage/rotation_pose_update/arm_ui.py",
+      "bytes": 33830,
+      "sha256": "9f8fe7217bba4b8b5a8fa3098552089a00dd70d8193de8b797d9a80fce54ea0b"
+    },
+    {
+      "path": "agx_arm_ros_stage/rotation_pose_update/saved_pose.py",
+      "bytes": 11569,
+      "sha256": "a0cd3ed67bf8864b9e2055087b2737aecbb4906074fb260059926ef7c0ff004f"
+    },
+    {
+      "path": "agx_arm_ros_stage/rotation_pose_update/test_rotation_pose.py",
+      "bytes": 2660,
+      "sha256": "f03c557144947d0751dc928c29c44ae5dd13bb48a90ee96430dd0c4ecf5dc007"
+    },
+    {
+      "path": "agx_arm_ros_stage/scripts/agx_arm_install_deps.sh",
+      "bytes": 2259,
+      "sha256": "f3f1bc940d3dc4bdc1994af09e30231efd8e353d78763de66543144bdcda0384"
+    },
+    {
+      "path": "agx_arm_ros_stage/scripts/can_activate.sh",
+      "bytes": 5703,
+      "sha256": "8b1c5d150bc39c07970ba9e6607fbb7a3bda3623fa55093faf4a0b58bc7a91a4"
+    },
+    {
+      "path": "agx_arm_ros_stage/scripts/can_config.sh",
+      "bytes": 14202,
+      "sha256": "cef4990338ba9008d1132bf0d04170a1d6ccdfa22cd481d14e1287d20d592167"
+    },
+    {
+      "path": "agx_arm_ros_stage/scripts/can_muti_activate.sh",
+      "bytes": 7807,
+      "sha256": "6d0336c3835d37732f23ebf1ccd6a731a9a0ad54e1b491ae20fba85ed8ad01af"
+    },
+    {
+      "path": "agx_arm_ros_stage/scripts/find_all_can_port.sh",
+      "bytes": 989,
+      "sha256": "e8da66f53fd09bf6526b4f7219ecbd44cc92dd0831d1be1c02087f32f385eb3f"
+    },
+    {
+      "path": "agx_arm_ros_stage/shared_recovery_update/arm_ui.py",
+      "bytes": 39428,
+      "sha256": "b78003d183619210048ffb7758e1defe8860f1daf311fe3882ee6669cae84a81"
+    },
+    {
+      "path": "agx_arm_ros_stage/shared_recovery_update/dog_ops_bridge.py",
+      "bytes": 24973,
+      "sha256": "111e04bf990d2ec00d2a22dd03543f890642f3af99549c9edf09bbca85c09fe9"
+    },
+    {
+      "path": "agx_arm_ros_stage/shared_recovery_update/dog_ops_web.py",
+      "bytes": 10475,
+      "sha256": "38ea3838dded36e1c0746d6bf085e7271498be1ccaf526fddc4c114fe704ed07"
+    },
+    {
+      "path": "agx_arm_ros_stage/shared_recovery_update/return_initial_pose.py",
+      "bytes": 10882,
+      "sha256": "3545c412fdcb2ece5f791d0dd307b0ffe3fd16386c6de53b6e9052b065c36c49"
+    },
+    {
+      "path": "agx_arm_ros_stage/shared_recovery_update/test_shared_recovery.py",
+      "bytes": 3201,
+      "sha256": "5dfe8081263422a087f1cc8c78451dcfe58825831741138fcc4300b002e0d395"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py",
+      "bytes": 52729,
+      "sha256": "f1de8210bfbc3cbb0a4b3bb2a903c0e80e7e6aef7b73890714dd1b48445a523a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/effector/__init__.py",
+      "bytes": 685,
+      "sha256": "b4926ffc442645b4bc015a8ffec4524e36fbc99df0e4b1f006e931df9a6866a5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/effector/agx_gripper.py",
+      "bytes": 7440,
+      "sha256": "1e2abe08299a5dd5c665e217a1b756c217d7413ee90efc48c39e40d88f28193a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2.py",
+      "bytes": 14336,
+      "sha256": "ef8324c0b00cc5476280a2f030d70b2d110f0bfc49cc52bf4008100cbb13f3eb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_pro.py",
+      "bytes": 13729,
+      "sha256": "7b21a16377631b81470897db719d6957de9bd309727a7148f52753541291f08c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_touch.py",
+      "bytes": 319,
+      "sha256": "1da06c1bdc61c0042b06370080817d167070e1f9b9da36d202648805e61bd32e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py",
+      "bytes": 993,
+      "sha256": "1137dedde63d4e175dabf13a040c309ada75b4f4168e3e27c23f782a6f3479a6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py",
+      "bytes": 2022,
+      "sha256": "ba606de1b8f81c05d80c22de1aaf9cacc5983e6325aa1eb7bb06396f1f23f399"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/agx_arm_ctrl/teach_restore.py",
+      "bytes": 3186,
+      "sha256": "9bdde2192a67c578afbad3b22488e487263f6ffd04eb76583e2b739243460eed"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/launch/start_single_agx_arm.launch.py",
+      "bytes": 6229,
+      "sha256": "64f340fa86b55941f18255406a0724a727445b02f289aa505625a6e19e59847f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/launch/start_single_agx_arm_moveit.launch.py",
+      "bytes": 8015,
+      "sha256": "ec3a519c9f0f0482b741b368f5ee319cca245e76467ccd4680a69f310771eb83"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/launch/start_single_agx_arm_rviz.launch.py",
+      "bytes": 7099,
+      "sha256": "c2d3ec785ea5f5ee150237947c8d2fccd09acf4a48b81cc515352fe9c6af3930"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/package.xml",
+      "bytes": 1004,
+      "sha256": "3e73de9cd2346755be5498940bc352014361a93f53bd905c589eca7613020bfa"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/setup.cfg",
+      "bytes": 95,
+      "sha256": "b574420044da35b3b98846fd8082aec041a3c480fd7353dbc42522261bab0f97"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/setup.py",
+      "bytes": 892,
+      "sha256": "572050cbf8b75ea401a2993bec49376fb7cd543d8cf88b8ae8dc8d33edc008c6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/test/test_copyright.py",
+      "bytes": 962,
+      "sha256": "ea71bbbc6247b5c14d176ed09f39ee274d563cc9b2ec355828ea451ceff31757"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/test/test_flake8.py",
+      "bytes": 884,
+      "sha256": "37a813a0507f0ce51a2d0b57312d2cc078a0307a3ca85580ea801b0d2f9755d2"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_ctrl/test/test_pep257.py",
+      "bytes": 803,
+      "sha256": "e8b88d49ee296987b1b40069f81019b5fa09b1aa1bfee9a1faae45bb5cf53eda"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/.gitignore",
+      "bytes": 9,
+      "sha256": "758af68311437be79a4d8feb72e9ca7cd7a05af71fc2aa96f52ec1b6e4f7918b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/LICENSE",
+      "bytes": 1065,
+      "sha256": "247944c63de1573653722ba784f96123da267105b7b48577e0c8826a24b809f6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/base_link.stl",
+      "bytes": 807284,
+      "sha256": "540462fb56e52091daa3cd1ad3acc3c19a43f120b2f11bae5a69b32b08c738b6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/base_link.dae",
+      "bytes": 1101519,
+      "sha256": "fff1a48f601d63b4f05b28e3411c46fc4ee1ad1114728ded4fc1b0470e0c2cd3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_base.dae",
+      "bytes": 2729874,
+      "sha256": "ca85da4a8bc3f318928563729ee04072d06027d5f29265d514b6dd7953446ebd"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_flange.dae",
+      "bytes": 903252,
+      "sha256": "dc356f52acf7c0cb9c7267a17166ffd2d2951a2980339c7c197bd675345c9727"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_link1.dae",
+      "bytes": 176694,
+      "sha256": "526f389a10a82888e9276ed50f41bab13e7bd17b94a4b0bc473deae5d1e59299"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_link2.dae",
+      "bytes": 176694,
+      "sha256": "f5a0f658abb1333e57e5a5f386a172c801659f95bc5e56072f0a75fb83e8e871"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link1.dae",
+      "bytes": 1611865,
+      "sha256": "cec1e6797fe7cd16f3abd9c6d2b2353fcdca9fd1ce56895ff4e161284a49b366"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link2.dae",
+      "bytes": 24698574,
+      "sha256": "820e4177a1663135b1d92a33a433cee1816eab8c63cb0b53e1ae5de28f51813c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link3.dae",
+      "bytes": 2917085,
+      "sha256": "45bd97cb8b6e6bdf5a6b2741d6f5ff755260a793b261220999aa220a12e6a705"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link4.dae",
+      "bytes": 8078171,
+      "sha256": "f51e43224d3e1574a1dbfbd4f62a48c7dcbecb02622f23cf26ce5390426b212a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link5.dae",
+      "bytes": 2775444,
+      "sha256": "7f6b5f71de5737b17f7f9ae9fc82ef5cb16dbd04953d6ccc04e6a80200483cde"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link6.dae",
+      "bytes": 1202192,
+      "sha256": "f970df9ceca538e8f2e12dbb13b0e95d7aca9e0e2a90ca912de85a16837e11ac"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link7.dae",
+      "bytes": 230803,
+      "sha256": "ff1da2fa75973ced0a61c0b0c3fc4b22c28ea8488051d8a8665b16ce732f9c88"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/revo2_flange.dae",
+      "bytes": 450343,
+      "sha256": "91ebd279436c22d5b1fbc0d74be565e29de033f6a2969a6e7d8466f81b3e0a42"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_base.stl",
+      "bytes": 1837884,
+      "sha256": "041b1c8ffa29bff9a5e9350ec9d3e1a0129a5abcba1f347b29b5ad7367ba5f5a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_flange.stl",
+      "bytes": 665584,
+      "sha256": "1ae6d1c5af001582a3328564839e8eb5f2acec02e7e2b19e65fc3c43f8a9c95a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_link1.stl",
+      "bytes": 104384,
+      "sha256": "475a7d8db056524d7659fadf5a2c307d62791047b6214d733dfc7846ed1c613d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_link2.stl",
+      "bytes": 104384,
+      "sha256": "3f88d534a85e28a33ef7d2061adacbd1d25214aa9325f9e464aad0f9e4b74606"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link1.stl",
+      "bytes": 1130084,
+      "sha256": "0e38bf33ce41f04d7e70e471768c00fa144ba4016a878b9a6d8303c319736e09"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link2.stl",
+      "bytes": 1802534,
+      "sha256": "fc9eb85db9fbd351c9f6e119f5fed33c6f0dd3bc3b11698a0f96aaeb2d36c721"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link3.stl",
+      "bytes": 1947484,
+      "sha256": "44c70f731ad5067d608ebebc9e59f3c231988f992dfac6cb01ee7a6bb4b053f1"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link4.stl",
+      "bytes": 1814784,
+      "sha256": "47242e9b5d8b06c912261756f24dddb1e7f54ac6e718232a25889115298b966d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link5.stl",
+      "bytes": 1810084,
+      "sha256": "dc497f5a9bab2d0d314250134d4ec86617abea7205d122db41b765acdb86ae7e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link6.stl",
+      "bytes": 758284,
+      "sha256": "66417d30596e33c890f4f141781023bd3ea15709a502e7f59b30f6676f556022"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/link7.stl",
+      "bytes": 149384,
+      "sha256": "70a2f415358f9e46088673c92bfe78ca5b1072dd73b7ea24464ba3ebb4c3e647"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/meshes/revo2_flange.stl",
+      "bytes": 315384,
+      "sha256": "ddef9ff5daab9f549c1901daefd0e601abb731b4eb49d9c9fb10e2a78d0af4c3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_description.urdf",
+      "bytes": 9064,
+      "sha256": "c297c4bd2caeff44c673ae69070fc80f950510c0cb33cfa8b81b5bc774e91278"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_gripper_description.xacro",
+      "bytes": 4144,
+      "sha256": "3d7a7bd643156fbef72fe4a418a27a4804e22b89e1c9827ef5af2db3d9fff066"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_gripper_flange_description.xacro",
+      "bytes": 1444,
+      "sha256": "eba3a5e7b7ac82a9d6fd376a8fc9314e0b65fcf07d2dff43c9a34822dd53f44b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_left_revo2_description.xacro",
+      "bytes": 906,
+      "sha256": "227440e23cbdf3c0144b67eedfe855327eb6922ce56bd4e74828673178abe0c7"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_revo2_flange_description.xacro",
+      "bytes": 1434,
+      "sha256": "c469fc2695312a4a94b0d7f262601e24bac74ece8624f3c55da5c2c0d238a702"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_right_revo2_description.xacro",
+      "bytes": 914,
+      "sha256": "a7dfcb5e3c3439629595f5682ba4bdfb53151d7a215edf1e69813d5e9b71ef25"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/base_link.stl",
+      "bytes": 607384,
+      "sha256": "fd4a3d6d0266205fe3f725f048645be66592c23564db22e08b0807d5569b2c64"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/base_link.dae",
+      "bytes": 1006669,
+      "sha256": "d84daa7202b8849267eee7120501204bff372c4fdb8768fc3968e94354e665cf"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/flange.dae",
+      "bytes": 285331,
+      "sha256": "07f8a0ccc18a72116f44e33e271765ed53d1d38b11695085a1c4af9ea7213b7f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/gripper_base.dae",
+      "bytes": 2721612,
+      "sha256": "297b6bce631a1b78acf5176b84bcb312c369262571f33ccc6ee275ee3b6b5d6e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/gripper_link1.dae",
+      "bytes": 176694,
+      "sha256": "526f389a10a82888e9276ed50f41bab13e7bd17b94a4b0bc473deae5d1e59299"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/gripper_link2.dae",
+      "bytes": 176694,
+      "sha256": "f5a0f658abb1333e57e5a5f386a172c801659f95bc5e56072f0a75fb83e8e871"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/link1.dae",
+      "bytes": 734964,
+      "sha256": "26924a7663e307e23e595b09c29b6cdeb7e65518149cbb0c43fe3edf241d06d5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/link2.dae",
+      "bytes": 6932661,
+      "sha256": "01ec71aa1c16cef7a32d2c1aa987e29c033e1e3ae51d81243bfd8938504ecfe0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/link3.dae",
+      "bytes": 3144058,
+      "sha256": "810dcf13dc5f1d9185871f2dcb9fecb84cb95fca84aab6aad80850f2f2ff677d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/link4.dae",
+      "bytes": 1402645,
+      "sha256": "e233ffc40ab592666aaa876b97d31cf15f4eaa6437f93443df6575ce15c620e0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/link5.dae",
+      "bytes": 1362934,
+      "sha256": "753ae557382ef1db4522d433925097e1b26417183648564a497e388801830111"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/dae/link6.dae",
+      "bytes": 88252,
+      "sha256": "4e88ac8ce1861dfe8beab701200abce15926aea79e6457d74bdb632d3b9d210a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/flange.stl",
+      "bytes": 204584,
+      "sha256": "f9ce752f93a6598858a779e3d8755a09e466b588efcffc3a1c3953773753a22b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/gripper_base.stl",
+      "bytes": 1837884,
+      "sha256": "0b839dc0bcb7d94e3422c74f6396b54a0441ba4836448ab5586e7f372d1bdbf3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/gripper_link1.stl",
+      "bytes": 104384,
+      "sha256": "475a7d8db056524d7659fadf5a2c307d62791047b6214d733dfc7846ed1c613d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/gripper_link2.stl",
+      "bytes": 104384,
+      "sha256": "3f88d534a85e28a33ef7d2061adacbd1d25214aa9325f9e464aad0f9e4b74606"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/link1.stl",
+      "bytes": 447784,
+      "sha256": "9ee6e1d67c0241f42a0dbaf5c676d19230375ed078ee1943bb8c4c37ab303d14"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/link2.stl",
+      "bytes": 3658384,
+      "sha256": "0d37675b699b643f2e15348de99aed535fac10dc5f09a79b8e4b0acfaf4e0378"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/link3.stl",
+      "bytes": 1845784,
+      "sha256": "e8ae51f17c0c7f6d67b753922e2cc269f5e8372a65734f859231639a64fe8fad"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/link4.stl",
+      "bytes": 877984,
+      "sha256": "efa33022976218f246f736a6133494b5d0e5486e8b50b52900c42f285ae85558"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/link5.stl",
+      "bytes": 833684,
+      "sha256": "a1c69d1c7f6f8c60e2c82331c0f444725200ed4053d3e5ec23aa82cb5db5b29f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/meshes/link6.stl",
+      "bytes": 58884,
+      "sha256": "88374973bc3bd9e7389b5853cd6e555af9731c30b658b1ee6f85be34a126cb92"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/urdf/piper_description.urdf",
+      "bytes": 7640,
+      "sha256": "03578cf8f74c6e3d6e5a3e4680a01e00ae0d72efb2d678c680d822ad2c567c11"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/urdf/piper_with_gripper_description.xacro",
+      "bytes": 5073,
+      "sha256": "cfc6a0a44cbbabd1069dd3dacc009cbb27cd24ec9f74681561cbd584b3d6df3c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/urdf/piper_with_left_revo2_description.xacro",
+      "bytes": 1823,
+      "sha256": "b42ddb1f3f8fd166ca88d35b8d1c71200cd552d60d394af714970a76b4e9a2a6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper/urdf/piper_with_right_revo2_description.xacro",
+      "bytes": 1825,
+      "sha256": "9ff50f09e29e508a3f3feab40d4db48ce5833518db8594b5811ee0de8ff459fc"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/base_link.stl",
+      "bytes": 622084,
+      "sha256": "11105df3b27e8ba50429f75334abae7d37eb13fc54d7a711ccd16968d2b05d42"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/base_link.dae",
+      "bytes": 1070026,
+      "sha256": "22c2d13d0ed0bf74bd1925533c59f6131b2b29c7369b0b080cd0642c7d63ccdd"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/flange.dae",
+      "bytes": 285331,
+      "sha256": "07f8a0ccc18a72116f44e33e271765ed53d1d38b11695085a1c4af9ea7213b7f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/gripper_base.dae",
+      "bytes": 2721612,
+      "sha256": "297b6bce631a1b78acf5176b84bcb312c369262571f33ccc6ee275ee3b6b5d6e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/gripper_link1.dae",
+      "bytes": 176694,
+      "sha256": "526f389a10a82888e9276ed50f41bab13e7bd17b94a4b0bc473deae5d1e59299"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/gripper_link2.dae",
+      "bytes": 176694,
+      "sha256": "f5a0f658abb1333e57e5a5f386a172c801659f95bc5e56072f0a75fb83e8e871"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/link1.dae",
+      "bytes": 1913697,
+      "sha256": "fea7cd3e48c5fdf9c00e4d414209406833dbfdd9fb9741b8acb30f61ef00db1c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/link2.dae",
+      "bytes": 6932829,
+      "sha256": "a3373758aaf84bc56f2b3e416d16cfcc9fc8940ae30862d7768428c1b3067dbe"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/link3.dae",
+      "bytes": 5427008,
+      "sha256": "6f77074c73712502e148aaa57b4cc32219ef72b97182a4149f769e7a61d7c9d3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/link4.dae",
+      "bytes": 2248579,
+      "sha256": "976ea7d253e2b6a4a0b47a702b6e862d7ac63860e592235af0dab67aac0fb46f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/link5.dae",
+      "bytes": 2150920,
+      "sha256": "6d06487d255d398e6882b5d503a3e29a646412e78b1d1126a06a5008c555a119"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/dae/link6.dae",
+      "bytes": 234463,
+      "sha256": "e8328492408dae79cb68f4c1044b6c1df4f07e89a48e6af29f48fe7d3933ad1d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/flange.stl",
+      "bytes": 204584,
+      "sha256": "f9ce752f93a6598858a779e3d8755a09e466b588efcffc3a1c3953773753a22b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/gripper_base.stl",
+      "bytes": 1837884,
+      "sha256": "0b839dc0bcb7d94e3422c74f6396b54a0441ba4836448ab5586e7f372d1bdbf3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/gripper_link1.stl",
+      "bytes": 104384,
+      "sha256": "475a7d8db056524d7659fadf5a2c307d62791047b6214d733dfc7846ed1c613d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/gripper_link2.stl",
+      "bytes": 104384,
+      "sha256": "3f88d534a85e28a33ef7d2061adacbd1d25214aa9325f9e464aad0f9e4b74606"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/link1.stl",
+      "bytes": 1095084,
+      "sha256": "55ed2dc7e060800e510505c23f7dc5d1f3d6e7b21d70a689e471fb525add4b1f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/link2.stl",
+      "bytes": 3393284,
+      "sha256": "4b60473539386cd5d81090eee3dbc8c8a10b3d81798b73da1ca4aed97990c49e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/link3.stl",
+      "bytes": 2825684,
+      "sha256": "4ea19f971be435ede84f647c11408d9de6c230d3a9ac7e06582cbc8102bf3dc7"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/link4.stl",
+      "bytes": 1160984,
+      "sha256": "2077c29f1f370aaaa922be19be1610ce6a0a2553e0953a75fcb703bdb3fc2c07"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/link5.stl",
+      "bytes": 1097584,
+      "sha256": "964670daa2832688d2322d6d67029de555d8e626211fea30f68e90b96c6d0fe3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/meshes/link6.stl",
+      "bytes": 110784,
+      "sha256": "9222c39f2291d7b9839b1254b06a22876b19c071608041462a69bf7b565704a3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/urdf/piper_h_description.urdf",
+      "bytes": 7661,
+      "sha256": "c8b51de5cd2d3dc76a5ca88ff270960d2b99449027ffade9446cca2f9f787d07"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/urdf/piper_h_with_gripper_description.xacro",
+      "bytes": 5095,
+      "sha256": "f60a927d199b36d33d0244fb07f93ae50e215886e6275d3ec5a6d7f7f54758dc"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/urdf/piper_h_with_left_revo2_description.xacro",
+      "bytes": 1834,
+      "sha256": "fb59cb1ed6abe8d41465ebdd7777fac39344010998f84b561465c8235ff3dbfe"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_h/urdf/piper_h_with_right_revo2_description.xacro",
+      "bytes": 1836,
+      "sha256": "417a77da56d87e2f44bb3cf42a81f3a720e551bf663a86406dd7f5586e8a907e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/base_link.stl",
+      "bytes": 1821884,
+      "sha256": "fd4c7563638901bd4167246a3b6eae33cfceff8c7fc59e585f297a88a5752bac"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/base_link.dae",
+      "bytes": 3026919,
+      "sha256": "baa94d1ffec71718b22baf735b350c0485a59e0aaa3dc290758c93a54af1ddd9"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/flange.dae",
+      "bytes": 285331,
+      "sha256": "07f8a0ccc18a72116f44e33e271765ed53d1d38b11695085a1c4af9ea7213b7f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/gripper_base.dae",
+      "bytes": 2721612,
+      "sha256": "297b6bce631a1b78acf5176b84bcb312c369262571f33ccc6ee275ee3b6b5d6e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/gripper_link1.dae",
+      "bytes": 176694,
+      "sha256": "526f389a10a82888e9276ed50f41bab13e7bd17b94a4b0bc473deae5d1e59299"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/gripper_link2.dae",
+      "bytes": 176694,
+      "sha256": "f5a0f658abb1333e57e5a5f386a172c801659f95bc5e56072f0a75fb83e8e871"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/link1.dae",
+      "bytes": 2013019,
+      "sha256": "05fbba29bb809afab43b9b37bf2f5200bef4ac8c8ce1fd87509aaeb0058fdb1f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/link2.dae",
+      "bytes": 6681873,
+      "sha256": "82812c85074d881bb6e953feb830f738bc96f8b37a82c938f52b153c85d656a7"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/link3.dae",
+      "bytes": 3636739,
+      "sha256": "a41e5be4976e0fe5c2999c6d14ccea3441ebd472410460b782853b165d527038"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/link4.dae",
+      "bytes": 2177822,
+      "sha256": "ef162db603120132b4a20b3ac0a25f9b26ff0bdc548d2b4721e8178744fef797"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/link5.dae",
+      "bytes": 2168159,
+      "sha256": "1fd120167f0798eabb83b3a375e209dd5d5851f074f28b3e6b53346c32732e2b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/dae/link6.dae",
+      "bytes": 234463,
+      "sha256": "e8328492408dae79cb68f4c1044b6c1df4f07e89a48e6af29f48fe7d3933ad1d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/flange.stl",
+      "bytes": 204584,
+      "sha256": "f9ce752f93a6598858a779e3d8755a09e466b588efcffc3a1c3953773753a22b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/gripper_base.stl",
+      "bytes": 1837884,
+      "sha256": "0b839dc0bcb7d94e3422c74f6396b54a0441ba4836448ab5586e7f372d1bdbf3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/gripper_link1.stl",
+      "bytes": 104384,
+      "sha256": "475a7d8db056524d7659fadf5a2c307d62791047b6214d733dfc7846ed1c613d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/gripper_link2.stl",
+      "bytes": 104384,
+      "sha256": "3f88d534a85e28a33ef7d2061adacbd1d25214aa9325f9e464aad0f9e4b74606"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/link1.stl",
+      "bytes": 1156284,
+      "sha256": "84d753cd2a9dceac19c6870b0d3078a6abf44ea7ca7360fc5a2e8b1fd0b427cf"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/link2.stl",
+      "bytes": 2639184,
+      "sha256": "4d15e9870d8a3e9223fba8b304a508842acfc7cf69c4fc74bb3e9c1bf07260c0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/link3.stl",
+      "bytes": 1786784,
+      "sha256": "4581c9901c0aec55f4f02ddd1a4327404344b0a193cd13b383aaa23429dd9ae2"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/link4.stl",
+      "bytes": 1263184,
+      "sha256": "c296926ec78349c963ee6f02098cbd7ef460ec14ba6bc5d4a4577c35176c3bbd"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/link5.stl",
+      "bytes": 1235184,
+      "sha256": "de4e3c27a806fd4a60232760dfcf584dd20942ac941e0e0705ef23ecef923d2b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/meshes/link6.stl",
+      "bytes": 121584,
+      "sha256": "91c70e84f44eb685c65d96ff13d66dc9a894eb14460f0dfaa02be45bdb100f6d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/urdf/piper_l_description.urdf",
+      "bytes": 7660,
+      "sha256": "cb7e3ae7a8139687131306708adcec3e6a3aa64d4656647eb9160fd950616a8a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/urdf/piper_l_with_gripper_description.xacro",
+      "bytes": 5095,
+      "sha256": "b0b7ba1cd0f856ae40546a95fedc243f656ceb1b23d02fd38977314c9e2def80"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/urdf/piper_l_with_left_revo2_description.xacro",
+      "bytes": 1834,
+      "sha256": "99218462eaff2d732856b856fedf58a7e680733aaa450074f5094cfa9fc1179f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_l/urdf/piper_l_with_right_revo2_description.xacro",
+      "bytes": 1836,
+      "sha256": "98da80bb6431d7a625f11aa854abc6201abcf17a817458315a8ef6ba495f7870"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/base_link.stl",
+      "bytes": 605984,
+      "sha256": "b732cf8a1f8435f51e3ec860f11189c3ec63744d3df008b7d3e9b6505dfc483d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/base_link.dae",
+      "bytes": 1008119,
+      "sha256": "a99f9875fc3528f75513fc09829d3979e004fd45f4712125ab8ee9b3cf2402bd"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/flange.dae",
+      "bytes": 285331,
+      "sha256": "07f8a0ccc18a72116f44e33e271765ed53d1d38b11695085a1c4af9ea7213b7f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/gripper_base.dae",
+      "bytes": 2721612,
+      "sha256": "297b6bce631a1b78acf5176b84bcb312c369262571f33ccc6ee275ee3b6b5d6e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/gripper_link1.dae",
+      "bytes": 176694,
+      "sha256": "526f389a10a82888e9276ed50f41bab13e7bd17b94a4b0bc473deae5d1e59299"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/gripper_link2.dae",
+      "bytes": 176694,
+      "sha256": "f5a0f658abb1333e57e5a5f386a172c801659f95bc5e56072f0a75fb83e8e871"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/link1.dae",
+      "bytes": 2372447,
+      "sha256": "8d3873f799ca38e39757db6591346252ee597238a5d4cac1373976990751610a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/link2.dae",
+      "bytes": 6932829,
+      "sha256": "6363ac7227755660a70a55c537d6ba074c73fc06bebe5311522038c62ab84fd8"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/link3.dae",
+      "bytes": 4309196,
+      "sha256": "5398179d224cb1399270e7939ff0f6dd990499597d7a371b7952b6b0857235f0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/link4.dae",
+      "bytes": 2039309,
+      "sha256": "5b9b614a83f1a78891bfc130d8ed50735355eb9073c74ac748aaa2df93e7b76b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/link5.dae",
+      "bytes": 2158904,
+      "sha256": "8ddba6802ba1765aaa06b8f9246900b89e5c115ef4ae82ff71c40dbee8486804"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/dae/link6.dae",
+      "bytes": 331636,
+      "sha256": "de13aebcf4876f7e603ee3459aa574d560d26e1bcc3d723e0c6a003226128520"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/flange.stl",
+      "bytes": 204584,
+      "sha256": "f9ce752f93a6598858a779e3d8755a09e466b588efcffc3a1c3953773753a22b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/gripper_base.stl",
+      "bytes": 1837884,
+      "sha256": "0b839dc0bcb7d94e3422c74f6396b54a0441ba4836448ab5586e7f372d1bdbf3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/gripper_link1.stl",
+      "bytes": 104384,
+      "sha256": "475a7d8db056524d7659fadf5a2c307d62791047b6214d733dfc7846ed1c613d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/gripper_link2.stl",
+      "bytes": 104384,
+      "sha256": "3f88d534a85e28a33ef7d2061adacbd1d25214aa9325f9e464aad0f9e4b74606"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/link1.stl",
+      "bytes": 1332084,
+      "sha256": "60c53c4d5d20c5b663cc4ced2f5e322d2a857baa6e79cef04a33b5f9f7c1e985"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/link2.stl",
+      "bytes": 2951684,
+      "sha256": "0316b881cd0bae6c9f8f794fabdee7fbf041f83f2f75980d34b67555fe8a3561"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/link3.stl",
+      "bytes": 2362084,
+      "sha256": "c51994fa4ca6a0577cfc65fe5a666ad47ad6af8dc98fbe81b71c4a7fe8ad09a5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/link4.stl",
+      "bytes": 1163284,
+      "sha256": "10b69bde5305c53fbb4a6dc4e910e8604d54d250a969e6cda8128d8244989831"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/link5.stl",
+      "bytes": 1139184,
+      "sha256": "fb7ab27270e6b5fa0b2e6df9fa37722062f4ff397cd4f89883d23551bedd0801"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/meshes/link6.stl",
+      "bytes": 162084,
+      "sha256": "8c391520fd963fe4f9b46afcde82ceeab2a93b73c01fc5debe039fe632f597e6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_description.urdf",
+      "bytes": 7651,
+      "sha256": "e47b92d15c89ea7f8a9cb825f058e10cb61d56ca6aebf9d2aab11868c9265974"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_gripper_description.xacro",
+      "bytes": 5103,
+      "sha256": "497de5cb4e8bbefbe32bf5e18177877e2cdb74af2e6b2fb47bb9156fb0e8e1b3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_left_revo2_description.xacro",
+      "bytes": 1842,
+      "sha256": "dbd6e618d8df60d3f6fe83b13c54400f62ced561034d04dc4f82893e16cbf6a7"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_right_revo2_description.xacro",
+      "bytes": 1844,
+      "sha256": "a1650b0fa35c9e9b7e66a7618413ef6e28f75c69abdc06398d58a1920002b72b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/README.md",
+      "bytes": 3929,
+      "sha256": "be3b42a26d2ba27de082ddee511a6c511edb22add5d2e8e8436338e91fddee6a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/README_EN.md",
+      "bytes": 3965,
+      "sha256": "7af8b602985487ecc33c163284d6e6957077b3c06ea35920b36bab3b67cf0523"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_base_link.STL",
+      "bytes": 2368784,
+      "sha256": "340401f796bbac762cf85d53e6db4be02cce2f06b66fcf8d6ecb5ba883f06afd"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_base_visual_link.STL",
+      "bytes": 252684,
+      "sha256": "d9d2558da8369d2f0993e46eed3d1e2a11b4927ab2b8c1731d460b72fea04e9e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_index_distal_link.STL",
+      "bytes": 408284,
+      "sha256": "634d5c569628c3c2dbc92932065748ed830fb17ccf933959a5834b2759ab8acd"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_index_proximal_link.STL",
+      "bytes": 339884,
+      "sha256": "1fed32c1a8451282b314579eed3903a288a62524dc7d8b08464fb559261bb580"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_index_tip_link.STL",
+      "bytes": 117684,
+      "sha256": "9f5a11d72375073e8373a02ce604ca99abcb583074ba2f520510b48abc4c5b86"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_index_touch_link.STL",
+      "bytes": 99984,
+      "sha256": "821249c18a0cf66c87aa4029de1f0ce532f03e7a173c951a5121f2df3b301b52"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_middle_distal_link.STL",
+      "bytes": 406584,
+      "sha256": "e0ff6f648bbb7712bbc7f06bacdd3a574cac2e1bc2398383b57da2d76c88932a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_middle_proximal_link.STL",
+      "bytes": 334284,
+      "sha256": "50122ebf6e75698ba2c469efd58e07ad3f82b1a002728cd15802f1c435d54c0c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_middle_tip_link.STL",
+      "bytes": 117684,
+      "sha256": "ef4ac885d12e603918722c22000a59827f168f276d9c41651ef0d94175113486"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_middle_touch_link.STL",
+      "bytes": 69884,
+      "sha256": "c91b30341a816ac079ec1268c8427ca3a010356002a30b6847b2853a0edf1e6b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_pinky_distal_link.STL",
+      "bytes": 554484,
+      "sha256": "d52822897dcc0de60fff7f2652a7d12a342b47905eff7555eaabcc1bcfcaeac4"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_pinky_proximal_link.STL",
+      "bytes": 346784,
+      "sha256": "9f1408568638fbbec4cf32507d4b233fbd8cdb9c862e07cc7da6cd826497caa6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_pinky_tip_link.STL",
+      "bytes": 117684,
+      "sha256": "56eae1cc71cf6acab0a20c1a8e2e470c9ec96f520386c1ea22f10f51e2dbf758"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_pinky_touch_link.STL",
+      "bytes": 68584,
+      "sha256": "850ad4ad9daf4188aa17f96588fe5541fb0c70be10d714930b3cb816748258a0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_ring_distal_link.STL",
+      "bytes": 529784,
+      "sha256": "c59b62ef04c9cb436f6a6bac5ae9be985eca0d538bc58380c40c00d16079d580"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_ring_proximal_link.STL",
+      "bytes": 281184,
+      "sha256": "77220c07d5bbc119cb828af89f35cb4cef755bbc98a1cae2dda846268ff59501"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_ring_tip_link.STL",
+      "bytes": 117684,
+      "sha256": "870a5b7890a41c8fb8e91cd0c4f74f01c64778bf33f29c135b0b0431a489cde1"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_ring_touch_link.STL",
+      "bytes": 71584,
+      "sha256": "c2fb7d2c4fb0df91209ab7158d5f17ab59a7aa56522a9e91a3c3884a35ac6ae0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_thumb_distal_link.STL",
+      "bytes": 96284,
+      "sha256": "99300669452dc8e34d5f62caf31c9c769077af45e0127511cd0c56967fe691a6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_thumb_metacarpal_link.STL",
+      "bytes": 290384,
+      "sha256": "415a75193e7773572b0df8a80fa4e1d187a67901a5ff381a89ee5b7df64735ea"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_thumb_proximal_link.STL",
+      "bytes": 620384,
+      "sha256": "ccffe779ed683ec5c2f24e3776c11a127e341743142ddd8f275bfded76938da8"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_thumb_proximal_visual_link.STL",
+      "bytes": 771684,
+      "sha256": "bcd5279fb8a4d8ba4b06b3d302caa567fde9add81b057943cc6a445abb9e27b5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_thumb_tip_link.STL",
+      "bytes": 117684,
+      "sha256": "acb6f2d6820d17a22eeb4a02cfc26c8b8fab0ddfdcda8d4d4ef65929275687c5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_left_hand/left_thumb_touch_link.STL",
+      "bytes": 125084,
+      "sha256": "e31a6aa8faf2be8a6bfc3f222ebe7cf59fb5266487d1d98b86a55a7a2524fc20"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_base_link.STL",
+      "bytes": 2364184,
+      "sha256": "2754b59a9132a04a28cf5725d5478599218c9f7dd4b2e13329147e824211ec44"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_base_visual_link.STL",
+      "bytes": 130584,
+      "sha256": "7357830cda11d9749adc1e796aa0e493f8001ac2c21815d40fdc1406a3b3457c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_index_distal_link.STL",
+      "bytes": 411284,
+      "sha256": "44d4b12f55e85baf77685443aa1f38ae521130a58f0b742920f2a99abc1a1efb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_index_proximal_link.STL",
+      "bytes": 339884,
+      "sha256": "94fdff414f1c29940495d1f0264a50621340cfc30f9b5365b3490d39ae367f2f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_index_tip.STL",
+      "bytes": 117684,
+      "sha256": "4af36131feedb7f83a695ff8e7d09a7e8893df96f971b2d363c0d359e3a82bbf"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_index_touch_link.STL",
+      "bytes": 99984,
+      "sha256": "a7f7b054539a858173b3e002be2df5ebc60a3e3d8bdf38e32f490a1475809251"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_middle_distal_link.STL",
+      "bytes": 408584,
+      "sha256": "8f11ee9addab1a1eab40fd765c21389e6f98397166ae5899dc83ddf66f871b3b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_middle_proximal_link.STL",
+      "bytes": 333384,
+      "sha256": "56d9f019bad093daf93a736596ab4e7d9b17fb3c79e2be4181d909958cf76a37"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_middle_tip.STL",
+      "bytes": 117684,
+      "sha256": "844204b7bcf3de3ad500232e2e30ac15a8ec41728be281d0670c7ad1a2b09e34"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_middle_touch_link.STL",
+      "bytes": 69884,
+      "sha256": "1fdd83c56c7eccb38b1af2d75742f1681d6a4dff93e9f15a37173e22117fecf0"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_pinky_distal_link.STL",
+      "bytes": 554084,
+      "sha256": "14c25fb57059978594ea518860522ae401e3a3602d6a39297c52807620e30bac"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_pinky_proximal_link.STL",
+      "bytes": 343284,
+      "sha256": "1a4ba525880efd4da2bcdfd5d2d69a684a02f8c7c01f8e185adf23f47469d0f4"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_pinky_tip.STL",
+      "bytes": 117684,
+      "sha256": "f632c67971d2d6dc8a5edcfcac4db8b3078e346540270bd89a9e9c783d304415"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_pinky_touch_link.STL",
+      "bytes": 68584,
+      "sha256": "96ed796046634fead6ac789be979e3b013c3a6d32ba866a31ea92f7c3ebf19ee"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_ring_distal_link.STL",
+      "bytes": 529684,
+      "sha256": "40acf67de96d432bbbc0a3eda7bbb292cbd2ea0c5f0c78a9b299cf360f3a9f07"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_ring_proximal_link.STL",
+      "bytes": 281484,
+      "sha256": "89c64252e891bc91567241b74de18d986e20e4e57d74cd10289d7171f6c57dc6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_ring_tip.STL",
+      "bytes": 117684,
+      "sha256": "c3be3c69a1b7cba72d4b09c8ca4e04f3ad15ef2e47f8212bb547be7487f88022"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_ring_touch_link.STL",
+      "bytes": 71584,
+      "sha256": "f9c0ac36994b014d25b7d5c292cbd39192e5146c8961ded1e8a9702e2d4e62c2"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_thumb_distal_link.STL",
+      "bytes": 95834,
+      "sha256": "f489da4e47935510ffba42016052318f123ef07360fdbbfaadcb0f7d8ddbe28f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_thumb_metacarpal_link.STL",
+      "bytes": 289584,
+      "sha256": "15464fa122dddc49a56462898777e9e407f22b81abb03d10aba0d95f8fefc83a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_thumb_proximal_link.STL",
+      "bytes": 620984,
+      "sha256": "17d6f8575ffdc49fd0c8a4525650180a6806ee3fc0a6485f0610040010aeed34"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_thumb_proximal_visual_link.STL",
+      "bytes": 735284,
+      "sha256": "0c415499f0b28609062d1364cd2500cd801a5f4e6a8a2083ae82b8a870404495"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_thumb_tip.STL",
+      "bytes": 117684,
+      "sha256": "0e53267b1a3abdbcb41b190b264f805bf83f650e79ea2c22b4974e404e78e454"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/meshes/revo2_right_hand/right_thumb_touch_link.STL",
+      "bytes": 123084,
+      "sha256": "184c29c27b46ea21df210a13af795c49569fcc1b36cd8b8ebe5aa66b4a0f5612"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/urdf/revo2_left_hand.urdf",
+      "bytes": 22894,
+      "sha256": "94fbbca18be9000efccfd5f4da335d683f949f5254d7dfc2b5e61e5d7380baae"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/agx_arm_urdf/revo2/urdf/revo2_right_hand.urdf",
+      "bytes": 22851,
+      "sha256": "2e040f2f45582ab0caf131f0f5857fe8b54ccc02d19d2efcb921170011503ca8"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/CMakeLists.txt",
+      "bytes": 1107,
+      "sha256": "ca43dfa8af1b5c7eda5f62c806501974fd6546bce29271fd692cd4b1ac0a1fcf"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/launch/display.launch.py",
+      "bytes": 10049,
+      "sha256": "61fd38c822b4ff6f1fa21449801acbf82c8e10e96a3c1082ca22d05379bec67a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/package.xml",
+      "bytes": 878,
+      "sha256": "dcbae4fe1365bfd0fab5d3d02e02c15a8d793b86f0052d1197b56da40ceb1a07"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_description/rviz/display.rviz",
+      "bytes": 6514,
+      "sha256": "98e2744b7571d1c6319336f0518976099912848b203dbaf8c2167817d87dcce2"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/assets/pictures/piper_moveit.png",
+      "bytes": 447144,
+      "sha256": "07c24c13b12955d9c44b8c49d3b28186fda9cf8364ccaa74c9caedebfa70301d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/CMakeLists.txt",
+      "bytes": 265,
+      "sha256": "24e87f7e0c296275b7291a422918a14406e7e11b33627c98e3db736930ad6242"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/agx_arm.ros2_control.xacro",
+      "bytes": 6295,
+      "sha256": "ce846c35053787381c66fe35cb7bb2246cf301f9bcfb17ac12cc04b79c79402a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/agx_arm.srdf.xacro",
+      "bytes": 29695,
+      "sha256": "6780a019069957044dfc2e03e013b2e78885156dd43e408d5889ac48718f3d06"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/agx_arm.urdf.xacro",
+      "bytes": 2054,
+      "sha256": "ab4b8b16f8ce532a9a448f4032befc3cce85377671a55e2bc560bad74d817443"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/initial_positions.yaml",
+      "bytes": 538,
+      "sha256": "7b58ace078698e6f0fb4de7a6e74ea71fd4fa6e85e2a6d0263e54873cbbe46e5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/joint_limits.yaml",
+      "bytes": 1070,
+      "sha256": "e88ab639f70befb7f573c426c3cb853f22889ce1c2096d385d83226bdf4a57ff"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/kinematics.yaml",
+      "bytes": 148,
+      "sha256": "45decb66f2b4b1e26378f3f1fffb4854e8acc18a929dc04602f1acefc286f394"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/moveit.rviz",
+      "bytes": 2006,
+      "sha256": "95e6b0cfe58fdc9e754ccfe648ea6ee630596c2c0114bb5b3304771b9b93b0f8"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/moveit_controllers_gripper.yaml",
+      "bytes": 541,
+      "sha256": "a2d55027329e5d4d05b38d0820dc229fa02b701b563cf8e8d2587b29573c7192"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/moveit_controllers_none.yaml",
+      "bytes": 376,
+      "sha256": "95b895d5882291361b36574e2bf18824290d21000f2c3f64469cc71d89d7f019"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/moveit_controllers_revo2_left.yaml",
+      "bytes": 735,
+      "sha256": "32e5fc84284476e578684632574002f9f900534c02cd1a0125d41dc40a25ed50"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/moveit_controllers_revo2_right.yaml",
+      "bytes": 743,
+      "sha256": "d7458f4762fa62eaff95300d9177f4a079ea4db7417b427ab07f2929b158dd74"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/pilz_cartesian_limits.yaml",
+      "bytes": 133,
+      "sha256": "fed80b213b77f13fb7b913d703609a66caa72ccb0617b41e83d3057e31749047"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/ros2_controllers.yaml",
+      "bytes": 1838,
+      "sha256": "6726663eb55efb4685e3b43cefdbe4156a8911e845e4a8f39c31c2ce76d749b1"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/ros2_controllers_nero.yaml",
+      "bytes": 1853,
+      "sha256": "c7db7ffeec222e81f7ab9c901e3d5b9a2fd8508363b01e8f7bd5f94c3cca1012"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/config/sensors_3d.yaml",
+      "bytes": 308,
+      "sha256": "f847bb31631495d913ec41f95a736d339cc73004ae31c48669707dc5baf9b8f1"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/_moveit_config_builder.py",
+      "bytes": 4535,
+      "sha256": "af53858a60b19c3ec0156e7e1fc34b535dd91eb55086f09ac6467666a554df5d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/demo.launch.py",
+      "bytes": 9755,
+      "sha256": "ca60e75909f49460710687825d2acd6343eae523b996cfbe60c9c8f50d1e0d17"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/move_group.launch.py",
+      "bytes": 3603,
+      "sha256": "22e077994ad9dfe3d30eaf6f41d59d7fec295b1a0ff852a3c8913613a2092d77"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/moveit_rviz.launch.py",
+      "bytes": 1388,
+      "sha256": "5b52ea10de0635fecbcb7624f451b3481690a185fef446183deb27702c355c55"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/rsp.launch.py",
+      "bytes": 1142,
+      "sha256": "59e9fc23df7d1bd0d772cabb0153f13efe5efecc2257e6540ef74aaa2a994626"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/spawn_controllers.launch.py",
+      "bytes": 592,
+      "sha256": "d8ddbf913726e4de075138a6b9975e1e1c7feaaf3206d913f61788e3855350c4"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/static_virtual_joint_tfs.launch.py",
+      "bytes": 606,
+      "sha256": "180c255437239a69a2c407dde3e83127093c5217e3ec35e98b3e5d02e97fd143"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/launch/warehouse_db.launch.py",
+      "bytes": 582,
+      "sha256": "6531907c3f49a3cf128a8cbe8c49a3ef11b61014bf1033c586148c40fbe400fb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/package.xml",
+      "bytes": 1659,
+      "sha256": "ae2e0703bdf62c90f9ef9c1e3cacb333bbd53f397f88bfff163512241708ad98"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/README.md",
+      "bytes": 15675,
+      "sha256": "10b78226003da8acf4147808a997ffaf8574fa74f76b0133061dcf14453a3866"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_moveit/README_EN.md",
+      "bytes": 16316,
+      "sha256": "0d8cab017ea630dd02c0a3e1100bb4377aa3496705772db3e072d08fcb2ce58b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/CMakeLists.txt",
+      "bytes": 1160,
+      "sha256": "8cae7b9a1e1c0f0d0d4c1745e5399c2e428461cf5846709689a3834817a57749"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/msg/AgxArmStatus.msg",
+      "bytes": 499,
+      "sha256": "066ba0eafefee0ac2b9150bdd517e4d0f467bccf03c79ff2d89b7b07a3627852"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/msg/GripperStatus.msg",
+      "bytes": 614,
+      "sha256": "cd42a3991cbfe62d42b482241f1b05ae294ec88cce0125f0485950c087ea1d0b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/msg/HandCmd.msg",
+      "bytes": 441,
+      "sha256": "3efcfe47046d40c2154ffc424e517474d5862e75726f1fc678622cc1d22ef681"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/msg/HandPositionTimeCmd.msg",
+      "bytes": 896,
+      "sha256": "7d7e65d4e71f0f63c625f0cf39138bef22f6f176cb929ddccb63905d7b55358b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/msg/HandStatus.msg",
+      "bytes": 856,
+      "sha256": "c7e2430ae6f9e5e620bda11caa33c01c0f9cf67577975441ce18f77f98fe179f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/msg/MoveMITMsg.msg",
+      "bytes": 418,
+      "sha256": "b6a0cea71c5b344fd77e5fe761efef84fcb1c48cf8ceb990a5dd5065474d9841"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_arm_msgs/package.xml",
+      "bytes": 905,
+      "sha256": "ef1e58a43676989cab3ca127244676071db6e193effbddc404c0dcc308891d00"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/agx_vision_grasp/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/agx_vision_grasp/vision_grasp_pipeline.py",
+      "bytes": 15016,
+      "sha256": "b1bcbf8dddf37332a79d2eff1e3e8af9740fb074898671469a73dc01c4baef98"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/config/grasp_pipeline.yaml",
+      "bytes": 1355,
+      "sha256": "a7541a94565eb808308203f8d7a5b3469ad14e01f13f7fe7e4fad417c033fa0b"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/launch/grasp_pipeline.launch.py",
+      "bytes": 1155,
+      "sha256": "fa500546ef6337cbcb27176430c6c0265b2b3f03dcd507cc8de55b44a58a6723"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/package.xml",
+      "bytes": 909,
+      "sha256": "2d7fb01f0d44bd6c6d7993e5442e739360de148a04645937a56cd00f319b847e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/README.md",
+      "bytes": 1447,
+      "sha256": "359f1e5be3a1589d254a9dc8da97c2cff7d6e4716de26abc0ca5904dda48e84a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/setup.cfg",
+      "bytes": 101,
+      "sha256": "5c847da3505524730ef2ec841fc0e0ee79f3926ed95cb09fc9e046d91ab21ba2"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/agx_vision_grasp/setup.py",
+      "bytes": 808,
+      "sha256": "2359590b4b89ad604c5667917db620889399c8778ad6ac133210f90a756eaeb7"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/config/continuous_servo.yaml",
+      "bytes": 1223,
+      "sha256": "b7a3606f07a8b60a782d7192a44eb6b4a74c08c0f917e5e6a9157b97b9da4625"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/config/valve_detector.yaml",
+      "bytes": 872,
+      "sha256": "d5dce63555e1b47e3f0c29890a63ec7c0d2ab74cff0b37684e4a62d39d780bbe"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-arm-driver.service",
+      "bytes": 284,
+      "sha256": "34e361f9a89025b57f3a430c7a7c64f39abb724fd35c70f4e4b666f82227bb19"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-arm-planning.service",
+      "bytes": 349,
+      "sha256": "b673fdea98710c900135bcf80472ae75fdaf4512daa56b3619cf4dea97f2e366"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-arm-servo.service",
+      "bytes": 376,
+      "sha256": "aa10c079a7deb4d0aee7cd06ea378b85c358d4c3cb2ce6d82d25122a28340490"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-camera.service",
+      "bytes": 276,
+      "sha256": "e67ff58d66ccf6f23afc4fedf79328ca28897452fec72f21e51aa3d250506af9"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-studio.target",
+      "bytes": 249,
+      "sha256": "c82b2358e9ade56f020a79501edab6097a9e6de9f2b091d29adf82acd541b3f8"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-valve-detector.service",
+      "bytes": 317,
+      "sha256": "5e7983e0c25b5b5915a6de3822de228a54fd045312878d5a4a7af0094b62f783"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/agx-web.service",
+      "bytes": 270,
+      "sha256": "fe5bca99f664f053535de7928392d3ffd9c87ba2087ceb4b8dbce2237376f21f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/run-arm-driver.sh",
+      "bytes": 695,
+      "sha256": "430e302a8603877fe5983c61756f0d702cd543a21d7a800f95bf6c2dce606e19"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/run-arm-planning.sh",
+      "bytes": 246,
+      "sha256": "0795448f4869ec2f8b75feca7419cf7001034ef09afd905e815f3ce440b8e720"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/run-arm-servo.sh",
+      "bytes": 233,
+      "sha256": "f359dd8660d12698b9725d1e87e802b254e0ffc845c6f508e8bcd9df3d0beea6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/run-camera.sh",
+      "bytes": 530,
+      "sha256": "f25cf2fb3e9945de6bf7ac79da62713249deb56e840588b4dc1cff098dcf8aa9"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/run-valve-detector.sh",
+      "bytes": 455,
+      "sha256": "ff62db83dbee7d49c8054c3184536a4c90d4d0c9ddde0248a293aad5f1f452d4"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/deployment/run-web.sh",
+      "bytes": 281,
+      "sha256": "8bc33e81c69a419a15646fa6780ff5a606251722c611b92619fe4e9a55bbfd06"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/launch/continuous_servo.launch.py",
+      "bytes": 2193,
+      "sha256": "83a2d8d881dc5610f7af5760dd1eac9a0bb90bf552f1b53af635fdb1a0ab3a8e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/launch/valve_detector.launch.py",
+      "bytes": 1105,
+      "sha256": "41404e888613946c8e57ab009a94768357074a03a926a3dcd6104e86bf592cee"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/package.xml",
+      "bytes": 1344,
+      "sha256": "4e910791ff61d9343486b03304349128e6c943f0fc20d5863ec913162e0be52d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/README.md",
+      "bytes": 7860,
+      "sha256": "ef17f06e2707b7d8e75c0c23f34e4b665f410e3ba14575ebb76e6297fb25a584"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/setup.cfg",
+      "bytes": 97,
+      "sha256": "9d702541c211e0c60dbdfefc60ac416b0dfd4ecd8afd9e44cea8d0d53800c778"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/setup.py",
+      "bytes": 921,
+      "sha256": "d9c0c30c4d97099e3f8cc4785049c11862e91797c205c381ec89623a9437ff06"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/jog_diagnostic.py",
+      "bytes": 3706,
+      "sha256": "6bb3895cf3c971e9abe59fa4b00d1af5c7aac5fc61f5f9346616c5a0b4c44f5e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/servo_cartesian_probe.py",
+      "bytes": 1800,
+      "sha256": "4fbe897147ef6657bc12f583795706576b867e9511ccdee1411d14033e195575"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/servo_dry_probe.py",
+      "bytes": 2141,
+      "sha256": "e2ef46efa3229b675e8773c65c3d7f3c9498bbfa68f6d1f39dad7c3eec492019"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_chassis_direction.py",
+      "bytes": 3453,
+      "sha256": "e38cb4002544fe6ee1fe83e33a42629c96cc7350531d76f938a3639d201a2efb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_chassis_ui.cjs",
+      "bytes": 2978,
+      "sha256": "f3a7eb1a7a9c91c1b025d63cd32d29868a747a18e9d484b85a525e5d6889bcbe"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_chassis_web.py",
+      "bytes": 3765,
+      "sha256": "5777151387d2bf3e87746ea093c66b9d65176ad3f47fa34378d7b978d8c50009"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_continuous_stream.py",
+      "bytes": 2956,
+      "sha256": "ac206681f4226fbbab6f3ac12b9988de706599773edffcfa39432c57d826e522"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_detector.py",
+      "bytes": 3634,
+      "sha256": "37601d871dda0f5d439c65a843b83264b0a8fd7cbd76d3ee53d206c36074d3e3"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_direction_events.cjs",
+      "bytes": 2603,
+      "sha256": "dfc413e91d717623018ed22437f7c3172a614b58ab1d3a29eaa38fc856db2800"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_drag_teach_guard.py",
+      "bytes": 2376,
+      "sha256": "6ab24c13220dc91488dfd196e90476094494d0fb5a234d40752c206fd5a1a933"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_handle_motor_pair.py",
+      "bytes": 2288,
+      "sha256": "ce5b7008ff3cf9a1b736c9811d874586b1cddacd4621a2c5bd1db8da3163b6bb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_initial_pose.py",
+      "bytes": 1317,
+      "sha256": "62915574334292733cd807c3c3e7b3b22d70b6a8c55237ab906b2e1eff37771c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_jog_segments.py",
+      "bytes": 3956,
+      "sha256": "a627f328f72c3a5bb0fb27dacbc5bbd97f2536d21c70f52112069ebca77269e4"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_photo_store.py",
+      "bytes": 2088,
+      "sha256": "707f41f2e0d652e6113e3c0f26d4c4065f843e3b28511fee8a5a04e40f9bae4f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_prepare_ui.cjs",
+      "bytes": 2279,
+      "sha256": "0ad49e000c5ed17721b0aefb262a93b717d2572b7e33c1fd708ca5785f317170"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_press_events.cjs",
+      "bytes": 2123,
+      "sha256": "cb924b3073bb7a12f2a7e887270501d8c03d4778fc2b1a648119d4c000f51082"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_press_release.py",
+      "bytes": 3680,
+      "sha256": "a86888422a60ea3df66df72b4580decb509c114ef3a841eeb8af380d22562f64"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_restore_mode_offline.py",
+      "bytes": 3133,
+      "sha256": "22a68572b3194036a299a783312baf3e94140ffe375411011cde669194750bf8"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_saved_pose_offline.py",
+      "bytes": 2987,
+      "sha256": "e08e57ed5cb81596ca4f972bdf1deecca3af09b4fc603a4c88895540bd722e7c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_servo_guard.py",
+      "bytes": 3389,
+      "sha256": "83522a39062adad0da3fe03d10d375dbd96eff276a9671d0fbb162aa285edd36"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_teach_exit_sync.py",
+      "bytes": 2386,
+      "sha256": "0d0f93e976a1328854dd708b43b5646c71f329590f0b126be0facc7658cc1a36"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_teach_leader_guard.py",
+      "bytes": 1265,
+      "sha256": "1f456252ee02f0ff4a3371d2b962319cb7782c853f52530333e61603efb51e21"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_teach_restore_offline.py",
+      "bytes": 4100,
+      "sha256": "9d8842e3e3c2c2025cd23003a9ed9ab80c3a2cfd1e65f245c8ed07abd3dc7904"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_valve_workflow.py",
+      "bytes": 5527,
+      "sha256": "b2fc5113377690da0d474d2e051a6a5fe69b8817af10b2a4c412462784e0933c"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_xyz_move.py",
+      "bytes": 1813,
+      "sha256": "8d694aaa8958125e45bc9ca7569e630e3006967db2a663b9493e0ccb12733ec5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_xyz_window.py",
+      "bytes": 2231,
+      "sha256": "4ef6c7ae19019e328c5af48ed0db3c8db3d004bb76b5e2d27d264d0c20c5da0f"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/__init__.py",
+      "bytes": 46,
+      "sha256": "2d7b1365beb6235f69845c65515b15fae63c021bbcc92f4f83f4c43396bf5ac6"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/arm_bridge.py",
+      "bytes": 47258,
+      "sha256": "f0ed29466d50abfa31e186efe93a5bca8b13498f5d55917f002665a87d6c817d"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/arm_ui.py",
+      "bytes": 29031,
+      "sha256": "cbce4b8082c26504c591b2da1b224c622b22eb9739c46459a333bea41ad5f012"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/chassis_direction.py",
+      "bytes": 13544,
+      "sha256": "173f8290dcc7ebcb8fb607f1bcff69690c56814dd416f88531bdb1b513c20d72"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/chassis_ui.py",
+      "bytes": 11079,
+      "sha256": "acdf22798477a62107df64ca79ef1f9289b3e53e1117d4dfb34d056e770ff631"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/chassis_web.py",
+      "bytes": 10386,
+      "sha256": "c4af3b185ac002cb1d780cb9e318979e491a9b304cc2011bf18873cbb7c29c33"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/compact_pose_ui.py",
+      "bytes": 5057,
+      "sha256": "023c274ebdde831612fa3d33981fce6e16b419d3bf4753fbba61b6534b57c6eb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/continuous_jog.py",
+      "bytes": 10332,
+      "sha256": "79ee2884cac62d0aa1254db04ebd1a26d8d11428d5a14c260cf828aea0e43292"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/detector.py",
+      "bytes": 7985,
+      "sha256": "c7d8b4390dfc932c846ac24f01e8f428a5d411ef0eac8e7f2053b6239ad089fa"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/handle_motor_pair.py",
+      "bytes": 2564,
+      "sha256": "aa981e1feb930cfd2eb86bf4b84347cb7734925b46b0edf36ce4088ced3454fe"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/initial_pose.py",
+      "bytes": 866,
+      "sha256": "d83890c19c15094bb5caafa171646fff571a7e0b0ed5a96ec6e11d369b428fb5"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/photo_store.py",
+      "bytes": 4408,
+      "sha256": "1620736a22049eff32eb644cde1b3d95cccbe142a73163f8fc9315fe58c399ed"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/photo_ui.py",
+      "bytes": 5579,
+      "sha256": "85a939e4a9d37f31dc76e91a1744d97a7735cbd84dc697da8d58d0687991b303"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/planning_boot.py",
+      "bytes": 5468,
+      "sha256": "7dbcf75bdbb71637cf7ab6ff53f0e22f4e11c452fdeb8c079769afa76ec75bcb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/planning_recovery.py",
+      "bytes": 1100,
+      "sha256": "ecd8e10aec9f93d3cf4ca2284206957d7e8587824f8a81606449125477441ed4"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/saved_pose.py",
+      "bytes": 9176,
+      "sha256": "ccfe0125ec1b9f23a45dc2203f7ea9be51c8a730b0cb7b379bfed1ce268c658a"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/urdf_mesh.py",
+      "bytes": 3511,
+      "sha256": "418455568e4ab0ddf4b77c11da8f06e5d864dd072fcbe66b7bf7d76f6ee05dab"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/valve_detector_node.py",
+      "bytes": 10690,
+      "sha256": "07d720fb78aa6b192fa949c7755a5cc50218ec8a6f252c96631df0f0c439c50e"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/valve_workflow.py",
+      "bytes": 21533,
+      "sha256": "c897229af39a04890a1fed795b06726384bca19fc6aeb8318bf621b9e5efad17"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/web_arm.py",
+      "bytes": 34027,
+      "sha256": "3533c1d4c83da62c39bc55c453c14ddfdd11d31c05a541b5a0c12cd7a63ddeeb"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/web_camera_valve.py",
+      "bytes": 42508,
+      "sha256": "53ed72afb5e9a7c31f75f8100945e640a62cea7cdee7b4a5055c214a30bcd307"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/workflow_ui.py",
+      "bytes": 9325,
+      "sha256": "5a883e2f816fb5a8ff67c8118a7d45dd3ac2897ceabec05f3c214210bf1733ec"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/xyz_move.py",
+      "bytes": 1585,
+      "sha256": "41bd7fb7bdd016bb400fb554b0a815e9f502cf987db9c2457857c4240ea50a17"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/xyz_ui.py",
+      "bytes": 6021,
+      "sha256": "6b7cdca832f8732f920a76a7f41ce3489e6535a06ec64354fea4ab80d353f919"
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/valve_detector/xyz_window.py",
+      "bytes": 4239,
+      "sha256": "d79af6270cf6e78a2b791b321bf315b9bf8c8c64584dab175aa3686df5ededb5"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/cmd.md",
+      "bytes": 2105,
+      "sha256": "7e47952c284551f3bbe1f8f6d2eafc81d322d2aac18a0f56f99932b1b37ede16"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/gripper/test_gripper_joint_states.yaml",
+      "bytes": 61,
+      "sha256": "138630451a4514d0f664b609997211b4da7afdca49dde9f81a7503b837e8c855"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/hand/test_hand_current.yaml",
+      "bytes": 112,
+      "sha256": "7ad425b56294b0f929b33da6e5df809026af39fdb852a1fffa0a1776483011cd"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/hand/test_hand_joint_states.yaml",
+      "bytes": 448,
+      "sha256": "85ef4a5d3d03ca72233f41105571d151a752ab61f0264effe930b4eebb32e781"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/hand/test_hand_position.yaml",
+      "bytes": 113,
+      "sha256": "c10a7649abdd1c2dc8266249ae1a1e41113304be9376da6d7644cd955af6b497"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/hand/test_hand_position_time.yaml",
+      "bytes": 255,
+      "sha256": "9545aff3e7529f713aae55c78405b24eb58d12b5e643a7d8a64510e5dee0f99c"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/hand/test_hand_speed.yaml",
+      "bytes": 110,
+      "sha256": "360df1f04d66e343aa477595ee918eaaa6d9e7403a25a05b2cdbd71ccb9721bd"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/nero/test_move_c.yaml",
+      "bytes": 377,
+      "sha256": "7e993ab637560a9590a5c8f5cce87fed04b8c23d421ff4403f5a26b13f2bfbff"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/nero/test_move_j.yaml",
+      "bytes": 140,
+      "sha256": "1fcc8fa48b0be8e2b3cb6e9853ad96153e2f100a18223cb1a82e714103fa3a60"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/nero/test_move_l.yaml",
+      "bytes": 111,
+      "sha256": "09906b0bd79eed3f44e46b8ffd076b96d60373c9bfe4dae4252759f781e85e33"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/nero/test_move_p.yaml",
+      "bytes": 111,
+      "sha256": "07e81d10ca033996959a2f0191d3189ba1499d96d3ff62cdddc302345a749eb3"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/piper/test_arm_gripper_joint_states.yaml",
+      "bytes": 177,
+      "sha256": "367776b56c246223df11c91f3b09ca0060ea769028575db3df36acaeb524a4a9"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/piper/test_arm_hand_joint_states.yaml",
+      "bytes": 532,
+      "sha256": "8acbe75d94c063187893d8013ce6c439a5ef35981e6a711e216b182698c72bfb"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/piper/test_move_c.yaml",
+      "bytes": 465,
+      "sha256": "83f606878a1808b342a900d641494497c159b7f47e1dd811c8738e6e3e9d4b69"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/piper/test_move_j.yaml",
+      "bytes": 126,
+      "sha256": "4f222ce40708b988293e55a4e67830276937f44ef061e2abaf98369a5088041e"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/piper/test_move_l.yaml",
+      "bytes": 140,
+      "sha256": "5f6407dce9eb9ea7597f2af9a7b81f221fd23eceeef78a944593d4988ce44c23"
+    },
+    {
+      "path": "agx_arm_ros_stage/test/piper/test_move_p.yaml",
+      "bytes": 140,
+      "sha256": "374d78b35d5c4d895ffcf261987bc33abf512332c6f0f45dd3c52a722d19f454"
+    },
+    {
+      "path": "deployment/arm_ui_no_joint.py",
+      "bytes": 36281,
+      "sha256": "af2a485f04ccac89ad0b7e5db6abd310b64f4366f1c41e78a484946276936c5d"
+    },
+    {
+      "path": "deployment/chassis_direction_20261018/arm_ui.py",
+      "bytes": 33857,
+      "sha256": "4b5cef1cf7c5347413b666006c59c81c794c6a51bf423662ba5cbeaec08c701e"
+    },
+    {
+      "path": "deployment/chassis_direction_20261018/web_camera_valve.py",
+      "bytes": 58093,
+      "sha256": "be7ae36cd9f5d8915f77061d15f29841092bbd4bc7fef999711fe066a0183f7a"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/continuous_speed.py",
+      "bytes": 1117,
+      "sha256": "327bbea341f0aa8bdc3467c4b884d582fde117d2477d341cbaf44d1d0557e6a0"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/deploy.py",
+      "bytes": 2042,
+      "sha256": "e82ffee9090311f0190de89eed5fd8e1062a6e948f3a04a6471bff2022b33977"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/fix_recovery_latch.py",
+      "bytes": 2005,
+      "sha256": "f65c3b2e09f66d853f34930427191f654208ba717e94a728b8c866a1275f0ee4"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/agx_arm_ctrl_single_node.py",
+      "bytes": 55998,
+      "sha256": "64ae91902e966244a55e5ddc674a52c914e00374bfda53faf10f7426a6edc2be"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/continuous_jog.py",
+      "bytes": 18770,
+      "sha256": "cbf591a7d4ee8b6e762db3732bbf51d2a907639834bde722474d5d31f3868987"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/continuous_speed.py",
+      "bytes": 1741,
+      "sha256": "66dda887518e20330671fd5770c6351d2909ec5cfe8a6266677761b6d37325dd"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/deploy.py",
+      "bytes": 1554,
+      "sha256": "dfe45cd660cfefe7b186dc2a7389a58f1e68c0de305ed485480398f9b4d18a6a"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/driver_patch.py",
+      "bytes": 2241,
+      "sha256": "ebc2cb264a9efcba61ecd6de9fe072426a31559feea4b611fb039260b72ad3ad"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/patch.py",
+      "bytes": 4102,
+      "sha256": "2204cb4be7ee6dcbbaf8b4652434dc9cee6a13e78d0aecca84deadc015235dba"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/servo_guard.py",
+      "bytes": 3857,
+      "sha256": "918a16df29b8fecd57772dd6e260eee98f254f05bf4c4b8ff96126528709000b"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/test.py",
+      "bytes": 1793,
+      "sha256": "0710b704b5d22aa7b892d8c2fc43036fb4bb665f62e010b64b625324900cbec3"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/test_driver.py",
+      "bytes": 1502,
+      "sha256": "caf99bb9e62e2dbdf5e2519cc71e72b13f6102b45891e5cfeb10193b8bbe0592"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/followup/test_followup.py",
+      "bytes": 1497,
+      "sha256": "5647e32303f879af35ba0f7a312ee3439737012629d642ab99c7af90e51b664b"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/observe_user_jog.py",
+      "bytes": 1004,
+      "sha256": "139c89eb296038747a732a7c2959bb8db60e66bab230035543a2cd9f98e20c9f"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/patch.py",
+      "bytes": 2896,
+      "sha256": "6baeec3262e20a765d8d563b7322ed130f6f70317ed2753f4322778beae95b60"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/probe_axes.py",
+      "bytes": 4438,
+      "sha256": "754369c10079e97d93612862c2eed1d518127f836838b7d1118fe49e3fbaff97"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/read_servo_model.py",
+      "bytes": 1485,
+      "sha256": "32085f4da01d8875c89b8d1729c9e230ed19f26871535f591e696a290d3186d1"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/shutdown/deploy.py",
+      "bytes": 982,
+      "sha256": "a2953faa869e277796b9387c6a30ef48e7cfbeab172ae7d131de82287311cb53"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/shutdown/live.py",
+      "bytes": 1085,
+      "sha256": "ba4cb3b4e81f28ca0358a7e2ed90c56f9b7e8d40503a61a6e9a7aeeb489dd5e5"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/shutdown/patch.py",
+      "bytes": 2045,
+      "sha256": "4362b05a7f40d456251dd8ce187913bcf88fd1fef946ae4d97f12113eeff1b86"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/shutdown/STATUS.md",
+      "bytes": 1296,
+      "sha256": "310e35d83e196e47039134c0fac3711d30afa883f7a6a9c9bb097ed9b8d920ec"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/shutdown/test.py",
+      "bytes": 2606,
+      "sha256": "92f8caf95a234718be28467c1d7106a36fc68fe6116169e316dbadc2044ccb52"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/STATUS.md",
+      "bytes": 3123,
+      "sha256": "32e96852458d295d6b877719b709529b1bcef65cf1d6317bb7db77666cba31f6"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/test_continuous_speed.py",
+      "bytes": 1092,
+      "sha256": "47001b38bcf3739b0dd3d79c6c7f54bbd91741b323b1156b36e261832f03c7c6"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/test_recovery_readiness.py",
+      "bytes": 1196,
+      "sha256": "a73e662b41737d7d2f8c620ac78fc1ec9b5403a23e31ad5ced7aa043603c6af8"
+    },
+    {
+      "path": "deployment/continuous_refinement_20261018/test_refinement.py",
+      "bytes": 2880,
+      "sha256": "2b2e803f5aba7d6f2cbe5ff0a89378f91f8523bd0bd0e8b9add2e9aa43d118a4"
+    },
+    {
+      "path": "deployment/handle_motor_pair_20261018_arm_ui.patch",
+      "bytes": 668,
+      "sha256": "f20630305dbe150f4286f2ed404330792f20e22d1dd54ff47b3bd1a0c783004b"
+    },
+    {
+      "path": "deployment/handle_motor_pair_20261018_get.patch",
+      "bytes": 270,
+      "sha256": "99e339ffd75b99ef685b9577185f21f73d34e11255f4978114364c0708542d0c"
+    },
+    {
+      "path": "deployment/handle_motor_pair_20261018_ui.patch",
+      "bytes": 5385,
+      "sha256": "f58dde310fe45f6c8c0bdfb0a765c8e9190044556fb7172ca141821f7f204350"
+    },
+    {
+      "path": "deployment/handle_motor_pair_20261018_web.patch",
+      "bytes": 1548,
+      "sha256": "3e19de695bc7946ab8da0b53d80f2d1e3b7cc67233527b83c82f6915936474f7"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/arm_ui.py",
+      "bytes": 39428,
+      "sha256": "b78003d183619210048ffb7758e1defe8860f1daf311fe3882ee6669cae84a81"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/arm_ui_candidate.py",
+      "bytes": 40769,
+      "sha256": "d173ba3b5ed9bfbfb420e8f6fad53fb43048a08b3863a15ec3a88d0b8950f770"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/deploy_health.py",
+      "bytes": 1046,
+      "sha256": "fd8bd68ef1046ef8875f1de99859a2dbbae68f3016a505d2a49a32e2f2e93641"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/health_patch.py",
+      "bytes": 1892,
+      "sha256": "460ad210975fcab1be9e2085eb5bd592804c8d5e3763ae731fde418084c9c674"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/probe_single_servo.py",
+      "bytes": 5544,
+      "sha256": "9d928e2c20cf0aab6b75f7bf64022834e6fe8e814fd732a9c62c8fd85e8fd0bc"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/read_feedback.py",
+      "bytes": 917,
+      "sha256": "0b5b1a7ff2442a989edfe78c19f6f2eee015ec076a86fbc492b5fd427c9d2a62"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/read_motor_enable.py",
+      "bytes": 818,
+      "sha256": "f50253c0fc18fc5b8fab6f3683082486ec2001f23776faf450e601093e72ddca"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/recover_j4.py",
+      "bytes": 4462,
+      "sha256": "613aa974deb8adbf0a6d080216c81051c020dc976e5a95d5e8ee63d5646d850c"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/status_callback_patch.py",
+      "bytes": 786,
+      "sha256": "cbe8ffd59466fd024c1b5c2a85c73159bdd99d67efa922bdc2b9b97cd002239a"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/test_drive_health.py",
+      "bytes": 1680,
+      "sha256": "c5ff383d36fac94144c9723ac3e2862e5960766a48c654997e6ea6767b9c0afb"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/test_health.py",
+      "bytes": 1024,
+      "sha256": "0282fecb8090b7281e5b240e07d3b329768a8ea604eee0150fd15f2746e1e7fb"
+    },
+    {
+      "path": "deployment/hold_runtime_fix_20261018/test_hold.cjs",
+      "bytes": 2762,
+      "sha256": "6825cb704c0d9ee679cc2c87ef476000e8f839cdaee7f39dd9e51cfe6d682b86"
+    },
+    {
+      "path": "deployment/initial_return_20261018_arm_ui.patch",
+      "bytes": 2130,
+      "sha256": "7a3ddfdce7815f2a56e0addf7f0db50ee12792d022567dd66602be7533155d70"
+    },
+    {
+      "path": "deployment/initial_return_20261018_saved_pose.patch",
+      "bytes": 827,
+      "sha256": "5022e0ae71a83cfd1396cd54e2bcf761efd26f8b1b03d6b7e9541c6b7ad140b7"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/arm_ui.py",
+      "bytes": 41775,
+      "sha256": "5e0a3c42b4b256e4396484277e90d3095b1191e071e49219053523e2ce94cd25"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/chassis_direction.py",
+      "bytes": 16766,
+      "sha256": "913bc20594698a65893f313d181da6a13e6c1630c1e542889fe871bcfd04af15"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/chassis_web.py",
+      "bytes": 14340,
+      "sha256": "aa455e52672c1adc1e566831e140655b99de0ffc8c880785e9841073b0c362ce"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/limit_recovery.py",
+      "bytes": 6422,
+      "sha256": "029896554dcb10c5c2dc79a31582621e84725d06c4b9fc41e0c4efb149118c60"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/test_policy.py",
+      "bytes": 2440,
+      "sha256": "066db2a16ccc570f9bed9b961ffc2174d8e6ba62266eaf0992080864087e85fb"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/web_arm.py",
+      "bytes": 38577,
+      "sha256": "4b6eba9e0d4a11dc6a97b8e81ea32fd608378b815d06a872db44178728d6a57d"
+    },
+    {
+      "path": "deployment/limit_policy_20261018/web_camera_valve.py",
+      "bytes": 64837,
+      "sha256": "1c109f736cf4e99a70c07252f0923c02e1ec3dc80222c43dbd056bb5d63bd556"
+    },
+    {
+      "path": "deployment/panorama/panorama.py",
+      "bytes": 4771,
+      "sha256": "19fcf39bce84ddcc603786fb7c19861b0442e2494bf3a4f6986343359c6e19bf"
+    },
+    {
+      "path": "deployment/panorama/panorama_ui.py",
+      "bytes": 3656,
+      "sha256": "9ac350c9e66084c839e2f42a04d45a3a6ce72d0f8a9ee0bc02d267dfea56a93a"
+    },
+    {
+      "path": "deployment/panorama/web_camera_valve.py",
+      "bytes": 64073,
+      "sha256": "3d34fbf5014571beeaf2eed992bc0a80f872a4e40852339f02f05263c7e31f89"
+    },
+    {
+      "path": "deployment/planning_recovery_fast_20261018.conf",
+      "bytes": 23,
+      "sha256": "ca3de769f3768b78b5c9f122a14369b280b35282ea926c03d89a5d284faa827e"
+    },
+    {
+      "path": "deployment/planning_recovery_web_20261018.patch",
+      "bytes": 468,
+      "sha256": "c2ae6f6f0bfd1be3285b4c8bacd83208fe4f8889d7ea4694cf676ea1e5ea6b3c"
+    },
+    {
+      "path": "deployment/release_stop_20261018/arm_ui.py",
+      "bytes": 37458,
+      "sha256": "77fd5828771bcc4930b42a532ced4679841865f5f94dabfc819cdb03c69521aa"
+    },
+    {
+      "path": "deployment/release_stop_20261018/continuous_jog.py",
+      "bytes": 14484,
+      "sha256": "825ae25bd9f2dec34a853134fbb2b8301cc28c74c1f4dcd9ae4094515ff85d00"
+    },
+    {
+      "path": "deployment/release_stop_20261018/deploy.sh",
+      "bytes": 2090,
+      "sha256": "4c5d5e1a307c354e9ade8bd2cc7b03f6df33eebb0290ee5954665dc2edddd919"
+    },
+    {
+      "path": "deployment/release_stop_20261018/test_stop_confirmation.py",
+      "bytes": 3478,
+      "sha256": "77755dcb1a0a40ec7825e8fbbb194acd0e6bb803b78534069a46f161b4a4e7e1"
+    },
+    {
+      "path": "deployment/release_stop_20261018/web_arm.py",
+      "bytes": 36981,
+      "sha256": "2a13672b3bfc503c1528cd5b79d094153a510871a84fb7237529dca4f5b8c847"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/arm_ui.latest.py",
+      "bytes": 41530,
+      "sha256": "6768b904a48f318c6f6928104fdaf4dfa2e5bbd924f11d093bb4cd86a28b4776"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/arm_ui.py",
+      "bytes": 40536,
+      "sha256": "863d43ebde3e4a252cd176b12d23367a30c147180a7b324fc76aab945ecbda5d"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/boot_home.py",
+      "bytes": 6444,
+      "sha256": "159742998f6489cc6d7a4d4acd0cf1637062afcb7114572019a5811506c32c54"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/deploy.sh",
+      "bytes": 3190,
+      "sha256": "eff942ed9b28b703d54fb05ec8c9896ba28cf487681f011048ef4a0da52340bf"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/dog_ops_bridge.py",
+      "bytes": 24929,
+      "sha256": "94987dad011ca11a18a47fbf1e250d8ee7e17a26b42beb166ddeb46e91407fc4"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/limit_recovery.py",
+      "bytes": 7717,
+      "sha256": "36aa82087ac7ce8965fc118341f89bb936ae5586793fcf886c26907ad2dbec3e"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/return_initial_pose.py",
+      "bytes": 10882,
+      "sha256": "3545c412fdcb2ece5f791d0dd307b0ffe3fd16386c6de53b6e9052b065c36c49"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/saved_pose.py",
+      "bytes": 13674,
+      "sha256": "1da5b94aeccc303c1408713d586a10c1ff6cfe96f18e67b7b5196629f68e9c2b"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/test_return_fix.py",
+      "bytes": 8179,
+      "sha256": "e02de9d3ec5343285953565c2d60767b0e4d33ddc10bab89f8a7a4a5b8678c19"
+    },
+    {
+      "path": "deployment/return_limit_fix_20261018/verify_plan_only.py",
+      "bytes": 2542,
+      "sha256": "c5517f37204e3adee4bca319eeea14add44e66ebc73929540d953efd9264fc66"
+    },
+    {
+      "path": "deployment/rotation_pose_replace_20261018.patch",
+      "bytes": 2480,
+      "sha256": "575ee02936a05a5cefa578058436b5f3d48ec14406ad6b95ca113c18340d82de"
+    },
+    {
+      "path": "deployment/teach_exit_20261018/agx_arm_ctrl_single_node.py",
+      "bytes": 54766,
+      "sha256": "01900f6f961eea72bc06cd957c40dfa52346d7bc27c697d834be0e4131ecef10"
+    },
+    {
+      "path": "deployment/teach_exit_20261018/can-maintenance.json",
+      "bytes": 143,
+      "sha256": "d9c52996d16faaaf50e21763ce6d5c88f494d7c4c297e260162876e7e82074ad"
+    },
+    {
+      "path": "deployment/teach_exit_20261018/check_sdk_restore.py",
+      "bytes": 508,
+      "sha256": "6b4d7852cb592638aeab3eb083b4b3d5cf173c4be6c4b6b48f5f28febaa98525"
+    },
+    {
+      "path": "deployment/teach_exit_20261018/teach_guard.py",
+      "bytes": 2260,
+      "sha256": "9c1d802cfa7c09dc3a95dea0f276866c4bb664c1bc4b7bde5a799d3bc4014913"
+    },
+    {
+      "path": "deployment/teach_exit_20261018/web_arm.py",
+      "bytes": 35779,
+      "sha256": "6862a9a7c1fe6cccfdf7b12a3ac1efaebf011422f35fb8a51a8936882d3558f2"
+    },
+    {
+      "path": "docs/Web逻辑审查与修复_20261018.md",
+      "bytes": 4514,
+      "sha256": "c1af611bd8472be18177f86ff67d0fc7b76341b73c1cb282f9ce6ee4e2ad9b9b"
+    },
+    {
+      "path": "hrsnav/api/00-authentication.md",
+      "bytes": 2140,
+      "sha256": "1636b945b80470b479dd2ab3528aaa3a629c698d39de06cf8cea226ed517f08e"
+    },
+    {
+      "path": "hrsnav/api/01-maps.md",
+      "bytes": 15254,
+      "sha256": "71b462784077f1d23b79789dcc588c5b226ba0988b2cb6f3077be611bd6b48ee"
+    },
+    {
+      "path": "hrsnav/api/02-navigation.md",
+      "bytes": 10131,
+      "sha256": "06cf50aaf549b0548c194cbcca3cc90d6c10aacffaaf7772a51d68cc7451d371"
+    },
+    {
+      "path": "hrsnav/api/02-tasks.md",
+      "bytes": 12154,
+      "sha256": "cf7eb958f582573474f193c9b5eb2ffdb3ea7653359a2969bd79cf82ca3902cf"
+    },
+    {
+      "path": "hrsnav/api/03-audio-tasks-sse.md",
+      "bytes": 7630,
+      "sha256": "8e4833e223bdd73ba92a65f5bd7b79c99dec6be983d46e72cd6a2971d95329e3"
+    },
+    {
+      "path": "hrsnav/api/03-waypoints-routes.md",
+      "bytes": 18752,
+      "sha256": "1ac1924fcddc8206f8b54775b0ce94f01a9b3bdef9ba97f36eb215c86bb3f2be"
+    },
+    {
+      "path": "hrsnav/api/04-kb-templates-inspection.md",
+      "bytes": 2640,
+      "sha256": "b3d68e06ffaedf5709a25b608ec7e5971d87c82441a362ac3441673c451f9a26"
+    },
+    {
+      "path": "hrsnav/api/04-zones.md",
+      "bytes": 13503,
+      "sha256": "3168cdc37bae155376f2cc5200b920907151c848220eaa225314ee5640001306"
+    },
+    {
+      "path": "hrsnav/api/05-events-status-settings.md",
+      "bytes": 2486,
+      "sha256": "367d94c10b1181c12d5691328e576220d9d492fe799528c02f739039f1ade9dc"
+    },
+    {
+      "path": "hrsnav/api/05-media-devices.md",
+      "bytes": 5743,
+      "sha256": "cfc70aa58652aff6441dd6063021da73d4314d3926b039fff7cdbfae25b9d756"
+    },
+    {
+      "path": "hrsnav/api/camera.md",
+      "bytes": 6358,
+      "sha256": "5679c3c5c91af1eb9c35482d0070a5effbb36cb05cde9058874c84238d68ce31"
+    },
+    {
+      "path": "hrsnav/api/WS_API.md",
+      "bytes": 3876,
+      "sha256": "9cf5784fa2911c63895c647a97aa5dbb361f14559700652d72abcfc835a90a04"
+    },
+    {
+      "path": "hrsnav/callback_receiver_demo.py",
+      "bytes": 10176,
+      "sha256": "e8de7ee74f34b3e38a2f01db99792902ef1f54c9ac8d9671c6f4d2c173374cd5"
+    },
+    {
+      "path": "hrsnav/cmd_vel.py",
+      "bytes": 1015,
+      "sha256": "98bd6425889bdfc9687c7f13bfdaa47aa44cc8621625d774f5d08bd14678b0be"
+    },
+    {
+      "path": "hrsnav/demo_camera.py",
+      "bytes": 2937,
+      "sha256": "d8b2ac63e74b36462822988867951cd21960907689e40f4fbd1a29434092c8e5"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/API.md",
+      "bytes": 3465,
+      "sha256": "2e0122900be4f5e17c24616733b578db17411c8459e9db8ba4a5b02b7faceff0"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/API.zh-CN.md",
+      "bytes": 3511,
+      "sha256": "4613210b58299fcc8683aeea0479d544e0d9a686658e986670814dd9eeabb5b6"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/00_index.md",
+      "bytes": 1231,
+      "sha256": "7555481c34e4f5c947e7d8c240bcd3e6229b460d31c62da6863e34c76642c482"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/01_client_auth.md",
+      "bytes": 4605,
+      "sha256": "1d68b30c66a55dbae4815ffeb6ce5f929ca997d1221d7a185760af0ca29bb199"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/02_topics.md",
+      "bytes": 7949,
+      "sha256": "301967f0a6fd4b4759a07bb0631aeb70706ecfc378ddaef51d1c4a034ff6396e"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/03_maps_waypoints_zones.md",
+      "bytes": 22137,
+      "sha256": "8f2c7a851fdbe578961edbe1fe6e5e07a3a8aefb792375534714f359d9487842"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/04_navigation_tasks.md",
+      "bytes": 17641,
+      "sha256": "87e2c38c7e9ca78fe856b25d35bd63857e068b69e5a9c82203bc1d7acc900801"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/05_program_resources.md",
+      "bytes": 8299,
+      "sha256": "a3c2e8fef7b2274888c42ca1b8daa0ac3b1fdda778f11ac41ad45ba96c57b527"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/06_media_devices_reports.md",
+      "bytes": 17213,
+      "sha256": "b66566a45f1baa0bbd1fe931261c985f0365bac9bd72576a4c194081f8876258"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/07_status_settings_network.md",
+      "bytes": 13653,
+      "sha256": "510b155822d341ab00e7dad31dfcfe7f6fa098dad31a24ce43a813f5c26fc353"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/08_network_bridge.md",
+      "bytes": 6956,
+      "sha256": "a89d0099c8051fc2e5b93e1fc6da10ec8c55341cc34e0f0c126ecb4066a8fa44"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/doc/09_driver_video.md",
+      "bytes": 19961,
+      "sha256": "553871a8acccebc95fb2cd081de35fe384f1051f946c34c42d9950c19e9d2821"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/common.py",
+      "bytes": 348,
+      "sha256": "1d4a8138133a84910f15822e1dc5b6b7ab5041f4efe97cfe186764a0421dbdfd"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/create_map_waypoint_nav.py",
+      "bytes": 2775,
+      "sha256": "f09838df6aac2ace247573318d00baa971e5465afdef9f625738d1b37e4a331a"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/gimbal_camera.py",
+      "bytes": 875,
+      "sha256": "0cd176b9fada035e9763942f05bb6bbbc00135d8b0c4474f87e063cfc7d75336"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/gimbal_webrtc_frame.py",
+      "bytes": 460,
+      "sha256": "c66e3aacfd85748f16662beaeb8146cb3d798bb6c2e2fe0106dbfbba0d04a1e1"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/list_maps.py",
+      "bytes": 260,
+      "sha256": "de6e90d8adbd76ed0d132e101b81db082e613c32aa948a6aaaa80e61e927ef72"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/listen_topic.py",
+      "bytes": 543,
+      "sha256": "7c18428cc2f381449d68c47e21112734715797cec249fbda931cb308eaced27f"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/login.py",
+      "bytes": 179,
+      "sha256": "2208522c890fad6e62abf6b081cb474fb202b1667edd041ed03b981f451c32fb"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/maps_and_waypoints.py",
+      "bytes": 772,
+      "sha256": "18069e2c28a06300c07f5adb5c70ca1c59af3c258dfd2aa74979c60c5bf78a64"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/network_bridge_receiver.py",
+      "bytes": 587,
+      "sha256": "e831ee8a4debcaf3d9208a381a821dd5ce9345736b02869d674cb78b34e6995b"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/network_bridge_sender.py",
+      "bytes": 638,
+      "sha256": "2322863586d6ce7b07e4c18252ee1558d11d9d1bd3e83f4bc80526f727a0a389"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/run_waypoint.py",
+      "bytes": 512,
+      "sha256": "8ce179eca7ce64fb6fa16a24d06d877e82cf7d8434df5c21ce4e8e1efa920c94"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/status.py",
+      "bytes": 938,
+      "sha256": "4e18e51c0fa4bddbaec52ccf2794a039c2d99898a458544686bfa7757fc088a8"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/topic_once.py",
+      "bytes": 359,
+      "sha256": "492fa161a7c45dc99587bdff1b4e46cc97d50a41d798d74b8b0af4b6b89a2ee5"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/topic_stream.py",
+      "bytes": 405,
+      "sha256": "b8bc8c4fc9d5111dc9500a8aac002bd15d40434a7022beb53692d83d7e16b298"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/usb_camera_snapshot.py",
+      "bytes": 344,
+      "sha256": "8a57298b1a195cae5287f310411d5407096df8b5ff7693a6c8fb66dd01f5c549"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/usb_camera_webrtc_frame.py",
+      "bytes": 361,
+      "sha256": "a26962eafb117e00de9865732f9668deef5eda19e36a348dd8fad43963db369d"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/webrtc_frame_stream.py",
+      "bytes": 1314,
+      "sha256": "b6204b68db97ff2f807c21c9a2f46fe20cb84bf5f17eede87a5e086cfdc0576c"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/webrtc_offer.py",
+      "bytes": 1207,
+      "sha256": "ee65d441c616b118d09930a7608910ee00bc55e7611ea835efee7db533f647d8"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/__init__.py",
+      "bytes": 1057,
+      "sha256": "462aab7b2e9e7c9c156a622abb74bf76d3d793569f121205e80c30f8b077f3a0"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/cli.py",
+      "bytes": 17467,
+      "sha256": "a4eb0cfa96cefede12a954bc523d3a9e5aad763e31532cd97870449ab2ebeebb"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/client.py",
+      "bytes": 46986,
+      "sha256": "15792a6ffe9696a8ed802c6ab883983114d6d1bd384dce81d0245a8335b627e7"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/endpoints.py",
+      "bytes": 11860,
+      "sha256": "6120856cb74425d38b1c94ee9006f58ce1e1f250d5bbb20d6e383eec352a431b"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/network_bridge.py",
+      "bytes": 9434,
+      "sha256": "cd18ba0032d9aed1db5bf81e758ac2bbff87459572068c9d14ebf9ceeca47813"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/topics.py",
+      "bytes": 8814,
+      "sha256": "ea2a5a2ccc2f2d80f7b943375abcbca36976cea974502e4fbdf7cab93ea40b03"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/webrtc.py",
+      "bytes": 19021,
+      "sha256": "1e821b07bfea7f0353d540e2a726bd3ab468db14380fca9e6b485cccf21f7d0f"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/pyproject.toml",
+      "bytes": 577,
+      "sha256": "ea8ac099e5364e8503a41719a0c0ea72c0b8e1ff4ac698a98629e9e8a322973b"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/README.md",
+      "bytes": 8530,
+      "sha256": "d2b60155a1f3c484fa5a0629f617fd24301f44905074dfc73e6835a74bd0354a"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/README.zh-CN.md",
+      "bytes": 9450,
+      "sha256": "54e2a59d0a72ef4130550d48821c101d28a70280ee2a5a5507b4e10dd4a8100e"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/setup.cfg",
+      "bytes": 549,
+      "sha256": "c4be5d87bfd6416e4756f4383dbf861f29c342b2fc905fb2b4d19940ea8dfe92"
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/setup.py",
+      "bytes": 39,
+      "sha256": "dad977c0e28121827bc42ee786411eb3d8903817f643584602fbd61baaf9d9e5"
+    },
+    {
+      "path": "hrsnav/get_map.py",
+      "bytes": 251,
+      "sha256": "78376eab1b27974a203e764b037ea66e8f97b30b4b20f10404386272102a6d50"
+    },
+    {
+      "path": "hrsnav/pointcloud.py",
+      "bytes": 3873,
+      "sha256": "68a90c134cbf20edf270fc169a88dacc52709f9f813ba6bf2a1115c31496543e"
+    },
+    {
+      "path": "hrsnav/set_start.py",
+      "bytes": 224,
+      "sha256": "35685faaa0ef333f983c8c9aef2825d895db47ba2ad6f555794d518d93623c71"
+    },
+    {
+      "path": "Jetson与底盘通信交接.md",
+      "bytes": 8623,
+      "sha256": "bf09367151a6a844aa8337ae6f912f92f568d557fcb397f7f0ba6e8d85ea70cd"
+    },
+    {
+      "path": "nero_autostart/initial_position.json",
+      "bytes": 525,
+      "sha256": "bac068816b8ec90352b0fe7363111b1c42651fa49ea44836a6d4e6f08896df60"
+    },
+    {
+      "path": "nero_autostart/nero-initial-position.service",
+      "bytes": 470,
+      "sha256": "f8b96ce5332c9e13def2f4337df0817fd04556b6e5f722b8dc3851947200619c"
+    },
+    {
+      "path": "nero_autostart/startup.py",
+      "bytes": 8476,
+      "sha256": "da036f48873d70c9beb268171c349296dd452c2bee5a11289526da7e7e284406"
+    },
+    {
+      "path": "nero_gripper_moveit_config/CMakeLists.txt",
+      "bytes": 546,
+      "sha256": "e0fff50917f21cf7db5d31906ae7135d02b28a7ce7203fd522d69754ae6867a4"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/gazebo_initial_positions.yaml",
+      "bytes": 164,
+      "sha256": "95bca04185da7507c08cc1daf004339bc9884ff2e5d2d3e54d5de50085ba73a4"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/gazebo_ros2_controllers.yaml",
+      "bytes": 1140,
+      "sha256": "86d9b3a12b6705bc86e46b1b9e640b5c7090b7404719d3f1a11503dbcd1c3ef9"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/initial_positions.yaml",
+      "bytes": 207,
+      "sha256": "cf47fdbc3c42fb06ef2e51999b6e814b45a6216edf4e81ef96a5b1c286ca46c7"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/joint_limits.yaml",
+      "bytes": 1748,
+      "sha256": "3e0b5ac20f76116c3ee67bdae79cdfde9fabddd502de9117127ce89c9a4c1fb7"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/kinematics.yaml",
+      "bytes": 362,
+      "sha256": "21d2a3a398ac29cf31610701ec8384d919cffc5229202b426bb36d8818580a52"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/moveit.rviz",
+      "bytes": 8638,
+      "sha256": "f848dd5a1856e1b0550e4096150e047735eed3a415aa5a388d3014190cd9c6bf"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/moveit_controllers.yaml",
+      "bytes": 614,
+      "sha256": "b102315c7d37ab4438afbf9ab52d1278d23a3dc4e2fc5c8f59d8020ca379a597"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/nero.gazebo.ros2_control.xacro",
+      "bytes": 3212,
+      "sha256": "197bd4df35cf57b6abcdfefc6599a595309ab2a047e8426af50b513ba09910e8"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/nero.gazebo.urdf.xacro",
+      "bytes": 966,
+      "sha256": "771f212a78f6f1a97240630f942be4b4c6a3ea92a743c40a840e01b64c0017cd"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/nero.ros2_control.xacro",
+      "bytes": 3805,
+      "sha256": "d77cf44e61ea641e845c7cc68661a29c8a0268f821179846350559ec051582c9"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/nero.urdf.xacro",
+      "bytes": 532,
+      "sha256": "132c4e5e0816ab5e4d4b14f7edd384f430535bd71842b5c17a577472029fafa5"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/pilz_cartesian_limits.yaml",
+      "bytes": 133,
+      "sha256": "fed80b213b77f13fb7b913d703609a66caa72ccb0617b41e83d3057e31749047"
+    },
+    {
+      "path": "nero_gripper_moveit_config/config/ros2_controllers.yaml",
+      "bytes": 820,
+      "sha256": "d8e04fa62e8db073ea3b404d9af1ece0c661cb0563e980b8df99c109c2bf4459"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/demo.launch.py",
+      "bytes": 313,
+      "sha256": "aaa611caace784bf5d156cf9538589fbbc8bdc00222472432dda3db729eefa57"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/gazebo_moveit.launch.py",
+      "bytes": 6425,
+      "sha256": "1e05fc3d0136399cc4d9642ee5e4eea92c99043f1da1b7a18154f68f68d936ad"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/move_group.launch.py",
+      "bytes": 325,
+      "sha256": "28ef628486a070dcce1fef8f69b6546b920bba657c4ee61570634353218f91a3"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/moveit_rviz.launch.py",
+      "bytes": 327,
+      "sha256": "88508258f55541f50259c5e97f93fcbb6a044dc47607fbf19773deda07c126b6"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/rsp.launch.py",
+      "bytes": 311,
+      "sha256": "55a8c68ebcec306321937060c0fe9271b1230705208603dd219317302591078d"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/setup_assistant.launch.py",
+      "bytes": 335,
+      "sha256": "1bcdb9d46590147ad11c0d9e1ca9a3bc798208b5a54b00d388ac8a9376bb7142"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/spawn_controllers.launch.py",
+      "bytes": 339,
+      "sha256": "90a6608e52936ac35b28289696cbe07fc63658fb643c11b50757d2d627d55d8c"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/static_virtual_joint_tfs.launch.py",
+      "bytes": 353,
+      "sha256": "9c7e9180dbbbae675cdc320fa52d5b24e8e0bcc4a45bb81c5688f230bc2a3720"
+    },
+    {
+      "path": "nero_gripper_moveit_config/launch/warehouse_db.launch.py",
+      "bytes": 329,
+      "sha256": "08b6a6bc9827c167fd787a89662050cd1e8e815089c774ede034cff4ea5617a1"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/base_link.stl",
+      "bytes": 807284,
+      "sha256": "540462fb56e52091daa3cd1ad3acc3c19a43f120b2f11bae5a69b32b08c738b6"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/base_link.dae",
+      "bytes": 1101519,
+      "sha256": "fff1a48f601d63b4f05b28e3411c46fc4ee1ad1114728ded4fc1b0470e0c2cd3"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/gripper_base.dae",
+      "bytes": 2729874,
+      "sha256": "ca85da4a8bc3f318928563729ee04072d06027d5f29265d514b6dd7953446ebd"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/gripper_flange.dae",
+      "bytes": 903252,
+      "sha256": "dc356f52acf7c0cb9c7267a17166ffd2d2951a2980339c7c197bd675345c9727"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/gripper_link1.dae",
+      "bytes": 176694,
+      "sha256": "526f389a10a82888e9276ed50f41bab13e7bd17b94a4b0bc473deae5d1e59299"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/gripper_link2.dae",
+      "bytes": 176694,
+      "sha256": "f5a0f658abb1333e57e5a5f386a172c801659f95bc5e56072f0a75fb83e8e871"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link1.dae",
+      "bytes": 1611865,
+      "sha256": "cec1e6797fe7cd16f3abd9c6d2b2353fcdca9fd1ce56895ff4e161284a49b366"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link2.dae",
+      "bytes": 24698574,
+      "sha256": "820e4177a1663135b1d92a33a433cee1816eab8c63cb0b53e1ae5de28f51813c"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link3.dae",
+      "bytes": 2917085,
+      "sha256": "45bd97cb8b6e6bdf5a6b2741d6f5ff755260a793b261220999aa220a12e6a705"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link4.dae",
+      "bytes": 8078171,
+      "sha256": "f51e43224d3e1574a1dbfbd4f62a48c7dcbecb02622f23cf26ce5390426b212a"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link5.dae",
+      "bytes": 2775444,
+      "sha256": "7f6b5f71de5737b17f7f9ae9fc82ef5cb16dbd04953d6ccc04e6a80200483cde"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link6.dae",
+      "bytes": 1202192,
+      "sha256": "f970df9ceca538e8f2e12dbb13b0e95d7aca9e0e2a90ca912de85a16837e11ac"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/link7.dae",
+      "bytes": 230803,
+      "sha256": "ff1da2fa75973ced0a61c0b0c3fc4b22c28ea8488051d8a8665b16ce732f9c88"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/dae/revo2_flange.dae",
+      "bytes": 450343,
+      "sha256": "91ebd279436c22d5b1fbc0d74be565e29de033f6a2969a6e7d8466f81b3e0a42"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/gripper_base.stl",
+      "bytes": 1837884,
+      "sha256": "041b1c8ffa29bff9a5e9350ec9d3e1a0129a5abcba1f347b29b5ad7367ba5f5a"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/gripper_flange.stl",
+      "bytes": 665584,
+      "sha256": "1ae6d1c5af001582a3328564839e8eb5f2acec02e7e2b19e65fc3c43f8a9c95a"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/gripper_link1.stl",
+      "bytes": 104384,
+      "sha256": "475a7d8db056524d7659fadf5a2c307d62791047b6214d733dfc7846ed1c613d"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/gripper_link2.stl",
+      "bytes": 104384,
+      "sha256": "3f88d534a85e28a33ef7d2061adacbd1d25214aa9325f9e464aad0f9e4b74606"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link1.stl",
+      "bytes": 1130084,
+      "sha256": "0e38bf33ce41f04d7e70e471768c00fa144ba4016a878b9a6d8303c319736e09"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link2.stl",
+      "bytes": 1802534,
+      "sha256": "fc9eb85db9fbd351c9f6e119f5fed33c6f0dd3bc3b11698a0f96aaeb2d36c721"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link3.stl",
+      "bytes": 1947484,
+      "sha256": "44c70f731ad5067d608ebebc9e59f3c231988f992dfac6cb01ee7a6bb4b053f1"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link4.stl",
+      "bytes": 1814784,
+      "sha256": "47242e9b5d8b06c912261756f24dddb1e7f54ac6e718232a25889115298b966d"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link5.stl",
+      "bytes": 1810084,
+      "sha256": "dc497f5a9bab2d0d314250134d4ec86617abea7205d122db41b765acdb86ae7e"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link6.stl",
+      "bytes": 758284,
+      "sha256": "66417d30596e33c890f4f141781023bd3ea15709a502e7f59b30f6676f556022"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/link7.stl",
+      "bytes": 149384,
+      "sha256": "70a2f415358f9e46088673c92bfe78ca5b1072dd73b7ea24464ba3ebb4c3e647"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/meshes/revo2_flange.stl",
+      "bytes": 315384,
+      "sha256": "ddef9ff5daab9f549c1901daefd0e601abb731b4eb49d9c9fb10e2a78d0af4c3"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/urdf/nero_description.urdf",
+      "bytes": 9080,
+      "sha256": "653fe810cd54b933e958bc2331ca3eaddd984fdeed07dd5d2056a46c97b774ea"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/urdf/nero_with_gripper_description.xacro",
+      "bytes": 4151,
+      "sha256": "3e1acc5229553f5d7f10dc85674d87a1d02950afd58e693f617277e647e12185"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/urdf/nero_with_gripper_flange_description.xacro",
+      "bytes": 1447,
+      "sha256": "a10ac34a60d44446f4c2d5eeadd56d3db5af24643fcf10a7a91d634bd58e6c07"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/urdf/nero_with_left_revo2_description.xacro",
+      "bytes": 907,
+      "sha256": "36a428408602d921faf4124c6574d0e52ada3e4773bfc948949f9f41d8597577"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/urdf/nero_with_revo2_flange_description.xacro",
+      "bytes": 1437,
+      "sha256": "f2ff58941f8b552744a35d116efb4ebb3d611b96749739e95a44e3a584751e85"
+    },
+    {
+      "path": "nero_gripper_moveit_config/models/nero/urdf/nero_with_right_revo2_description.xacro",
+      "bytes": 915,
+      "sha256": "6f37688ef42417eebcf90639ee43918bf88c4b88e541a53dfff929c8cdefe686"
+    },
+    {
+      "path": "nero_gripper_moveit_config/package.xml",
+      "bytes": 2238,
+      "sha256": "f2bb841c2a7e149d0c6c22b19f28b158aee0e30ea7cddd863d0f51ead03369d9"
+    },
+    {
+      "path": "nero_joint_angles_2026-10-07_234853.json",
+      "bytes": 525,
+      "sha256": "bac068816b8ec90352b0fe7363111b1c42651fa49ea44836a6d4e6f08896df60"
+    },
+    {
+      "path": "nero_tcp_gui/app.py",
+      "bytes": 20060,
+      "sha256": "f8ee117cef30a618fc6911fccda2289ac2f0ef3b64eefbff2c74e980893ad08f"
+    },
+    {
+      "path": "nero_tcp_gui/hold_app.py",
+      "bytes": 24062,
+      "sha256": "f8e46157bb894220834d01e1d8bbea6a66276eb441e3f598de28769497c258a8"
+    },
+    {
+      "path": "nero_tcp_gui/joint_pose_preflight.py",
+      "bytes": 5838,
+      "sha256": "cde53ce845fc7f68912fbea0299732b23280ec671123b82932f3e83aaa9fc9e4"
+    },
+    {
+      "path": "nero_tcp_gui/math3d.py",
+      "bytes": 1659,
+      "sha256": "991aaa93cf318efc3b9ce7a38dd9be3e75a580a83cdbd05617d9cb2d165d8e6d"
+    },
+    {
+      "path": "nero_tcp_gui/move_tcp_offset.py",
+      "bytes": 6662,
+      "sha256": "d90f1fa53ab24bbda28b2d3a938618ae445f51cc325acfcb9821aace227dad03"
+    },
+    {
+      "path": "nero_tcp_gui/README.md",
+      "bytes": 3947,
+      "sha256": "f079f8fb0b531fb2be4eff0c523cae0e39d156716f27e3fa0aa965d2d16260b9"
+    },
+    {
+      "path": "nero_tcp_gui/recover_feedback.py",
+      "bytes": 1780,
+      "sha256": "74faf84e2b4a24837ae9386d80338e641eabffde7dcde473b575186d4b65f69a"
+    },
+    {
+      "path": "nero_tcp_gui/remote_bridge.py",
+      "bytes": 44338,
+      "sha256": "e010b492759b051102f1ac8c551913e4242842aa23a659c9eee077202f6a7b87"
+    },
+    {
+      "path": "nero_tcp_gui/return_saved_pose.py",
+      "bytes": 12400,
+      "sha256": "8273498e24b91c1906ac5c56fcd4cec56d792481ffef1f1539d5b03915706adf"
+    },
+    {
+      "path": "nero_tcp_gui/smoke_gripper.py",
+      "bytes": 4954,
+      "sha256": "648324d0af856aa05ddd9db96f2029c028547cd3d4495a29824bae353aa94359"
+    },
+    {
+      "path": "nero_tcp_gui/smoke_hold.py",
+      "bytes": 2132,
+      "sha256": "18ca9b6591ab41bb2e205480b08cb5454e02cc78507d942d0bd3b60bb76fa13b"
+    },
+    {
+      "path": "nero_tcp_gui/smoke_plan.py",
+      "bytes": 3218,
+      "sha256": "36d4ce7236afe313c6eb3680fa133c116897a3e79ce2c733f6cff901b4b5cec6"
+    },
+    {
+      "path": "nero_tcp_gui/tcp_path_preflight.py",
+      "bytes": 4161,
+      "sha256": "93349608b4cca9e946736abf4a95628159eb4f6b8806e9890d16f0d3a5134b00"
+    },
+    {
+      "path": "nero_tcp_gui/test_hold_ui.py",
+      "bytes": 5691,
+      "sha256": "1aa7db1ad8db5e49391aca87dc0e973e131a298577dc981577315cf680861f60"
+    },
+    {
+      "path": "nero_tcp_gui/test_math3d.py",
+      "bytes": 1065,
+      "sha256": "3cf5c3211eaa6ad9b757fe86b0017a3912077f7d3a42b7d732303a6436e96f6e"
+    },
+    {
+      "path": "nero_tcp_gui/test_ui_logic.py",
+      "bytes": 1493,
+      "sha256": "4b545fdbd734dad49fcc90382b9405a65d524577fad196121281410c1106491b"
+    },
+    {
+      "path": "nero_tcp_gui/启动界面.cmd",
+      "bytes": 55,
+      "sha256": "868e679b0d403ef192e283b4000334a99c0ab8da69435630e5c732843a68262b"
+    },
+    {
+      "path": "nero_web/.gitignore",
+      "bytes": 27,
+      "sha256": "2f21d2245886c2ee7c64b5b515976d29bad0baed47b5fb9e23ff8779179a4393"
+    },
+    {
+      "path": "nero_web/media.py",
+      "bytes": 11093,
+      "sha256": "9a9f5b5de218f63d426be8938611b27ced29e353f4ad087b34370bbac0aacf49"
+    },
+    {
+      "path": "nero_web/media_bridge.py",
+      "bytes": 9563,
+      "sha256": "2d33f04664c0c52f108bc7e6bbbd13a06b2f4f732f6216d010a904219e8366f1"
+    },
+    {
+      "path": "nero_web/package-lock.json",
+      "bytes": 549,
+      "sha256": "ff1170f7d8a34c4aa084146ebe51c686067e1d2b2dd78f962198f4ae9325f757"
+    },
+    {
+      "path": "nero_web/package.json",
+      "bytes": 104,
+      "sha256": "feb1c2172fd5b7d8a5a1f46eebd4294b56c6d7610f46fb190bf323b0b1281d2b"
+    },
+    {
+      "path": "nero_web/README.md",
+      "bytes": 4389,
+      "sha256": "852eddc306a699020a71f6099d022456e203dabbf1312ad3c2d10313578dc035"
+    },
+    {
+      "path": "nero_web/server.py",
+      "bytes": 24413,
+      "sha256": "712b0ad403d3bd096a8f168ba6e25e814dcfbe10c427a3dc65fd68d05b461158"
+    },
+    {
+      "path": "nero_web/static/app.js",
+      "bytes": 15362,
+      "sha256": "c5d1c3d5691db88210154b2f84185e58e52559e3488299b34dbc7d2f756f4781"
+    },
+    {
+      "path": "nero_web/static/index.html",
+      "bytes": 11907,
+      "sha256": "da071ed87fe17277b5382336627de117cdd5e9cbdf97ddec2cadc356dfee1e53"
+    },
+    {
+      "path": "nero_web/static/style.css",
+      "bytes": 14520,
+      "sha256": "fcc652b51e46e766a2fba6e4420fabfba1dc73326b0124cd7fd66df6765bf449"
+    },
+    {
+      "path": "nero_web/static/visuals.js",
+      "bytes": 11113,
+      "sha256": "1a6095b31d3240a7a6ac291bf9437be9efb1b5ae94f98eb0f4db30d4abd47018"
+    },
+    {
+      "path": "nero_web/test_browser.cjs",
+      "bytes": 5269,
+      "sha256": "817c096c626ec802c9a55d4b92a2451324d2d064170a25e6326022722ca48ea9"
+    },
+    {
+      "path": "nero_web/test_media.py",
+      "bytes": 4671,
+      "sha256": "ea0cc1cd9299302172e04be35ccb9c9b8e75113520d9f247d1a895c6428d6a98"
+    },
+    {
+      "path": "nero_web/test_server.py",
+      "bytes": 8024,
+      "sha256": "86c11a7722ebc25e443d7ce6ed9f746fc9d7e9f13aeba9102502b367391bfa94"
+    },
+    {
+      "path": "nero_web/启动Web控制台.cmd",
+      "bytes": 49,
+      "sha256": "9fb51bdcfccd800f896c329b27c68fa26334f0496a76387fd7d563133a6881d7"
+    },
+    {
+      "path": "records/位置2.json",
+      "bytes": 906,
+      "sha256": "3ce27eb1945d47fae7befc5166a8008d0a6d9ef57ae1ef0052c53983a7462751"
+    },
+    {
+      "path": "records/当前位置_20261008_141546.json",
+      "bytes": 1360,
+      "sha256": "fd32343f62272adfabede1a07536bff894c71825c82e079e1e3d02bb569259dc"
+    },
+    {
+      "path": "records/当前关节位置_20261018_152305.json",
+      "bytes": 660,
+      "sha256": "1a8e15efce36ff85002a57ad3e9736c6ef3a0d88fd1eea8663ff2b1af99ad073"
+    },
+    {
+      "path": "records/当前机械臂关节角度_20261018_164215.json",
+      "bytes": 675,
+      "sha256": "9eb299abf2fd8bb1e58908cec76576895beaa8231f2ec2d1341806e41848b739"
+    },
+    {
+      "path": "records/当前机械臂关节角度_20261018_164321.json",
+      "bytes": 676,
+      "sha256": "db601eee25f241e544194ee7c834dade2a13b63771c548580be1463c8235182a"
+    },
+    {
+      "path": "records/当前机械臂关节角度_20261018_164450.json",
+      "bytes": 673,
+      "sha256": "8e8a12bf45261ab30f223e5ec085ec06bfe42ec40761302dc96c9261b982df72"
+    },
+    {
+      "path": "records/旋转阀门的位置_20261018_145933.json",
+      "bytes": 672,
+      "sha256": "f6f51898126523fd4e7be3c37125f45bc87b94e723fb31c6d998d0a17281ef1d"
+    },
+    {
+      "path": "records/阀门识别位置_20261008130513.json",
+      "bytes": 677,
+      "sha256": "9b160d162bd4eced7ee3116c8dd13de008b32277ad2ff24166875db906b839f2"
+    },
+    {
+      "path": "valve_annotated.jpg",
+      "bytes": 111078,
+      "sha256": "323b937aefb80b97083713af0e2040fd620551070d13cedcb20b169da198c0be"
+    },
+    {
+      "path": "valve_annotated_best.jpg",
+      "bytes": 89339,
+      "sha256": "11c607088108ffeab04f3fe992436beebd7632857227c7d951279a36af5696ec"
+    },
+    {
+      "path": "valve_annotated_circle.jpg",
+      "bytes": 133074,
+      "sha256": "ba1810da89e0e608f66da271ffb26516ed2e46da559de75291728a46341c3837"
+    },
+    {
+      "path": "valve_annotated_xyz.jpg",
+      "bytes": 91339,
+      "sha256": "953e1c0b5fa50177aac74c246b4242ef60974cb9e294b056878f5dae817dd61f"
+    },
+    {
+      "path": "valve_detection_live_tuned_2026-10-08.jpg",
+      "bytes": 142563,
+      "sha256": "71e15a9082ccbfadef2801518eb88ddbe23000ad988e99aac5176a0da0886261"
+    },
+    {
+      "path": "valve_detection_test_2026-10-08.jpg",
+      "bytes": 147436,
+      "sha256": "5fbd1ca81d07fb364ce970eb99c1699698e599d20ca458996889c7c6ca22bdb9"
+    },
+    {
+      "path": "valve_detection_tuned_2026-10-08.jpg",
+      "bytes": 140737,
+      "sha256": "e7e5282b9aa98463fec1c4d0c86f1dd07efd1a1742f5330f666d8386229a8a53"
+    },
+    {
+      "path": "valve_raw_2026-10-08.png",
+      "bytes": 622898,
+      "sha256": "d90725f12df82823fd8b34c7ed9dfd50148cf8f8c3a753b16ad238422f5de121"
+    },
+    {
+      "path": "valve_tracking_after_move_2026-10-08.jpg",
+      "bytes": 142751,
+      "sha256": "08628b922deac4f44b7c4feb26a517b602b2246bc0c51d11777181543b9ab39e"
+    },
+    {
+      "path": "项目使用与维护教程.md",
+      "bytes": 31494,
+      "sha256": "745667bd63091d50ae5bbcc8a35815a1ed81c84d9a0c67dca8b73be3c9bce54e"
+    }
+  ],
+  "redactions": [
+    {
+      "path": ".web_audit/valve_detector/test/test_boot_home.py",
+      "redactions": 1
+    },
+    {
+      "path": "agx_arm_ros_stage/chassis_posture_update/test_direction_transport.py",
+      "redactions": 1
+    },
+    {
+      "path": "agx_arm_ros_stage/src/valve_detector/test/test_chassis_direction.py",
+      "redactions": 1
+    },
+    {
+      "path": "hrsnav/api/00-authentication.md",
+      "redactions": 2
+    },
+    {
+      "path": "hrsnav/api/05-media-devices.md",
+      "redactions": 1
+    },
+    {
+      "path": "hrsnav/api/WS_API.md",
+      "redactions": 1
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/common.py",
+      "redactions": 1
+    },
+    {
+      "path": "hrsnav/fishnav_sdk/fishnav_sdk/examples/create_map_waypoint_nav.py",
+      "redactions": 1
+    }
+  ],
+  "excluded_extensions": {
+    "(none)": 806,
+    ".pyc": 729,
+    ".py": 919,
+    ".typed": 18,
+    ".txt": 25,
+    ".dll": 1,
+    ".json": 31,
+    ".apache": 3,
+    ".bsd": 3,
+    ".pem": 1,
+    ".exe": 16,
+    ".md": 58,
+    ".rst": 1,
+    ".js": 1108,
+    ".pyd": 1,
+    ".cfg": 6,
+    ".bat": 2,
+    ".fish": 1,
+    ".ps1": 1,
+    ".sha256": 1,
+    ".pre-opencv-20261008": 2,
+    ".pre-tracker-20261008": 3,
+    ".pre-xyz-20261008": 2,
+    ".before_jog_fix_20261018_190235": 1,
+    ".before_compact_20261018_184220": 1,
+    ".before_recovery_20261018_185704": 2,
+    ".pre-handle-pair-20261018": 2,
+    ".pre-initial-button-20261018": 2,
+    ".pre-rotation-target-20261018": 2,
+    ".before_full_names_20261018_184626": 1,
+    ".pre-fast-recovery-20261018": 2,
+    ".orig": 1,
+    ".before_chassis_20261008": 1,
+    ".before_photos_20261018": 1,
+    ".pre-tcp-compare-20261008": 1,
+    ".pre-xyz-compact-20261008": 1,
+    ".pre-xyz-layout-20261008": 1,
+    ".pre-xyz-web-20261008": 1,
+    ".before_angle_correction": 1,
+    ".sample": 42,
+    ".cjs": 9,
+    ".yaml": 40,
+    ".xml": 8,
+    ".jpg": 10,
+    ".png": 9,
+    ".sh": 13,
+    ".stl": 118,
+    ".dae": 70,
+    ".urdf": 8,
+    ".xacro": 29,
+    ".rviz": 3,
+    ".msg": 6,
+    ".service": 7,
+    ".target": 1,
+    ".patch": 8,
+    ".conf": 1,
+    ".toml": 1,
+    ".cmd": 2,
+    ".html": 1,
+    ".css": 1,
+    ".zip": 3,
+    ".idx": 2,
+    ".pack": 2,
+    ".rev": 2,
+    ".srdf": 2,
+    ".gz": 2,
+    ".latest": 4,
+    ".pdf": 6,
+    ".svg": 1,
+    ".world": 1,
+    ".ttf": 1,
+    ".wasm": 5,
+    ".deb": 2,
+    ".wapt": 1
+  }
+}

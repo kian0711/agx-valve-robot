@@ -1,0 +1,480 @@
+"""Web adapter for the existing supervised Nero jogging bridge."""
+import math
+from collections import deque
+import json
+import queue
+import threading
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import numpy as np
+from ament_index_python.packages import get_package_share_directory
+from std_srvs.srv import SetBool
+from std_msgs.msg import Bool
+from sensor_msgs.msg import JointState
+from moveit_msgs.srv import GetMotionPlan
+from moveit_msgs.msg import Constraints, JointConstraint, DisplayTrajectory
+from . import arm_bridge
+from .urdf_mesh import dae_buffer
+from .continuous_jog import ContinuousJog
+
+
+class WebArm(ContinuousJog, arm_bridge.Bridge):
+    def __init__(self):
+        self.telemetry = {}
+        self.workflow_owner = None
+        self.workflow_events = deque(maxlen=128)
+        self.workflow_event_cursor = 0
+        self.event = {}
+        self.inbox = queue.Queue(maxsize=100)
+        self._input_lock = threading.Lock()
+        self._cancelled_sequences = {}
+        self.owner = None
+        self.enabled_result = None
+        arm_bridge.emit = self.receive
+        super().__init__()
+        self.init_continuous()
+        self.enable_client = self.create_client(SetBool, '/enable_agx_arm')
+        self.teach_client = self.create_client(SetBool, '/drag_teach')
+        self.joint_plan_client = self.create_client(GetMotionPlan, '/plan_kinematic_path')
+        self.teach_active = False
+        self.teach_pending = False
+        self.reseed_required = False
+        self.reseed_after = 0.
+        self.teach_recovering = False
+        self.leader_angles = {}
+        self.leader_at = 0.
+        self.create_subscription(Bool, '/feedback/drag_teach_active', self._teach_state, 10)
+        self.create_subscription(JointState, '/feedback/leader_joint_states', self._leader, 10)
+        self.model = []
+        self.visuals = []
+        self.mesh_buffers = {}
+        self.link_transforms = {}
+        self.model_source = ''
+        self.initial_joints = {}
+        try:
+            saved = json.loads(Path('/home/dog/nero_autostart/initial_position.json').read_text())
+            if len(saved['joint_rad']) == 7 and all(math.isfinite(q) for q in saved['joint_rad']):
+                self.initial_joints = dict(zip(saved['joint_names'], saved['joint_rad']))
+        except (OSError, ValueError, KeyError):
+            pass
+        self.model_error = ''
+        try:
+            root = Path(get_package_share_directory('agx_arm_description'))
+            import xacro
+            source = root / 'agx_arm_urdf/nero/urdf/nero_with_gripper_description.xacro'
+            self.model_source = str(source.resolve())
+            tree = ET.fromstring(xacro.process_file(str(source)).toxml())
+            for link in tree.findall('link'):
+                for visual in link.findall('visual'):
+                    mesh = visual.find('geometry/mesh')
+                    if mesh is None:
+                        continue
+                    uri = mesh.attrib['filename']
+                    package, relative = uri.removeprefix('package://').split('/', 1)
+                    mesh_path = Path(get_package_share_directory(package)) / relative
+                    ident = str(len(self.visuals))
+                    self.mesh_buffers[ident] = dae_buffer(mesh_path)
+                    origin = visual.find('origin')
+                    self.visuals.append({'id': ident, 'link': link.attrib['name'], 'uri': uri,
+                        'xyz': [float(v) for v in origin.attrib.get('xyz', '0 0 0').split()] if origin is not None else [0, 0, 0],
+                        'rpy': [float(v) for v in origin.attrib.get('rpy', '0 0 0').split()] if origin is not None else [0, 0, 0],
+                        'scale': [float(v) for v in mesh.attrib.get('scale', '1 1 1').split()],
+                        'vertices': len(self.mesh_buffers[ident])//36})
+                    spec = self.visuals[-1]
+                    local = np.eye(4)
+                    r, p, y = spec['rpy']
+                    local[:3, :3] = self._rotation([0, 0, 1], y) @ self._rotation([0, 1, 0], p) @ self._rotation([1, 0, 0], r) @ np.diag(spec['scale'])
+                    local[:3, 3] = spec['xyz']
+                    spec['matrix'] = local.tolist()
+            for joint in tree.findall('joint'):
+                origin = joint.find('origin')
+                axis = joint.find('axis')
+                mimic = joint.find('mimic')
+                self.model.append({
+                    'name': joint.attrib['name'], 'type': joint.attrib['type'],
+                    'parent': joint.find('parent').attrib['link'],
+                    'child': joint.find('child').attrib['link'],
+                    'xyz': [float(v) for v in origin.attrib.get('xyz', '0 0 0').split()] if origin is not None else [0, 0, 0],
+                    'rpy': [float(v) for v in origin.attrib.get('rpy', '0 0 0').split()] if origin is not None else [0, 0, 0],
+                    'axis': [float(v) for v in axis.attrib['xyz'].split()] if axis is not None else [1, 0, 0],
+                    'mimic': dict(mimic.attrib) if mimic is not None else None,
+                })
+        except Exception as exc:
+            self.model_error = str(exc)
+
+    def receive(self, message):
+        if message.get('type') == 'telemetry':
+            self.telemetry = message
+        else:
+            self.event = dict(message, timestamp=time.time())
+            self.workflow_event_cursor += 1
+            self.workflow_events.append((self.workflow_event_cursor, self.event))
+
+    def workflow_sample(self):
+        sample = dict(self.telemetry)
+        sample.update(fresh=time.monotonic()-self.tcp_at < .8 and time.monotonic()-self.joints_at < .8 and time.monotonic()-self.status_at < .8,
+                      busy=self.busy, holding=self.hold_active, controller_active=self.arm_action_active or self.gripper_action_active)
+        effort = dict(zip(self.joints.name, self.joints.effort)) if self.joints else {}
+        effort = {k:float(effort[k]) for k in arm_bridge.JOINT_LIMITS if k in effort}
+        sample['effort_nm'] = effort
+        sample['effort_valid'] = sample['fresh'] and len(effort)==7 and all(math.isfinite(v) for v in effort.values()) and any(abs(v)>.00001 for v in effort.values())
+        return sample
+
+    def submit(self, data):
+        allowed = {'enable', 'disable', 'jog_start', 'jog_heartbeat', 'jog_stop', 'stop', 'preview', 'teach_on', 'teach_off', 'joint_start', 'joint_preview'}
+        allowed |= {'workflow_plan','workflow_execute','workflow_gripper','workflow_gripper_preview'}
+        if data.get('cmd') not in allowed:
+            raise ValueError('无效机械臂操作')
+        if self.workflow_owner and data['cmd'] not in ('stop','disable') and data.get('client') != self.workflow_owner:
+            raise ValueError('阀门作业正在占用机械臂，请先停止作业')
+        if data['cmd'] in ('jog_start','joint_start') and data.get('release_protocol') != 3:
+            raise ValueError('按键控制已升级，请刷新网页后再操作')
+        if data['cmd'] == 'jog_stop' and data.get('seq') is not None:
+            self.cancel_sequence(str(data.get('client','')), int(data['seq']))
+        self.inbox.put_nowait(data)
+
+    def cancel_sequence(self, client, seq):
+        if not client or len(client) > 100 or seq < 0:
+            raise ValueError('无效按键会话')
+        with self._input_lock:
+            self._cancelled_sequences[client] = max(seq, self._cancelled_sequences.get(client,-1))
+            if len(self._cancelled_sequences) > 256:
+                self._cancelled_sequences.pop(next(iter(self._cancelled_sequences)))
+
+    def sequence_cancelled(self, client, seq):
+        with self._input_lock:
+            return seq <= self._cancelled_sequences.get(client,-1)
+
+    def _check_execution_start(self, seq):
+        if self.owner and self.sequence_cancelled(self.owner,int(seq)):
+            raise ValueError('按键已松开，禁止执行本次轨迹')
+        return super()._check_execution_start(seq)
+
+    def process(self):
+        while not self.inbox.empty():
+            data = self.inbox.get_nowait()
+            cmd = data['cmd']
+            try:
+                token = str(data.get('client', ''))
+                if cmd.startswith('workflow_'):
+                    if not self.workflow_owner or token != self.workflow_owner:
+                        raise ValueError('阀门作业已停止或会话失效')
+                    if self.teach_active or self.teach_pending:
+                        raise ValueError('请退出示教并等待控制器对齐')
+                    if cmd == 'workflow_plan':
+                        self._healthy()
+                        aligned, reason = self._arm_jog_alignment()
+                        if not aligned: raise ValueError(reason)
+                        self.joint_verify_target = None
+                        self.owner = token
+                        self.plan_target(data)
+                    elif cmd == 'workflow_execute': self.execute_plan(data)
+                    else: self.gripper_command(data, dry_run=cmd=='workflow_gripper_preview')
+                    continue
+                if cmd in ('jog_start','joint_start') and self.sequence_cancelled(token,int(data['seq'])):
+                    self.receive({'type':'jog','state':'cancelled','seq':data['seq'],'message':'已松开，本次移动已取消'})
+                    continue
+                if cmd in ('teach_on', 'teach_off'):
+                    if self.hold_active or self.busy or self.arm_action_active or self.gripper_action_active or self.teach_pending:
+                        raise ValueError('请停止运动后切换示教模式')
+                    if not self.teach_client.service_is_ready():
+                        raise ValueError('拖动示教服务未就绪')
+                    self.teach_pending = True
+                    enabled = cmd == 'teach_on'
+                    future = self.teach_client.call_async(SetBool.Request(data=enabled))
+                    future.add_done_callback(lambda f, value=enabled: self._teach_result(f, value))
+                    continue
+                if cmd in ('jog_start', 'preview', 'joint_start', 'joint_preview'):
+                    if self.teach_active or self.teach_pending:
+                        raise ValueError('请先退出拖动示教，再进行页面微调')
+                    if self.owner and self.owner != token and (self.hold_active or self.busy):
+                        raise ValueError('另一页面正在控制机械臂')
+                    if not token or len(token) > 100:
+                        raise ValueError('缺少控制会话')
+                    if self.hold_active or self.busy:
+                        raise ValueError('机械臂正在规划或运动')
+                    self.owner = token
+                    if cmd in ('jog_start','joint_start'):
+                        self.start_continuous(data)
+                        continue
+                    if cmd in ('joint_start', 'joint_preview'):
+                        self.start_joint(data, preview=cmd == 'joint_preview')
+                        continue
+                    mm, deg = arm_bridge.validate_jog_steps(data.get('step_mm', 2.), data.get('step_deg', .5))
+                    data.update(speed_mm_s=5.0, speed_deg_s=3.0, step_mm=mm, step_deg=deg)
+                    if cmd == 'preview':
+                        self.preview_hold(data)
+                    else:
+                        self.start_hold(data)
+                elif cmd == 'jog_heartbeat':
+                    if token == self.owner and not self.sequence_cancelled(token,int(data.get('seq',-1))):
+                        self.hold_heartbeat(data)
+                elif cmd == 'jog_stop':
+                    seq = data.get('seq')
+                    if token == self.owner and (seq is None or int(seq) == self.hold_seq):
+                        self.cancel_sequence(token,self.hold_seq)
+                        self._stop('按键松开，已请求停止')
+                        self.owner = None
+                    else:
+                        self.receive({'type':'jog','state':'stopped','seq':seq,'message':'已松开，本次按键已取消'})
+                elif cmd == 'stop':
+                    if self.owner and self.hold_seq is not None:
+                        self.cancel_sequence(self.owner,self.hold_seq)
+                    self._stop('网页已请求停止')
+                    self.owner = None
+                else:
+                    if self.hold_active or self.busy or self.arm_action_active:
+                        raise ValueError('请先停止运动再切换使能状态')
+                    if not self.enable_client.service_is_ready():
+                        raise ValueError('底层驱动未就绪，请先启动机械臂驱动')
+                    value = cmd == 'enable'
+                    future = self.enable_client.call_async(SetBool.Request(data=value))
+                    future.add_done_callback(lambda f, v=value: self._enabled(f, v))
+            except Exception as exc:
+                self.receive({'type': 'error', 'seq': data.get('seq'), 'message': str(exc)})
+        self.pump()
+
+    def start_joint(self, data, preview=False):
+        if self.teach_active or self.teach_pending or self.reseed_required:
+            raise ValueError('请退出示教并等待控制器对齐')
+        actual = self._healthy()
+        aligned, reason = self._arm_jog_alignment()
+        if not preview and not aligned:
+            raise ValueError(reason)
+        if self.arm_action_active or self.gripper_action_active or self.busy or self.hold_active:
+            raise ValueError('请等待当前运动结束')
+        if not self.joint_plan_client.service_is_ready():
+            raise ValueError('关节规划服务未就绪')
+        name, direction, step = str(data.get('joint')), int(data.get('direction',0)), float(data.get('joint_step_deg',1.))
+        arm_bridge.joint_target(actual,name,direction,step)
+        self.hold_joint_name = name
+        self.hold_axis = 6
+        self.hold_direction = direction
+        self.hold_step_deg = step
+        self.hold_step_mm = 2.
+        self.hold_speed_deg_s = 3.
+        self.hold_seq = int(data['seq'])
+        self.hold_started_at = self.hold_heartbeat_at = time.monotonic()
+        self.hold_joint_origin = actual[name]
+        self.hold_active = not preview
+        self.plan_joint_segment(preview=preview)
+
+    def plan_joint_segment(self, preview=False):
+        try:
+            actual = self._healthy()
+            joint = self.hold_joint_name
+            remaining = 10.-abs(math.degrees(actual[joint]-self.hold_joint_origin))
+            if remaining < .2:
+                self._stop('已达到单次关节点动 10° 上限')
+                return
+            target = arm_bridge.joint_target(actual,joint,self.hold_direction,min(self.hold_step_deg,remaining))
+            self.operation_generation += 1
+            generation, seq = self.operation_generation, self.hold_seq
+            self.busy = 'planning'
+            self.plan = self.plan_seq = None
+            self.hold_plan_ready = False
+            self.joint_verify_target = target
+            pose = self.tcp.pose
+            self.verify_target = {'p':[pose.position.x,pose.position.y,pose.position.z],
+                                 'q':[pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w]}
+            request = GetMotionPlan.Request()
+            req = request.motion_plan_request
+            req.group_name = 'arm'
+            req.start_state.joint_state = self.joints
+            req.start_state.is_diff = True
+            req.allowed_planning_time = 2.
+            req.num_planning_attempts = 1
+            req.max_velocity_scaling_factor = .05
+            req.max_acceleration_scaling_factor = .05
+            goal = Constraints()
+            goal.joint_constraints = [JointConstraint(joint_name=k,position=v,tolerance_above=.0001,tolerance_below=.0001,weight=1.) for k,v in target.items()]
+            req.goal_constraints = [goal]
+            future = self.joint_plan_client.call_async(request)
+            future.add_done_callback(lambda f: self._joint_planned(f,generation,seq,joint,actual,target,preview))
+            self.receive({'type':'progress','message':f'正在规划 {joint} 单关节路径'})
+        except Exception as exc:
+            self.busy = None
+            if self.hold_active:
+                self._stop(str(exc))
+            else:
+                self.receive({'type':'plan','ok':False,'message':str(exc)})
+
+    def _joint_planned(self, future, generation, seq, joint, actual, target, preview):
+        if generation != self.operation_generation or self.busy != 'planning':
+            return
+        self.busy = None
+        try:
+            result = future.result().motion_plan_response
+            if result.error_code.val != 1 or not result.trajectory.joint_trajectory.points:
+                raise ValueError(f'关节路径规划失败，错误码 {result.error_code.val}')
+            trajectory = result.trajectory.joint_trajectory
+            if set(trajectory.joint_names) != set(arm_bridge.JOINT_LIMITS):
+                raise ValueError('规划轨迹关节不完整')
+            for point in trajectory.points:
+                for k,v in zip(trajectory.joint_names,point.positions):
+                    lo,hi = arm_bridge.JOINT_LIMITS[k]
+                    if not math.isfinite(v) or not lo <= v <= hi:
+                        raise ValueError('轨迹超出关节限位')
+                    if k != joint and abs(v-actual[k]) > .0005:
+                        raise ValueError('路径需要其他关节联动，已拒绝单关节操作')
+                    if abs(v-actual[k]) > math.radians(self.hold_step_deg+.2):
+                        raise ValueError('轨迹关节偏转超出所选步长')
+            self.plan = result.trajectory
+            self.plan_start = dict(zip(trajectory.joint_names,trajectory.points[0].positions))
+            self.plan_seq, self.plan_at = seq, time.monotonic()
+            duration = self._retime_plan(max(.3,abs(target[joint]-actual[joint])/math.radians(3.)))
+            display = DisplayTrajectory()
+            display.trajectory_start.joint_state = self.joints
+            display.trajectory = [self.plan]
+            self.visual_plan.publish(display)
+            self.receive({'type':'plan','ok':True,'seq':seq,'joint':joint,'target_deg':round(math.degrees(target[joint]),3),
+                          'duration_s':round(duration,3),'message':f'{joint} 关节路径已通过规划检查'})
+            if self.hold_active and not preview:
+                self.hold_plan_ready = True
+                self.hold_plan_ready_at = time.monotonic()
+        except Exception as exc:
+            self.plan = None
+            if self.hold_active:
+                self._stop(str(exc))
+            else:
+                self.receive({'type':'plan','ok':False,'seq':seq,'message':str(exc)})
+
+    def _teach_state(self, msg):
+        if self.teach_active and not msg.data:
+            self.reseed_required = True
+            self.reseed_after = time.monotonic()
+        self.teach_active = msg.data
+
+    def _leader(self, msg):
+        self.leader_angles = dict(zip(msg.name, msg.position))
+        self.leader_at = time.monotonic()
+
+    def _teach_result(self, future, enabled):
+        self.teach_pending = False
+        try:
+            result = future.result()
+            if result.success:
+                self.teach_active = enabled
+                self.plan = self.plan_seq = None
+                if not enabled:
+                    self.reseed_required = True
+                    self.reseed_after = time.monotonic()
+                    self.teach_recovering = True
+            self.receive({'type': 'teach', 'ok': result.success,
+                          'requested_cmd': 'teach_on' if enabled else 'teach_off', 'message': result.message})
+        except Exception as exc:
+            self.receive({'type': 'error', 'message': str(exc)})
+
+    def ready_for_reseed(self):
+        if self.teach_active or self.teach_pending:
+            return False
+        try:
+            self._healthy()
+            if self.reseed_required and min(self.joints_at, self.tcp_at, self.status_at) <= self.reseed_after:
+                return False
+            return self.reseed_required or self.at_initial_position()
+        except ValueError:
+            return False
+
+    def _enabled(self, future, value):
+        try:
+            result = future.result()
+            if result.success:
+                self.enabled_result = value
+            self.receive({'type': 'enable', 'ok': result.success, 'message': result.message})
+        except Exception as exc:
+            self.receive({'type': 'error', 'message': str(exc)})
+
+    @staticmethod
+    def _rotation(axis, angle):
+        axis = np.asarray(axis, dtype=float)
+        axis /= np.linalg.norm(axis)
+        x, y, z = axis
+        skew = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+        return np.eye(3) + math.sin(angle)*skew + (1-math.cos(angle))*(skew@skew)
+
+    def geometry(self):
+        angles = self.telemetry.get('joints', {})
+        if self.teach_active and time.monotonic()-self.leader_at < .8:
+            angles = dict(self.leader_angles, gripper=self.telemetry.get('joints', {}).get('gripper', 0.))
+        if not self.model:
+            return []
+        angles = dict(angles)
+        for joint in self.model:
+            mimic = joint.get('mimic')
+            if mimic and mimic['joint'] in angles:
+                angles[joint['name']] = angles[mimic['joint']]*float(mimic.get('multiplier', 1))+float(mimic.get('offset', 0))
+        children = {j['child'] for j in self.model}
+        parents = {j['parent'] for j in self.model}
+        matrices = {p: np.eye(4) for p in parents-children}
+        remaining = list(self.model)
+        segments = []
+        for _ in range(len(self.model)):
+            for joint in remaining[:]:
+                if joint['parent'] not in matrices:
+                    continue
+                if joint['type'] != 'fixed' and joint['name'] not in angles:
+                    remaining.remove(joint)
+                    continue
+                transform = np.eye(4)
+                roll, pitch, yaw = joint['rpy']
+                rotation = self._rotation([0, 0, 1], yaw) @ self._rotation([0, 1, 0], pitch) @ self._rotation([1, 0, 0], roll)
+                transform[:3, :3] = rotation
+                transform[:3, 3] = joint['xyz']
+                motion = np.eye(4)
+                if joint['type'] in ('revolute', 'continuous'):
+                    motion[:3, :3] = self._rotation(joint['axis'], angles[joint['name']])
+                elif joint['type'] == 'prismatic':
+                    motion[:3, 3] = np.asarray(joint['axis'])*angles[joint['name']]
+                parent = matrices[joint['parent']]
+                child = parent @ transform @ motion
+                matrices[joint['child']] = child
+                segments.append({'a': parent[:3, 3].tolist(), 'b': child[:3, 3].tolist(), 'name': joint['name']})
+                remaining.remove(joint)
+        self.link_transforms = {name: matrix.tolist() for name, matrix in matrices.items()}
+        return segments
+
+    def snapshot(self):
+        fresh = time.monotonic()-self.tcp_at < .8 and time.monotonic()-self.joints_at < .8
+        reason = ''
+        try:
+            if self.teach_active or self.teach_pending:
+                raise ValueError('拖动示教中，请先退出示教')
+            self._healthy()
+            if self.reseed_required:
+                raise ValueError('等待按当前位置重新对齐控制器')
+            if not self.continuous_ready():
+                reason = '连续点动服务未就绪'
+        except Exception as exc:
+            reason = str(exc)
+        if self.teach_recovering and not reason:
+            self.teach_recovering = False
+        elif self.teach_recovering and not self.teach_active:
+            reason = '恢复微调中：' + reason
+        segments = self.geometry()
+        display = dict(self.telemetry, fresh=fresh)
+        if self.teach_active:
+            display.update(joints=self.leader_angles, p=None, q=None, fresh=False)
+        return {'telemetry': display, 'event': self.event,
+                'teach_active': self.teach_active, 'teach_pending': self.teach_pending,
+                'teach_service': self.teach_client.service_is_ready(),
+                'reseed_required': self.reseed_required,
+                'teach_recovering': self.teach_recovering,
+                'joint_limits_deg': {k:[math.degrees(lo),math.degrees(hi)] for k,(lo,hi) in arm_bridge.JOINT_LIMITS.items()},
+                'joint_ready': not reason,
+                'continuous': True, 'servo_status': self.servo_status,
+                'enable_service': self.enable_client.service_is_ready(),
+                'enabled_result': self.enabled_result, 'segments': segments,
+                'transforms': self.link_transforms, 'model_source': self.model_source,
+                'model_error': self.model_error, 'jog_ready': not reason, 'jog_reason': reason}
+
+    def at_initial_position(self):
+        if not self.initial_joints:
+            return False
+        try:
+            angles = self._healthy()
+            return all(abs(angles[k]-q) < math.radians(.5) for k, q in self.initial_joints.items())
+        except (ValueError, KeyError):
+            return False

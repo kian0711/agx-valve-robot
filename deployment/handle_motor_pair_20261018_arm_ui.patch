@@ -1,0 +1,9 @@
+--- arm_ui.py
++++ arm_ui.py
+@@ -239 +239,2 @@
++        paired_note = ('<p class="hint">已与 <a href="/hm-motor">HM 电机旋转任务</a>配对；到位并停稳后自动载入绑定参数，仍需在电机页确认安全并手动点击执行。</p>' if key == 'handle_horizontal' else '')
+         cards.append(f'''<details id="{prefix}Position" open style="margin:18px 0;padding:16px;border:1px solid #e8e8ed;border-radius:14px;background:#fafafa">
+@@ -242,2 +243,3 @@
+ <p id="{prefix}Status" class="hint" role="status">等待控制状态与记录位置检查…</p>
++{paired_note}
+ <p class="hint">已保存 · {stamp} · 以下为记录的七关节角度。</p>

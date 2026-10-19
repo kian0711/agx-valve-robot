@@ -1,0 +1,17 @@
+[Unit]
+Description=Nero CAN enable and return to recorded initial position
+After=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+User=dog
+WorkingDirectory=/home/dog/nero_autostart
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=+/usr/bin/python3 /home/dog/nero_autostart/startup.py --prepare-can
+ExecStart=/usr/bin/python3 /home/dog/nero_autostart/startup.py --home
+TimeoutStartSec=240
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
