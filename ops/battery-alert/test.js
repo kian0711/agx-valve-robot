@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const {transition} = require('./battery-alert.js');
+const sample = battery_percent => ({connected:true,battery_percent});
+assert.equal(transition('armed',sample(20)).show,false);
+assert.equal(transition('armed',sample(19.9)).show,true);
+assert.equal(transition('armed',sample(0)).show,true);
+for (const value of [null,undefined,'10',NaN,Infinity,-1,101]) assert.equal(transition('armed',sample(value)).known,false);
+assert.equal(transition('armed',{connected:false,battery_percent:5}).show,false);
+assert.equal(transition('notified',sample(5)).show,false);
+assert.equal(transition('notified',sample(21)).state,'notified');
+assert.equal(transition('notified',sample(25)).state,'armed');
+assert.equal(transition(transition('notified',sample(25)).state,sample(19)).show,true);
+assert.equal(transition('notified',null).state,'notified');
+console.log('PASS: threshold, zero, invalid/offline data, deduplication, recovery and next low episode');
