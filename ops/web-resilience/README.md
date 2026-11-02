@@ -1,0 +1,11 @@
+# Preserve existing controls while improving weak-network resilience
+
+Based on the latest live dog_ops_ui source; other uncommitted arm/quick-recovery work is excluded. Changes: 6s GET deadline, one shared pending GET per exact path, cleanup after abort/error, explicit lost-login/invalid-response messages, and stale chassis/localization text replaced by unavailable status. POST requests retain original method/headers/body, no deadline, no deduplication, no retries. Stop goes directly to its original POST route. Existing task gates and motion admission are untouched.
+
+The 2.5-second interval remains, but one poll cycle must complete before another begins. A task-list failure is caught independently so recovery/device status still updates. Polling is not paused merely because the page is hidden, preserving existing task-poll behavior. No buttons/parameters or backend controls were changed.
+
+Persistent lifecycle logging uses a user-service drop-in and a dog-owned 0600 output file /home/dog/logs/agx-web-service.log. Helper emits only start/stop, UTC timestamp, PID, release marker, SERVICE_RESULT, EXIT_CODE and EXIT_STATUS. Existing process stdout/stderr are captured; a daily/10MB seven-generation copytruncate logrotate policy bounds storage. New logging applies on the next normal service start; no robot service is restarted by installation.
+
+Install: sudo python3 /home/dog/web_resilience_20261103/install.py. Baseline guards and narrow replacements preserve concurrent edits. Backs up source/install and Nginx; applies the same two JS replacements through Nginx to cached pages. Syntax-checks Nginx, reloads user unit definitions and only Nginx; rollback on failure. Page refresh required. This retains the current deployment approach; it does not migrate all historical proxy patches.
+
+Tests: node test.js verifies read coalescing, hung GET timeout and recovery, stale warning, unchanged POST count/options, immediate stop while a GET is hung, nonoverlapping polling, and independent status after pollJob failure. No robot commands, restarts or physical motion tests were performed. Browser visual/integration acceptance is pending administrator installation. Web MainPID was zero during inspection, so no service was started for validation.
