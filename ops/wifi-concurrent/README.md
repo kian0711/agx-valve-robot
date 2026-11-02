@@ -14,3 +14,5 @@ Web Wi-Fi changes operate only on wlan0. ap0 is reserved. The helper serializes 
 Backup before this update: /root/wifi-backup-20261103. Credentials remain exclusively in device NetworkManager files and root-only backups.
 Verified without upstream Wi-Fi: deleted/recreated ap0, hotspot restored, wlan0 disconnected, /studio and /network returned HTTP 200, status API available. This simulates interface recreation, not a full robot reboot. No robot motion commands were issued.
 Verified actual web API scan and connect to kian: job=done, station and hotspot both connected again, /network HTTP 200. Phone-side association and a full power-cycle remain untested.
+
+2026-11-03 association recovery: after upstream channel switch/disconnect, NetworkManager reported AP active but iw reported no actual AP channel. Maintenance now compares the actual AP channel as well as the saved profile, restarting a stale/mismatched AP. Bash syntax passed; live channel restored to 6, /studio returned 200, and the user confirmed tablet association succeeded. This does not establish long-term reliability.
