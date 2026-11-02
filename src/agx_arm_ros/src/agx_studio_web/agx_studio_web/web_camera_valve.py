@@ -430,6 +430,15 @@ class ValveWebNode(Node):
                             self._json({'ok': True, 'data': node.gimbal.pose()})
                         else:
                             raw = node.gimbal.frame()
+                            if 'live=' in self.path:
+                                import numpy as np
+                                preview = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+                                if preview is not None:
+                                    height, width = preview.shape[:2]
+                                    if width > 480:
+                                        preview = cv2.resize(preview, (480, max(1, round(height * 480 / width))))
+                                    encoded_ok, encoded = cv2.imencode('.jpg', preview, [int(cv2.IMWRITE_JPEG_QUALITY), 60])
+                                    if encoded_ok: raw = encoded.tobytes()
                             self.send_response(200)
                             self.send_header('Content-Type', 'image/jpeg')
                             self.send_header('Cache-Control', 'no-store')
