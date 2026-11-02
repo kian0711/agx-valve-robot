@@ -1,0 +1,23 @@
+/* Presentation only: stable card placement regardless of inserted status sections. */
+.motor-page main{max-width:1440px!important;padding:10px 16px 16px!important;display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important;gap:10px!important;align-items:start}
+.motor-page main>h1,.motor-page main>p.hint:first-of-type,.motor-page main>#message,.motor-page main>section[aria-label="统一设备状态"]{grid-column:1/-1!important;margin:0!important;min-width:0}
+.motor-page main>h1{font-size:21px!important;line-height:1.3!important}
+.motor-page main>.card:nth-of-type(n){grid-column:1/-1!important;grid-row:auto!important;margin:0!important;padding:12px!important;min-width:0}
+.motor-page main>.card:has(#motorId){grid-column:1!important}
+.motor-page main>.card:has(#feedback){grid-column:2!important}
+.motor-page h2{font-size:15px!important;margin:0 0 8px!important;padding-bottom:6px!important}
+.motor-page .row{gap:7px!important;margin-top:7px}
+.motor-page label:not(.check){flex:1 1 125px!important}
+.motor-page .card:has(#motorId) label{flex:0 1 120px!important}
+.motor-page button{min-height:34px!important;padding:5px 10px!important;line-height:1.4!important}
+.motor-page input:not([type=checkbox]),.motor-page select{height:34px!important}
+.motor-page p.hint{margin:7px 0!important;font-size:12px!important;line-height:1.55!important}
+.motor-page .status{padding:7px 9px!important;line-height:1.5!important}
+.motor-page .feedback{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))!important;gap:6px!important}
+.motor-page .feedback div{padding:7px 9px!important}
+.motor-page pre{margin:7px 0 0!important;padding:8px!important;font-size:12px!important}
+.motor-page #parameters{max-height:100px!important;overflow:auto}
+.motor-page #log{max-height:140px!important;overflow:auto}
+.motor-page details{margin-top:10px!important;padding:8px!important}
+@media(max-width:900px){.motor-page main{grid-template-columns:minmax(0,1fr)!important;padding:10px!important}.motor-page main>.card:has(#motorId),.motor-page main>.card:has(#feedback){grid-column:1/-1!important}}
+@media(pointer:coarse){.motor-page button{min-height:44px!important}.motor-page input:not([type=checkbox]),.motor-page select{height:40px!important}}
