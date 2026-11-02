@@ -160,9 +160,9 @@ main{padding-top:18px}
 <span id="status" class="status" role="status">连接中...</span></div>
 <div class="grid"><section class="card camera-card"><div class="caption"><h2>相机视野</h2><span class="badge">LIVE CAMERA</span></div><img src="/frame/color.jpg" data-camera-preview="color" alt="实时相机画面"><div class="hint">原始彩色图像 <span class="topic">/camera/color/image_raw</span></div></section>
 <section class="card camera-card"><div class="caption"><h2>阀门识别</h2><span class="badge">OPENCV</span></div><img src="/frame/valve.jpg" data-camera-preview="valve" alt="阀门识别标注画面"><div class="photo-actions"><button id="photoCapture">拍照保存</button><span id="photoCaptureStatus" class="hint" role="status">保存当前识别画面到网页相册</span><a href="#saved-photos">查看已保存照片</a></div><div class="hint">检测框与置信度 <span class="topic">/valve_detector/image_annotated</span></div><section class="xyz-panel" aria-labelledby="xyz-heading"><div class="xyz-head"><h3 id="xyz-heading">中心 XYZ <small>相机系</small></h3><button id="xyz-fetch" onclick="getValveXYZ()" title="取最近3秒高分前20%的平均XYZ；阀门移动或深度无效时不返回坐标">取值</button></div><div class="xyz-values" id="xyz-result" aria-live="polite"><span>X —</span><span>Y —</span><span>Z —</span></div><div class="xyz-meta" id="xyz-meta">最近 3 秒 · 高分前 20% 均值 · 尚未查询</div><div class="tcp-compare"><div class="xyz-head"><h3>TCP 位置 <small>驱动坐标 · frame 未声明</small></h3></div><div class="xyz-values" id="tcp-result" aria-live="polite"><span>X —</span><span>Y —</span><span>Z —</span></div><div class="xyz-meta" id="tcp-meta">等待机械臂反馈 · 与相机系不可直接相减</div></div><div class="tcp-compare"><div class="xyz-head"><h3>阀门中心 XYZ <small>机械臂基座 · base_link</small></h3></div><div class="xyz-values" id="arm-valve-result" aria-live="polite"><span>X —</span><span>Y —</span><span>Z —</span></div><div class="xyz-meta" id="arm-valve-meta">点击上方取值，同步转换 · 眼在手上标定 2026-09-18</div></div></section></section></div></section>
+<!-- ARM_PANEL -->
 <!-- HAND_EYE_CORRECTION -->
 <!-- PHOTO_PANEL -->
-<!-- ARM_PANEL -->
 <!-- XYZ_PANEL -->
 <!-- CHASSIS_PANEL -->
 <!-- WORKFLOW_PANEL -->
