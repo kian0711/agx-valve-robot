@@ -7,13 +7,13 @@ HTML = r'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta n
 <h2>旋转与阀门任务</h2>
 <div class="row" style="margin-bottom:10px"><label class="check"><input id="handlePair" type="checkbox" onchange="pairToggle()" disabled>到按把手位置后使用绑定参数（仍需手动执行）</label><span id="handlePairState" class="hint">等待机械臂位置核对</span></div>
 <div class="row">
-<label>停止方式<select id="finishMode" onchange="jobFields()"><option value="time">按时间旋转</option><option value="turns">按实际圈数旋转</option><option value="valve">阀门 · 达到扭矩停止</option></select></label>
+<label>停止方式<select id="finishMode" onchange="jobFields()"><option value="time">按时间旋转</option><option value="turns" selected>按实际圈数旋转</option><option value="valve">阀门 · 达到扭矩停止</option></select></label>
 <label>方向<select id="direction"><option value="positive">正转</option><option value="negative">反转</option></select></label>
-<label>设定转速 rpm<input id="jobRpm" type="number" min="0.1" step="0.1" value="10" required><span id="rpmLimit" class="hint">最大转速：等待读取电机参数</span></label>
-<label><span id="timeLabel">旋转时间（秒）</span><input id="jobSeconds" type="number" min="0.1" max="600" step="0.1" value="120" required></label>
-<label><span id="turnLabel">目标圈数</span><input id="jobTurns" type="number" min="0.001" max="1000" step="0.01" value="5" required></label>
-<label>停止扭矩 |Nm|<input id="jobTorque" type="number" min="0.001" step="0.01" placeholder="按阀门额定值填写" required></label>
-<label>速度环 Kd<input id="jobKd" type="number" min="0.001" max="5" step="0.1" value="2" required></label></div>
+<label>设定转速 rpm<input id="jobRpm" type="number" min="0.1" step="0.1" required value="10"><span id="rpmLimit" class="hint">最大转速：等待读取电机参数</span></label>
+<label><span id="timeLabel">旋转时间（秒）</span><input id="jobSeconds" type="number" min="0.1" max="600" step="0.1" required value="120"></label>
+<label><span id="turnLabel">目标圈数</span><input id="jobTurns" type="number" min="0.001" max="1000" step="0.001" required value="5.001"></label>
+<label>停止扭矩 |Nm|<input id="jobTorque" type="number" min="0.001" step="0.001" placeholder="按阀门额定值填写" required value="20.001"></label>
+<label>速度环 Kd<input id="jobKd" type="number" min="0.001" max="5" step="0.001" required value="2.001"></label></div>
 <div class="row" style="margin-top:14px"><button id="runJob" onclick="runJob()">执行旋转任务</button><button class="stop" onclick="send('stop')">立即停止 / 待机</button></div>
 <p class="hint">低速自动补偿：从零逐步增加力矩补偿（最高 2 Nm，且不超过停止阈值的 80%），保留无转动停机。按圈数运行时最长时间不能短于理论耗时。圈数按减速器输出轴实际反馈累计；转速是指令值，实际值可能随负载变化。所有任务达到停止扭矩均会停止，阀门模式另设最大圈数和最长时间。停止扭矩不是驱动器的硬件扭矩上限，采样和减速会产生超调，请按阀门允许负载填写。停止后释放力矩，不保持阀门位置。</p>
 <div id="jobProgress" class="status" role="status">尚未执行旋转任务</div>
