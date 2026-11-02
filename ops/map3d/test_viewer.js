@@ -1,0 +1,7 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(__dirname+'/viewer.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+async function test(mapId){const els={};const ctx=new Proxy({measureText:()=>({width:20})},{get:(o,k)=>o[k]||(()=>{})});function el(id){return els[id]||(els[id]={value:'',textContent:'',children:[],getContext:()=>ctx,getBoundingClientRect:()=>({width:600,height:300}),setPointerCapture(){},addEventListener(){},replaceChildren(...v){this.children=v;},add(v){this.children.push(v);}});}
+const waypoint={map:mapId,id:83,name:'阀门1',order:1,point:{x:30,y:1,z:.5,yaw:0}};
+const sandbox={document:{getElementById:el},location:{search:'?id=11'},URLSearchParams,AbortController,setTimeout,clearTimeout,devicePixelRatio:1,Option:function(text,value){this.text=text;this.value=value;},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>{},fetch:async url=>({ok:true,json:async()=>url.startsWith('/map3d')?{ok:true,data:{points:[[0,0,0]],bounds:[[0,1],[0,1],[0,1]]}}:{ok:true,map:{id:11,name:'化工8'},waypoints:[waypoint]}})};
+vm.runInNewContext(source,sandbox);await new Promise(r=>setImmediate(r));return els;}
+(async()=>{let els=await test(11);assert.match(els.state.textContent,/1 个路径点/);assert.match(els.waypoints.children[1].text,/阀门1/);els=await test(12);assert.match(els.state.textContent,/0 个路径点/);console.log('PASS: waypoint overlay initialized and mismatched map points excluded');})().catch(e=>{console.error(e);process.exitCode=1;});
