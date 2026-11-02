@@ -1,0 +1,70 @@
+# One LAN console on each local IPv4 address, port 80.
+# Reject unrelated Host and cross-origin requests before normalizing Origin
+# for the loopback-only backend. This is not an authentication bypass.
+map $request_method $agx_read_request {
+    default 0;
+    GET 1;
+    HEAD 1;
+}
+map $http_upgrade $agx_connection_upgrade {
+    default upgrade;
+    '' close;
+}
+server {
+    listen 80 default_server;
+    server_name _;
+    client_max_body_size 16m;
+    access_log off;
+    set $agx_expected_origin "http://$host";
+    set $agx_source_ok 0;
+    if ($host != $server_addr) { return 403; }
+    if ($http_origin = '') { set $agx_source_ok $agx_read_request; }
+    if ($http_origin = $agx_expected_origin) { set $agx_source_ok 1; }
+    if ($agx_source_ok = 0) { return 403; }
+    add_header Cache-Control "no-store" always;
+    add_header X-AGX-Control-Entry "http://$host" always;
+    location @login_redirect { return 302 /login; }
+    location = /login {
+        proxy_pass http://127.0.0.1:8098/login;
+        proxy_set_header Host $host;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+    location = /_login_check {
+        internal;
+        proxy_pass http://127.0.0.1:8098/check;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Cookie $http_cookie;
+    }
+    location = /control {
+        auth_request /_login_check;
+        error_page 401 = @login_redirect;
+        if ($http_origin = '') { return 403; }
+        proxy_pass http://127.0.0.1:8083;
+        proxy_http_version 1.1;
+        proxy_set_header Host "127.0.0.1:8082";
+        proxy_set_header Origin "http://127.0.0.1:8082";
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $agx_connection_upgrade;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 60s;
+        proxy_buffering off;
+    }
+    location / {
+        auth_request /_login_check;
+        error_page 401 = @login_redirect;
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host "127.0.0.1:8082";
+        proxy_set_header Origin "http://127.0.0.1:8082";
+        proxy_set_header Connection '';
+        proxy_set_header Accept-Encoding '';
+        # Only change websocket URL construction in the existing shared script.
+        sub_filter_once off;
+        sub_filter 'u.port=(config.public_origins||[]).includes(location.origin)?location.port:String(config.control_port);' 'u.port=location.port;';
+        proxy_read_timeout 300s;
+        proxy_buffering off;
+        proxy_request_buffering off;
+    }
+}

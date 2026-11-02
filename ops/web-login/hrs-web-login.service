@@ -1,0 +1,14 @@
+[Unit]
+Description=HRS robot console login gateway
+After=network.target
+[Service]
+User=dog
+Group=dog
+ExecStart=/usr/bin/python3 /home/dog/agx_arm_ws/ops/web-login/login_server.py
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+[Install]
+WantedBy=multi-user.target
