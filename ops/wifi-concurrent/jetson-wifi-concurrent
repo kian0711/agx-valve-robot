@@ -5,7 +5,10 @@ exec 9>/run/jetson-wifi-concurrent.lock
 flock -n 9 || exit 0
 channel=$(iw dev wlan0 info | awk '/channel / {print $2; exit}')
 ssid=$(iw dev wlan0 link | sed -n 's/^[[:space:]]*SSID: //p')
-[ -n "$ssid" ] && [ -n "$channel" ] || exit 0
+if [ -z "$ssid" ] || [ -z "$channel" ]; then
+    channel=$(nmcli -g 802-11-wireless.channel con show hrs_dog-concurrent)
+    [ "$channel" -gt 0 ] || channel=6
+fi
 if ! ip link show ap0 >/dev/null 2>&1; then
     iw dev wlan0 interface add ap0 type __ap
     sleep 2
