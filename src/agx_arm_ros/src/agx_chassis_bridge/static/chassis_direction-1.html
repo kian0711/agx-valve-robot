@@ -55,9 +55,9 @@ let visionRequest=null,visionUrl=null,visionGeneration=0,visionLastAt=0;
 async function startVisionCamera(){
  if(visionCameraClosed||document.hidden||!visionInView||visionRequest)return;
  clearTimeout(visionCameraTimer);const generation=visionGeneration,started=performance.now();
- const request=new AbortController();visionRequest=request;const timeout=setTimeout(()=>request.abort(),2000);let failed=false;
+ const request=new AbortController();visionRequest=request;const timeout=setTimeout(()=>request.abort(),4500);let failed=false;
  try{
-  const response=await fetch('/frame/color.jpg?live='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:request.signal});
+  const response=await fetch('/api/gimbal/frame?live='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:request.signal});
   if(!response.ok||!response.headers.get('Content-Type')?.startsWith('image/jpeg'))throw Error('Frame unavailable');
   const blob=await response.blob();if(!blob.size)throw Error('Empty frame');
   if(generation!==visionGeneration||document.hidden||!visionInView||visionCameraClosed)return;

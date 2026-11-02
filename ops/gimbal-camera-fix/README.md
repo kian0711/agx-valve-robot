@@ -1,0 +1,7 @@
+# Gimbal preview source correction
+
+The panel labelled gimbal video was bound to the arm color camera (/stream/color.mjpg in the running old HTML; /frame/color.jpg in the newer preview source). The gimbal hardware and /api/gimbal/frame both returned valid JPEG frames, approximately 1.2 seconds per snapshot. Change only this panel to /api/gimbal/frame; retain the recent serial fetch/decode, visibility cancellation and object URL cleanup improvements. Increase this panel fetch deadline from 2 to 4.5 seconds for the slower gimbal endpoint. No motion or stored-pose changes.
+
+Install with sudo python3 /home/dog/gimbal_camera_fix_20261103/install.py. The installer preserves current source/installed resources, updates only the endpoint and timeout, backs up files, and adds a narrowly matched Nginx HTML substitution so the already-running web process also serves the corrected camera loop. It validates the baseline, syntax-checks Nginx and reloads only Nginx; errors restore original files. Refresh studio after installation. Later web restarts load the corrected source resource. Authentication remains unchanged.
+
+Validation: actual gimbal and backend JPEG endpoints returned HTTP 200; JavaScript syntax passed. An isolated loopback Nginx passed nginx -t and served the actual studio HTML with the corrected snapshot loop. No camera movement was performed. Installed production behavior remains pending sudo execution and browser observation; the upstream snapshot rate limits smoothness.
