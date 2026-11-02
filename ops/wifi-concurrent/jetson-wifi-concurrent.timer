@@ -1,0 +1,7 @@
+[Unit]
+Description=Check concurrent Wi-Fi hotspot channel
+[Timer]
+OnBootSec=30
+OnUnitInactiveSec=30
+[Install]
+WantedBy=timers.target

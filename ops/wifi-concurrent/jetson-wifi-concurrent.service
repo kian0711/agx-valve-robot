@@ -1,0 +1,6 @@
+[Unit]
+Description=Maintain same-channel Jetson Wi-Fi hotspot
+After=NetworkManager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/jetson-wifi-concurrent
