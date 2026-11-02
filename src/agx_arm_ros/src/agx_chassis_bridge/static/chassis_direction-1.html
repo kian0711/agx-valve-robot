@@ -1,0 +1,183 @@
+
+<section id="chassisDirection" style="margin:12px 0;padding:16px;border:1px solid #dedfe4;border-radius:12px;background:#fbfbfd">
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><strong>底盘方向控制</strong><a href="/dog-ops" target="_blank" rel="noopener" style="font-size:12px">连接底盘 / 关闭导航 ↗</a></div>
+<style>
+#chassisDirection .drive-layout{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
+#chassisDirection .drive-control-panel,#chassisDirection .vision-camera,#chassisDirection .dog-camera{min-width:0;border:1px solid #dfe3e8;border-radius:10px;background:#fff;overflow:hidden}
+#chassisDirection .drive-control-panel{padding:12px}
+#chassisDirection .drive-connect-notice{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:9px 10px;border:1px solid #edc7c7;border-radius:8px;background:#fff6f6;color:#9b2029;font-size:12px;line-height:1.45}
+#chassisDirection .drive-connect-notice[hidden]{display:none}
+#chassisDirection .drive-connect-notice a{flex:none;padding:7px 10px;border-radius:6px;background:#c92332;color:#fff;text-decoration:none;font-weight:600}
+#chassisDirection .drive-control-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(120px,.85fr);gap:10px;align-items:center}
+#chassisDirection .drive-pad{display:grid;grid-template-columns:repeat(3,minmax(58px,1fr));gap:6px}
+#chassisDirection button{min-height:42px;padding:8px 6px;border-radius:8px;touch-action:none;user-select:none}
+#chassisDirection .drive-held{background:#0758a4!important;color:white!important}
+#chassisDirection .drive-settings label{display:block;font-size:13px;margin:5px 0}
+#chassisDirection .drive-settings input{display:block;box-sizing:border-box;width:100%;padding:7px;border:1px solid #ccc;border-radius:6px;margin-top:3px}
+#chassisDirection .drive-posture{display:flex;gap:8px;margin-top:10px}
+#chassisDirection .drive-posture button{flex:1}
+#chassisDirectionStatus,#chassisDirectionPostureStatus{font-size:12px;line-height:1.5;margin:8px 0 0;color:#60656c;overflow-wrap:anywhere}
+#chassisDirection .camera-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;font-size:13px}
+#chassisDirection .camera-head span{color:#626b76;text-align:right}
+#chassisDirection .camera-image{width:100%;aspect-ratio:4/3;background:#15191d;display:flex;align-items:center;justify-content:center}
+#chassisDirection .dog-camera .camera-image{aspect-ratio:16/9}
+#chassisDirection .camera-image img{display:block;width:100%;height:100%;object-fit:contain;color:#626b76}
+@media(max-width:920px){#chassisDirection .drive-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#chassisDirection .drive-control-panel{grid-column:1/-1}}
+@media(max-width:620px){#chassisDirection{padding:12px!important}#chassisDirection .drive-layout{grid-template-columns:minmax(0,1fr)}#chassisDirection .drive-control-panel{grid-column:auto}#chassisDirection .drive-control-top{grid-template-columns:minmax(0,1.1fr) minmax(118px,.9fr)}}
+@media(max-width:420px){#chassisDirection .drive-control-top{grid-template-columns:minmax(0,1fr)}#chassisDirection .drive-pad{grid-template-columns:repeat(3,minmax(72px,1fr))}}
+</style>
+
+<div class="drive-layout">
+<section class="drive-control-panel" aria-label="底盘控制按钮和速度设置">
+<div id="chassisDirectionConnectNotice" class="drive-connect-notice" role="status" aria-live="polite"><span id="chassisDirectionConnectText">正在检查底盘连接…</span><a href="/dog-ops" target="_blank" rel="noopener">连接底盘</a></div>
+<div class="drive-control-top"><div class="drive-pad">
+<button data-drive="turn_left" disabled>↶ 左转</button><button data-drive="forward" disabled>↑ 前进</button><button data-drive="turn_right" disabled>右转 ↷</button>
+<button data-drive="left" disabled>← 左移</button><button id="chassisDirectionStop" class="stop">■ 停止</button><button data-drive="right" disabled>右移 →</button>
+<span></span><button data-drive="back" disabled>↓ 后退</button><span></span></div>
+<div class="drive-settings"><label>平移速度<input id="chassisDirectionLinear" type="number" min="0.2" max="2.4" step="0.01" value="0.2" aria-label="平移速度，米每秒"> m/s</label><label>转向速度<input id="chassisDirectionAngular" type="number" min="0.05" max="1" step="0.05" value="0.2" aria-label="转向速度，弧度每秒"> rad/s</label></div></div>
+<div class="drive-posture"><button id="chassisDirectionStand" disabled>站立</button><button id="chassisDirectionSit" disabled>坐下</button></div>
+<p id="chassisDirectionPostureStatus" role="status">站立／坐下前请先松开方向键并停止导航任务；首次点击会自动准备对应的单步姿态任务。</p>
+<p id="chassisDirectionStatus" role="status">正在读取底盘连接状态…</p>
+<div class="hint">按住方向键持续移动，松开或移出按钮立即请求停止；请先站立并关闭导航。平移速度范围 0.2–2.4 m/s；转向速度最高 1 rad/s。实时通道失联会自动停止；单次按住最长 5 分钟。</div>
+</section>
+<section class="vision-camera"><div class="camera-head"><strong>相机视野</strong><span id="chassisDirectionVisionCameraStatus" role="status">正在连接相机…</span></div><div class="camera-image"><img id="chassisDirectionVisionCamera" alt="相机视野实时画面"></div></section>
+<section class="dog-camera"><div class="camera-head"><strong>机械狗实时画面</strong><span id="chassisDirectionDogCameraStatus" role="status">正在读取机器狗相机…</span></div><div class="camera-image"><img id="chassisDirectionDogCamera" alt="机械狗相机实时画面"></div></section>
+</div>
+<script>
+(()=>{
+const buttons=[...document.querySelectorAll('[data-drive]')],el=id=>document.getElementById('chassisDirection'+id);
+const connectNotice=el('ConnectNotice'),connectText=el('ConnectText');
+const client=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random();let seq=0,held=null,connected=false,polling=false;
+let driveSocket=null,driveReady=false,driveRetryTimer=null;
+let posturePending=false,driveActive=false,networkEpoch=0;
+const visionCamera=el('VisionCamera'),visionCameraStatus=el('VisionCameraStatus');let visionCameraTimer=null,visionCameraClosed=false,visionInView=false;
+let visionRequest=null,visionUrl=null,visionGeneration=0,visionLastAt=0;
+async function startVisionCamera(){
+ if(visionCameraClosed||document.hidden||!visionInView||visionRequest)return;
+ clearTimeout(visionCameraTimer);const generation=visionGeneration,started=performance.now();
+ const request=new AbortController();visionRequest=request;const timeout=setTimeout(()=>request.abort(),2000);let failed=false;
+ try{
+  const response=await fetch('/frame/color.jpg?live='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:request.signal});
+  if(!response.ok||!response.headers.get('Content-Type')?.startsWith('image/jpeg'))throw Error('Frame unavailable');
+  const blob=await response.blob();if(!blob.size)throw Error('Empty frame');
+  if(generation!==visionGeneration||document.hidden||!visionInView||visionCameraClosed)return;
+  const next=URL.createObjectURL(blob),old=visionUrl;visionUrl=next;visionCamera.src=next;
+  try{await visionCamera.decode();}finally{if(old)URL.revokeObjectURL(old);}
+  if(generation!==visionGeneration)return;
+  const now=performance.now(),fps=visionLastAt?1000/(now-visionLastAt):0;visionLastAt=now;
+  visionCameraStatus.textContent='实时画面 · '+Math.round(now-started)+' ms 请求耗时'+(fps?' · '+fps.toFixed(1)+' 帧/秒':'');
+ }catch(error){failed=true;if(generation===visionGeneration){visionCameraStatus.textContent='画面更新中断，正在重连…';visionCamera.removeAttribute('src');if(visionUrl){URL.revokeObjectURL(visionUrl);visionUrl=null;}visionLastAt=0;}}
+ finally{clearTimeout(timeout);if(visionRequest===request)visionRequest=null;if(!visionCameraClosed&&!document.hidden&&visionInView)visionCameraTimer=setTimeout(startVisionCamera,failed?700:Math.max(0,80-(performance.now()-started)));}
+}
+function stopVisionCamera(){visionGeneration++;clearTimeout(visionCameraTimer);visionRequest?.abort();visionCamera.removeAttribute('src');if(visionUrl){URL.revokeObjectURL(visionUrl);visionUrl=null;}visionLastAt=0;}
+const camera=el('DogCamera'),cameraStatus=el('DogCameraStatus');let cameraUrl=null,cameraTimer=null,cameraRequest=null,cameraClosed=false;
+async function refreshDogCamera(){
+ if(cameraClosed||document.hidden||cameraRequest)return;
+ cameraRequest=new AbortController();
+ const timeout=setTimeout(()=>cameraRequest.abort(),3000);
+ try{
+  const response=await fetch('/api/chassis/camera.jpg',{cache:'no-store',signal:cameraRequest.signal});
+  if(!response.ok)throw Error(response.status===401?'请先登录控制系统':'相机暂不可用');
+  const frame=await response.blob();
+  if(frame.type!=='image/jpeg'||!frame.size)throw Error('相机画面格式错误');
+  const nextUrl=URL.createObjectURL(frame),previousUrl=cameraUrl;
+  camera.onload=()=>{if(previousUrl)URL.revokeObjectURL(previousUrl);};
+  camera.src=nextUrl;cameraUrl=nextUrl;
+  cameraStatus.textContent='实时画面 · '+new Date().toLocaleTimeString();
+ }catch(error){cameraStatus.textContent=error.name==='AbortError'?'连接超时，正在重试':error.message+'，正在重试';}
+ finally{clearTimeout(timeout);cameraRequest=null;if(!cameraClosed&&!document.hidden)cameraTimer=setTimeout(refreshDogCamera,500);}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVisionCamera();clearTimeout(cameraTimer);cameraRequest?.abort();}else{startVisionCamera();if(!cameraClosed)refreshDogCamera();}});
+window.addEventListener('pagehide',()=>{visionCameraClosed=true;stopVisionCamera();cameraClosed=true;clearTimeout(cameraTimer);cameraRequest?.abort();if(cameraUrl)URL.revokeObjectURL(cameraUrl);});
+if('IntersectionObserver' in window){const visionObserver=new IntersectionObserver(entries=>{const visible=entries[0]?.isIntersecting===true;if(visible===visionInView)return;visionInView=visible;if(visible)startVisionCamera();else stopVisionCamera();},{rootMargin:'200px'});visionObserver.observe(visionCamera);}else{visionInView=true;startVisionCamera();}
+function postureButtons(){el('Stand').disabled=el('Sit').disabled=!connected||posturePending||!!held||driveActive;}
+async function posture(value){
+ if(!connected||posturePending||held||driveActive)return;
+ posturePending=true;postureButtons();buttons.forEach(b=>b.disabled=true);
+ el('PostureStatus').textContent=value==='stand'?'正在请求站立…':'正在请求坐下…';
+ try{const r=await fetch('/api/chassis/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'posture',posture:value}),signal:AbortSignal.timeout(10000)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'姿态请求失败');el('PostureStatus').textContent=(value==='stand'?'站立':'坐下')+'：'+(d.message||'底盘已接受请求，请核对现场动作');}
+ catch(e){el('PostureStatus').textContent=e.name==='TimeoutError'?'请求超时，结果尚未确认，请核对底盘状态后再操作。':e.message;}
+ finally{posturePending=false;postureButtons();poll();}
+}
+el('Stand').onclick=()=>posture('stand');el('Sit').onclick=()=>posture('sit');
+async function api(data){const r=await fetch('/api/chassis/direction',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,client}),keepalive:data.action==='stop',signal:AbortSignal.timeout(3000)}:{cache:'no-store',signal:AbortSignal.timeout(3000)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'底盘遥控接口不可用');return d;}
+function sendRealtime(data){
+ if(!driveReady||driveSocket?.readyState!==WebSocket.OPEN)throw Error('实时通道暂不可用');
+ if(driveSocket.bufferedAmount>2048)throw Error('实时通道发送拥塞，已停止');
+ driveSocket.send(JSON.stringify({...data,client,cmd:'chassis_'+data.action}));
+}
+function connectRealtime(){
+ if(document.hidden||navigator.onLine===false||driveSocket?.readyState===WebSocket.CONNECTING||driveSocket?.readyState===WebSocket.OPEN)return;
+ let socket;try{socket=new WebSocket(window.agxControlUrl());driveSocket=socket;}catch{driveReady=false;driveRetryTimer=setTimeout(connectRealtime,1500);return;}
+ socket.onmessage=event=>{
+  if(driveSocket!==socket)return;
+  let data;try{data=JSON.parse(event.data);}catch{return;}
+  if(data.type==='control_ready'){driveReady=true;return;}
+  if(data.ok===true&&data.cmd==='chassis_start'&&held?.seq===data.seq)held.accepted=true;
+  if(data.ok===false){el('Status').textContent=data.message||'底盘实时控制请求失败';release();}
+ };
+ socket.onclose=event=>{
+  if(driveSocket!==socket)return;
+  driveSocket=null;
+  ++networkEpoch;
+  driveReady=false;if(held)release();
+  if(event.code===4401&&window.agxRequireLogin)window.agxRequireLogin();
+  clearTimeout(driveRetryTimer);if(!document.hidden)driveRetryTimer=setTimeout(connectRealtime,1000);
+ };
+ socket.onerror=()=>{if(driveSocket===socket)driveReady=false;};
+}
+function release(all=false){
+ const old=held;held=null;buttons.forEach(b=>b.classList.remove('drive-held'));
+ if(old||all){
+  ++networkEpoch;
+  const stop={action:'stop',seq:old?old.seq:++seq,all};
+  if(driveReady)try{sendRealtime(stop);}catch{}
+  api(stop).catch(e=>{if(!held&&seq===stop.seq)el('Status').textContent='停止请求未确认：'+e.message;});
+  setTimeout(()=>api(stop).catch(()=>{}),120);
+ }
+ el('Linear').disabled=el('Angular').disabled=false;postureButtons();
+}
+function press(button,event){
+ if(button.disabled||held||!connected||posturePending)return;
+ if(!el('Linear').reportValidity()||!el('Angular').reportValidity())return;
+ const id=++seq;held={seq:id,button,accepted:false};postureButtons();
+ button.classList.add('drive-held');el('Linear').disabled=el('Angular').disabled=true;
+ el('Status').textContent='正在请求底盘移动…';
+ const start={action:'start',seq:id,direction:button.dataset.drive,linear:Number(el('Linear').value),angular:Number(el('Angular').value)};
+ if(driveReady){try{sendRealtime(start);}catch(e){release();el('Status').textContent=e.message;}}
+ else api(start).then(()=>{if(held?.seq===id)held.accepted=true;}).catch(e=>{if(held?.seq===id){release();el('Status').textContent=e.message;}});
+ if(event?.pointerId!==undefined)button.setPointerCapture(event.pointerId);
+}
+buttons.forEach(b=>{b.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();press(b,e);};for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])b.addEventListener(name,()=>{if(held?.button===b)release();});b.onpointermove=e=>{if(held?.button!==b)return;const r=b.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)release();};b.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)press(b);}};b.onkeyup=e=>{if([' ','Enter'].includes(e.key)&&held?.button===b)release();};});
+el('Stop').onclick=()=>release(true);window.addEventListener('blur',()=>release());window.addEventListener('pagehide',()=>{release();driveSocket?.close();});document.addEventListener('visibilitychange',()=>{if(document.hidden){release();driveSocket?.close();}else connectRealtime();});window.addEventListener('keydown',e=>{if(e.key==='Escape')release(true);});
+let pulsing=false;setInterval(async()=>{
+ if(!held||pulsing)return;
+ if(driveReady){try{sendRealtime({action:'pulse',seq:held.seq});}catch(e){release();el('Status').textContent=e.message;}return;}
+ const press=held;pulsing=true;try{await api({action:'pulse',seq:press.seq});}catch(e){if(held===press){release();el('Status').textContent=e.message;}}finally{pulsing=false;}
+},150);
+async function poll(){
+ if(polling||navigator.onLine===false)return;polling=true;const epoch=networkEpoch,requestedSeq=seq;
+ try{
+  const d=await api();if(epoch!==networkEpoch||requestedSeq!==seq)return;
+  connected=d.connected;connectNotice.hidden=connected;
+  if(!connected)connectText.textContent=d.message||'底盘未连接，控制按钮已禁用';
+  driveActive=!!d.active;el('Status').textContent=d.message;
+  buttons.forEach(b=>b.disabled=!connected||posturePending||(d.active&&d.client!==client));
+  if(held?.accepted&&d.client===client&&d.seq===held.seq&&!d.active)release();
+ }catch(e){
+  if(epoch!==networkEpoch||requestedSeq!==seq)return;
+  if(driveReady){el('Status').textContent='状态更新延迟；实时控制通道仍在连接';return;}
+  connected=false;connectNotice.hidden=false;connectText.textContent='底盘状态暂不可用：'+e.message;
+  buttons.forEach(b=>b.disabled=true);release();el('Status').textContent=e.message;
+ }finally{postureButtons();polling=false;}
+}
+function disconnectDriveNetwork(){
+ ++networkEpoch;connected=false;release();driveSocket?.close();buttons.forEach(b=>b.disabled=true);postureButtons();
+ connectNotice.hidden=false;connectText.textContent='网络已断开，恢复后请重新按键';
+}
+window.addEventListener('offline',disconnectDriveNetwork);
+window.addEventListener('online',()=>{++networkEpoch;connectRealtime();poll();startVisionCamera();refreshDogCamera();});
+window.addEventListener('pageshow',event=>{if(event.persisted){++networkEpoch;visionCameraClosed=false;cameraClosed=false;connectRealtime();startVisionCamera();refreshDogCamera();poll();}});
+setInterval(poll,600);connectRealtime();poll();
+})();
+</script>
