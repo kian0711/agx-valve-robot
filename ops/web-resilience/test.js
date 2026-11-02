@@ -1,6 +1,6 @@
 'use strict';const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(__dirname+'/api.js','utf8');const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function setup(fetch){const nodes={};const env={fetch,AbortController,setTimeout:(f)=>setTimeout(f,25),clearTimeout,$:id=>nodes[id]||(nodes[id]={textContent:''})};vm.createContext(env);vm.runInContext(source+'\nthis.call=api;',env);return {env,nodes};}
+function setup(fetch){const nodes={};const env={fetch,AbortController,setTimeout:(f)=>setTimeout(f,25),clearTimeout,$:id=>nodes[id]||(nodes[id]={textContent:''})};env.document={getElementById:env.$};vm.createContext(env);vm.runInContext(source+'\nthis.call=api;',env);return {env,nodes};}
 const response=data=>({ok:true,status:200,redirected:false,headers:{get:()=> 'application/json'},json:async()=>({ok:true,data})});
 (async()=>{
  let resolve,calls=0;let {env}=setup(()=>{calls++;return new Promise(r=>resolve=r);});const a=env.call('state'),b=env.call('state');assert.equal(calls,1);resolve(response({connected:true}));await Promise.all([a,b]);assert.equal(calls,1);

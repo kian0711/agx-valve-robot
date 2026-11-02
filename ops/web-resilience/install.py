@@ -11,6 +11,7 @@ old_poll='setInterval(()=>run(async()=>{await pollJob();await refreshRecovery();
 assert old_poll in original
 pairs=[(old_api,new_api),(old_poll,new_poll)]
 quote=lambda s:'"'+s.replace('\\','\\\\').replace('"','\\"').replace('$','\\$')+'"'
+assert all(chr(36) not in text for pair in pairs for text in pair), 'JS dollar signs are not safe inside nginx replacement values'
 config=base.decode('utf-8-sig');anchor='    location / {\n';assert config.count(anchor)==1
 config=config.replace(anchor,anchor+''.join('        sub_filter '+quote(a)+' '+quote(b)+';\n' for a,b in pairs),1)
 paths=[workspace/'src/agx_arm_ros/src/agx_studio_web/static/dog_ops_ui-1.html',workspace/'install/agx_studio_web/share/agx_studio_web/static/dog_ops_ui-1.html']

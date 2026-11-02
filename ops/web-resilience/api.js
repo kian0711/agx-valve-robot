@@ -17,8 +17,8 @@ async function api(path, data) {
       return body.data;
     } catch (error) {
       if (readonly && path === 'state') {
-        $('chassisState').textContent='状态暂不可用：网页连接中断或请求超时，不能据此判断底盘已断开';
-        $('localizationAlarm').textContent='定位状态未更新，请等待连接恢复';
+        document.getElementById('chassisState').textContent='状态暂不可用：网页连接中断或请求超时，不能据此判断底盘已断开';
+        document.getElementById('localizationAlarm').textContent='定位状态未更新，请等待连接恢复';
       }
       if (error.name === 'AbortError') throw new Error('状态读取超过6秒，下一轮将重新读取');
       throw error;
