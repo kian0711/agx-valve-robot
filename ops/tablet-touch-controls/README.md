@@ -1,0 +1,4 @@
+# Tablet touch controls
+Authenticated console enhancement: prevent native long-press copy/context menus, text selection outside editable fields and image/control dragging. Input, textarea, select, explicit contenteditable and data-allow-copy regions retain native behavior. Low-specificity touch-action:manipulation on buttons/links preserves existing stronger jogging touch-action rules. No pointer/touch down/up/cancel handlers are replaced or synthesized; scrolling and pinch zoom are not globally disabled.
+Hot installed through the existing Nginx body hook and a login-protected JS asset. Only Nginx reloaded; no robot service restart or motion command. Backup: /var/backups/tablet-touch-b8vjz9kh.
+Validation: node --check and nginx -t passed. Actual authenticated /studio includes the script; asset contains editable exceptions; unauthenticated asset redirects to login. Native tablet long-press behavior still needs user confirmation.
