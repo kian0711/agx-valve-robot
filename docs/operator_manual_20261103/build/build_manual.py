@@ -5,10 +5,10 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
-ROOT=Path(__file__).resolve().parents[1]; A=ROOT/'assets'; OUT=ROOT/'HRS机器人网页控制_新手操作手册_v1.0.docx'
+ROOT=Path(__file__).resolve().parents[1]; A=ROOT/'assets'; OUT=ROOT/'HRS机器人网页控制_新手操作手册_v1.1_宋体新罗马.docx'
 doc=Document(); sec=doc.sections[0];sec.page_width=Cm(21);sec.page_height=Cm(29.7);sec.top_margin=Cm(1.65);sec.bottom_margin=Cm(1.65);sec.left_margin=Cm(1.8);sec.right_margin=Cm(1.8);sec.header_distance=Cm(.7);sec.footer_distance=Cm(.7)
 for name in ['Normal','Title','Subtitle','Heading 1','Heading 2','Heading 3','Caption']:
- st=doc.styles[name];st.font.name='Microsoft YaHei';st._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'Microsoft YaHei');st.font.color.rgb=RGBColor(0,0,0)
+ st=doc.styles[name];st.font.name='Times New Roman';st._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'宋体');st.font.color.rgb=RGBColor(0,0,0)
 normal=doc.styles['Normal'];normal.font.size=Pt(11);normal.paragraph_format.line_spacing=1.15;normal.paragraph_format.space_after=Pt(7)
 for name,size in [('Title',28),('Subtitle',14),('Heading 1',20),('Heading 2',13),('Heading 3',11.5)]:
  st=doc.styles[name];st.font.size=Pt(size);st.paragraph_format.space_before=Pt(10);st.paragraph_format.space_after=Pt(8)
@@ -54,7 +54,7 @@ def table(headers,rows,widths):
  doc.add_paragraph().paragraph_format.space_after=Pt(2)
  return t
 # 1
-p('HRS机器人网页控制','Title');p('新手操作手册','Title');p('首次上手培训与现场速查','Subtitle');p('适用对象  第一次使用本设备网页控制台的操作人员');p('版本  V1.0    日期  2026年11月3日')
+p('HRS机器人网页控制','Title');p('新手操作手册','Title');p('首次上手培训与现场速查','Subtitle');p('适用对象  第一次使用本设备网页控制台的操作人员');p('版本  V1.1    日期  2026年11月3日')
 image('00_flow.png',17.2,'操作顺序示意  先确认设备和现场状态，再执行下一步。')
 h('先记住这四件事')
 step(1,'使能不等于回位','使能会让电机上力；不要在手处于夹点、负载没有可靠支撑时使能或失能。')
@@ -196,4 +196,11 @@ for st in doc.styles:
 doc.styles['Subtitle'].font.italic=False
 for par in doc.paragraphs:
  for b in list(par._p.iter(qn('w:pBdr'))):b.getparent().remove(b)
+# Explicit bilingual font mapping, including all styles and header/footer runs.
+for root in [doc.styles.element,doc.element,sec.header._element,sec.footer._element]:
+ for fonts in root.iter(qn('w:rFonts')):
+  for key in ('asciiTheme','hAnsiTheme','eastAsiaTheme','cstheme','csTheme'):
+   fonts.attrib.pop(qn('w:'+key),None)
+  fonts.set(qn('w:ascii'),'Times New Roman');fonts.set(qn('w:hAnsi'),'Times New Roman')
+  fonts.set(qn('w:eastAsia'),'宋体');fonts.set(qn('w:cs'),'Times New Roman');fonts.set(qn('w:hint'),'default')
 doc.save(OUT);print(OUT)
