@@ -1,0 +1,9 @@
+{
+  "patch": "0006-stop-chain-diagnostics.patch",
+  "patch_sha256": "6c02b55e83525375ca96ab8b799f17832485a4514489a8ed1b62dd3430305b3b",
+  "replay_tree": "cc953a849db34d32582b388bf216a825bd93b120",
+  "driver_files_identical": 25,
+  "replay_directory": "/tmp/agx-stop-trace-replay-final-20261020",
+  "hardware_executed": false,
+  "control_policy_changed": false
+}

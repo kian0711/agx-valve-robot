@@ -17,6 +17,7 @@ class FakeArm:
         self.sample={'fresh':True,'error':0,'busy':None,'execution_ready':True,'p':[.1,0,.4],'q':[0,0,0,1],
             'effort_valid':True,'effort_nm':{str(i):.1 for i in range(7)},
             'gripper':{'fresh':True,'width_mm':10,'busy':False}}
+        self.assert_limits_ready=Mock()
         self.commands=[]
     def _healthy(self): return {}
     def workflow_sample(self): return self.sample.copy()

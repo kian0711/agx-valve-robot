@@ -1,0 +1,233 @@
+[
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "38c726c9c8d82125d0dda37031c1e5adbc053c29a048cf77db9bda68f7417c2f",
+    "size": 40484
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-2.html",
+    "package": "agx_studio_web",
+    "sha256": "82e856105575b4f444119452aea73cb15565dc566b5e6c026e228c7eb1d9bc8b",
+    "size": 479
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-3.html",
+    "package": "agx_studio_web",
+    "sha256": "485b0c2c3b23c2f8e61ed5a271ddea861024379299247ed34c702c7f4292be2e",
+    "size": 6
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-4.html",
+    "package": "agx_studio_web",
+    "sha256": "7c4997f24c8944c1d1ceffbca36814533f790bfce73648ec78b2e54bd7384812",
+    "size": 13
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-5.html",
+    "package": "agx_studio_web",
+    "sha256": "7fb89576810a11d145919fe33fc905a5ba5895c5f61839ba3b2d1ed5142c8b89",
+    "size": 162
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-6.html",
+    "package": "agx_studio_web",
+    "sha256": "b1ec87971a01c41c9cb1c3cc44c7045c2005a7ee176e10b3d7af69b427f2ad2e",
+    "size": 97
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-7.html",
+    "package": "agx_studio_web",
+    "sha256": "35765902506907d0b60f299d5af08d78ab8a1cbb01ef6bf48100ff4fcbd10a93",
+    "size": 100
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-8.html",
+    "package": "agx_studio_web",
+    "sha256": "050f0071dc9d24d212dc2c4b6c01b195da9108606c0628dad6762f49abae0c28",
+    "size": 39
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-9.html",
+    "package": "agx_studio_web",
+    "sha256": "4feeceb3535198e1044ed723b98556419937a5aa25b5d1fa5f3adf600ed983ba",
+    "size": 25
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-10.html",
+    "package": "agx_studio_web",
+    "sha256": "80c681eb6c5da6c06f8a1cdb9933f730f2659d3209881205a87f6596d0353431",
+    "size": 23
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-11.html",
+    "package": "agx_studio_web",
+    "sha256": "06130308a0e34f4511049740946529a425dc6494d66c2d65ec09e1942c92aeda",
+    "size": 82
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-12.html",
+    "package": "agx_studio_web",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "size": 1
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-13.html",
+    "package": "agx_studio_web",
+    "sha256": "6730d5c3a6ede429686912349fa9f79c220b857a4ec67c00208885c2bcb20b07",
+    "size": 30
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-14.html",
+    "package": "agx_studio_web",
+    "sha256": "d6b5529c3f6a6952792c29f073463939723aba7c45c2ebff43379d88b9ef4b41",
+    "size": 164
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-15.html",
+    "package": "agx_studio_web",
+    "sha256": "3a729c723403aede0cb2d4a8f1914299335feb828fcc4b999d4732f6d3d8ce17",
+    "size": 92
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-16.html",
+    "package": "agx_studio_web",
+    "sha256": "1680a9ac3caa70e6fb3c25f252ebe2460a3bde3e26d0149f4e256cdfed1e606a",
+    "size": 58
+  },
+  {
+    "module": "arm_ui",
+    "name": "arm_ui-17.html",
+    "package": "agx_studio_web",
+    "sha256": "0a67272e3aa13f217fb628897fc81bdd2b813d190405cdcc0b153ea482bfae04",
+    "size": 27
+  },
+  {
+    "module": "chassis_direction",
+    "name": "chassis_direction-1.html",
+    "package": "agx_chassis_bridge",
+    "sha256": "0b1b64e726128b06a7da7f318a34b70d14ee96ba1b6ba47ad9df530f46726951",
+    "size": 6882
+  },
+  {
+    "module": "chassis_ui",
+    "name": "chassis_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "eb056138f874a9d02c9450632872646cb5209b41fe843d7ef3e73700a1533a30",
+    "size": 12685
+  },
+  {
+    "module": "compact_pose_ui",
+    "name": "compact_pose_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "13696235dc110d657203636bcbd59efb83f63c56c4a28372c81f05b939a29023",
+    "size": 1188
+  },
+  {
+    "module": "compact_pose_ui",
+    "name": "compact_pose_ui-2.html",
+    "package": "agx_studio_web",
+    "sha256": "0d1bf8c3170758c20cb07505c37ab008fc9a67d92cd2fa842fb7b44d8cd8c472",
+    "size": 246
+  },
+  {
+    "module": "console_theme",
+    "name": "console_theme-1.html",
+    "package": "agx_studio_web",
+    "sha256": "ee8f2ca07546245dd204d4c55933f9854f59066f997f9713024ed5647d2f31a7",
+    "size": 24065
+  },
+  {
+    "module": "dog_ops_ui",
+    "name": "dog_ops_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "226eebc2eda3c98212124e98de17e9bc4acd1f9575d4365ae6f7cab2e5c34b20",
+    "size": 32398
+  },
+  {
+    "module": "jetson_network_ui",
+    "name": "jetson_network_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "5614b7d6fbfeef7df3772e2b95c514668f179f173fdaa8848010369094cd8158",
+    "size": 5478
+  },
+  {
+    "module": "panorama_ui",
+    "name": "panorama_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "12cf0ec12f9853a85a6c833e38ab6345468fab86f4f766d8db4d0e04682594fb",
+    "size": 3632
+  },
+  {
+    "module": "photo_ui",
+    "name": "photo_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "4d6d5033291b7dabf46f581bc2cf22239a21040ead698e42c86e4af46c684905",
+    "size": 5558
+  },
+  {
+    "module": "robot_live_ui",
+    "name": "robot_live_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "41110799bd6f6164ee2fd4c08dec8abc2aa53256bb21b1e4d7002c4517ee1333",
+    "size": 20193
+  },
+  {
+    "module": "speed_settings_ui",
+    "name": "speed_settings_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "1bd5895e90aee68faaea33ccd999dcd31452b43bef8009b524a8c93834005301",
+    "size": 1252
+  },
+  {
+    "module": "web_auth_ui",
+    "name": "web_auth_ui-1.html",
+    "package": "agx_studio_common",
+    "sha256": "c1a98693fc89af9212945b6d42956b82b22f4208394cf109390ffc567023349c",
+    "size": 4177
+  },
+  {
+    "module": "web_camera_valve",
+    "name": "web_camera_valve-1.html",
+    "package": "agx_studio_web",
+    "sha256": "7c6bf0e370178080c035f6ae8dfe0235cb67d072468ceebd9045d6ad5e3c3650",
+    "size": 21017
+  },
+  {
+    "module": "web_camera_valve",
+    "name": "web_camera_valve-2.html",
+    "package": "agx_studio_web",
+    "sha256": "97f0d2d3e246f162c139e6a37b069359752e36f4382e23b8992734880c7ac2b1",
+    "size": 2587
+  },
+  {
+    "module": "workflow_ui",
+    "name": "workflow_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "d628c89ced1ae315bb1e91811ee8fc5b10740c0f7af44d583f6d222b8abb4b6c",
+    "size": 9615
+  },
+  {
+    "module": "xyz_ui",
+    "name": "xyz_ui-1.html",
+    "package": "agx_studio_web",
+    "sha256": "49261ee300ba482f0da2d41f3016e39eb0508ff3b9ee197638380e57f7f0c759",
+    "size": 6268
+  }
+]

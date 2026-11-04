@@ -1,0 +1,351 @@
+From 91ac6c76d726633664a4a4cf4f72137f11905473 Mon Sep 17 00:00:00 2001
+From: kian <pengyu9711@163.com>
+Date: Mon, 19 Oct 2026 17:08:35 +0800
+Subject: [PATCH 2/3] Integrate guarded driver control and shared startup
+ logging
+
+---
+ .../agx_arm_ctrl/agx_arm_ctrl_single_node.py  | 203 ++++++++++++++++++
+ src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py |  13 ++
+ src/agx_arm_ctrl/test/test_mode_logging.py    |  26 +++
+ 3 files changed, 242 insertions(+)
+ create mode 100644 src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py
+ create mode 100644 src/agx_arm_ctrl/test/test_mode_logging.py
+
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+index 60302ca..27d1f71 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+@@ -3,8 +3,13 @@
+ import time
+ import rclpy
+ import math
++import yaml
++from pathlib import Path
++from ament_index_python.packages import get_package_share_directory
+ import re
++from .mode_logging import log_startup
+ import threading
++import json
+ from typing import Optional
+ from pyAgxArm import (
+     create_agx_arm_config,
+@@ -17,6 +22,10 @@ from rclpy.node import Node
+ from sensor_msgs.msg import JointState
+ from builtin_interfaces.msg import Time
+ from std_srvs.srv import SetBool, Empty
++from std_msgs.msg import Bool, String
++from trajectory_msgs.msg import JointTrajectory
++from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint, intersect_position_limits
++from agx_arm_ctrl.teach_guard import check_leader_still
+ from geometry_msgs.msg import Pose, PoseStamped, PoseArray
+ from scipy.spatial.transform import Rotation as R
+ 
+@@ -81,6 +90,7 @@ class AgxArmRosNode(Node):
+ 
+     def __init__(self):
+         super().__init__("agx_arm_ctrl_single_node")
++        log_startup(self.get_logger())
+ 
+         ### ros parameters
+         self._declare_parameters()
+@@ -172,6 +182,11 @@ class AgxArmRosNode(Node):
+         self.is_mit_mode = False
+         self.enable_flag = False
+         self.control_ready = False
++        self.drag_teach_active = False
++        self.servo_active = False
++        self.servo_error = ''
++        self.servo_diagnostics = {}
++        self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.
+         self._control_ready_logged = False
+         self.cpv_cv_configured_joints = set()
+         self.arm_joint_names = list()
+@@ -210,6 +225,20 @@ class AgxArmRosNode(Node):
+         self.agx_arm.connect()
+ 
+         self.arm_joint_names = list(config["joint_limits"].keys())
++        self.arm_limits = dict(config['joint_limits'])
++        if self.is_nero:
++            import xml.etree.ElementTree as ET
++            model_path=Path(get_package_share_directory('agx_arm_description'))/'agx_arm_urdf/nero/urdf/nero_description.urdf'
++            position_limits={j.attrib['name']:(float(j.find('limit').attrib['lower']),float(j.find('limit').attrib['upper']))
++                             for j in ET.parse(model_path).findall('joint') if j.attrib['type']=='revolute'}
++            self.arm_limits=intersect_position_limits(self.arm_limits,position_limits)
++
++        model_path=Path(get_package_share_directory('agx_arm_moveit'))/'config/joint_limits.yaml'
++        model_limits=yaml.safe_load(model_path.read_text())['joint_limits']
++        self.arm_velocity_limits={name:float(model_limits[name]['max_velocity']) for name in self.arm_limits}
++        if any(not model_limits[name].get('has_velocity_limits') or not math.isfinite(v) or v<=0
++               for name,v in self.arm_velocity_limits.items()):
++            raise ValueError('模型关节速度上限无效')
+         self.arm_joint_count = self.agx_arm.joint_nums
+ 
+         if self.auto_enable:
+@@ -325,6 +354,15 @@ class AgxArmRosNode(Node):
+         return REVO2_RIGHT_HAND_JOINT_NAMES
+ 
+     def _setup_publishers(self):
++        self.servo_active_pub = self.create_publisher(Bool,'feedback/servo_jog_active',1)
++        self.servo_error_pub = self.create_publisher(String,'feedback/servo_jog_status',1)
++        self.servo_diag_pub = self.create_publisher(String,'feedback/servo_jog_diagnostics',1)
++        self.create_timer(.2,lambda:self.servo_diag_pub.publish(String(data=json.dumps(self.servo_diagnostics))))
++        self.create_timer(.1, lambda: self.servo_active_pub.publish(Bool(data=self.servo_active)))
++        self.create_timer(.1, lambda: self.servo_error_pub.publish(String(data=self.servo_error)))
++        self.create_timer(.02, self._servo_watchdog)
++        self.drag_teach_pub = self.create_publisher(Bool, 'feedback/drag_teach_active', 10)
++        self.create_timer(.5, lambda: self.drag_teach_pub.publish(Bool(data=self.drag_teach_active)))
+         self.joint_states_pub = self.create_publisher(
+             JointState, "feedback/joint_states", 1
+         )
+@@ -350,6 +388,8 @@ class AgxArmRosNode(Node):
+             )
+ 
+     def _setup_subscribers(self):
++        self.create_subscription(JointTrajectory, '/agx_servo/trajectory', self._servo_trajectory, 1)
++        self.create_subscription(Bool, '/agx_servo/driver_lease', self._servo_lease, 1)
+         self.create_subscription(
+             JointState, "control/joint_states", self._joint_states_callback, 1
+         )
+@@ -385,6 +425,8 @@ class AgxArmRosNode(Node):
+             )
+ 
+     def _setup_services(self):
++        self.create_service(SetBool, 'servo_jog_enable', self._servo_gate)
++        self.create_service(SetBool, 'drag_teach', self._drag_teach_callback)
+         self.create_service(SetBool, "enable_agx_arm", self._enable_callback)
+         self.create_service(SetBool, "control_enable", self._control_gate_callback)
+         self.create_service(Empty, "move_home", self._move_home_callback)
+@@ -393,6 +435,153 @@ class AgxArmRosNode(Node):
+             self.create_service(Empty, "exit_teach_mode", self._exit_teach_mode_callback)
+ 
+     ### utility methods
++    def _servo_gate(self, request, response):
++        try:
++            if request.data:
++                if self.drag_teach_active or not self._check_arm_ready():
++                    raise ValueError('请退出示教并等待正常关节反馈')
++                if not self.agx_arm.get_joint_enable_status(255):
++                    raise ValueError('请先使能机械臂')
++                status = self.agx_arm.get_arm_status()
++                if status is None or status.hz < 10 or status.msg.arm_status != 0:
++                    raise ValueError('机械臂状态异常')
++                self.agx_arm.set_speed_percent(self.speed_percent or 100)
++                self.control_enabled = False
++                self.servo_started_at = self.servo_lease_at = self.servo_packet_at = time.monotonic()
++                self.servo_error = ''
++                q = self.agx_arm.get_joint_angles()
++                self.servo_diagnostics = {'sdk_frames':0,'start_q':list(q.msg) if q else [],'started_at':time.time()}
++                self.servo_active = True
++            else:
++                self._halt_servo('连续点动已停止')
++            response.success = True
++            response.message = '连续点动入口已开启' if request.data else '连续点动入口已关闭'
++        except Exception as exc:
++            response.success = False
++            response.message = str(exc)
++        return response
++
++    def _halt_servo(self, reason):
++        was_active = self.servo_active
++        self.servo_active = False
++        self.control_enabled = False
++        if was_active:
++            self.servo_error = reason
++            q = self.agx_arm.get_joint_angles()
++            self.servo_diagnostics['stop_reason'] = reason
++            if q is not None:
++                self.servo_diagnostics['final_q'] = list(q.msg)
++            if q is not None and q.hz >= 10 and self.agx_arm.is_ok():
++                self.agx_arm.move_j(list(q.msg))
++            self.get_logger().info(reason)
++
++    def _servo_lease(self, msg):
++        if self.servo_active:
++            if msg.data:
++                self.servo_lease_at = time.monotonic()
++            else:
++                self._halt_servo('按键松开，连续点动停止')
++
++    def _servo_watchdog(self):
++        if self.servo_active:
++            now = time.monotonic()
++            if now-self.servo_lease_at > .2 or (now-self.servo_started_at > .5 and now-self.servo_packet_at > .2):
++                self._halt_servo('连续点动指令超时，已停止')
++
++    def _servo_trajectory(self, msg):
++        if not self.servo_active:
++            return
++        try:
++            if self.drag_teach_active or time.monotonic()-self.servo_lease_at > .2:
++                raise ValueError('连续点动会话已失效')
++            if len(msg.points) != 1:
++                raise ValueError('连续点动只接受单帧 Servo 轨迹')
++            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec/1e9
++            # Humble Servo intentionally stamps outgoing trajectories with
++            # zero: execute immediately. Freshness is enforced by the short
++            # output horizon, queue depth 1, and independent driver lease.
++            if stamp != 0. and abs(self.get_clock().now().nanoseconds/1e9-stamp) > .2:
++                raise ValueError('Servo 轨迹时间已过期')
++            horizon = msg.points[0].time_from_start.sec + msg.points[0].time_from_start.nanosec/1e9
++            if not 0. < horizon <= .1:
++                raise ValueError('Servo 单帧时间跨度无效')
++            q = self.agx_arm.get_joint_angles()
++            status = self.agx_arm.get_arm_status()
++            if q is None or q.hz < 10 or status is None or status.hz < 10 or status.msg.arm_status != 0:
++                raise ValueError('正常关节反馈不可用')
++            point = msg.points[0]
++            actual = dict(zip(self.arm_joint_names,q.msg))
++            previous_q = self.servo_diagnostics.get('last_command_q')
++            previous = dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
++            elapsed = time.monotonic()-self.servo_packet_at if previous is not None else None
++            target = validate_servo_stream_setpoint(list(msg.joint_names),list(point.positions),list(point.velocities),actual,self.arm_limits,horizon,previous,elapsed,velocity_limits=self.arm_velocity_limits)
++            if any(abs(a-b)>1e-9 for a,b in zip(target,point.positions)):
++                self.servo_diagnostics['bounded_frames'] = self.servo_diagnostics.get('bounded_frames',0)+1
++            self.servo_diagnostics['peak_servo_velocity_rad_s'] = max(
++                self.servo_diagnostics.get('peak_servo_velocity_rad_s',0.),
++                max((abs(v) for v in point.velocities),default=0.))
++            # Servo already supplies checked, short position samples. The J
++            # planner restarts on each sample; JS is the SDK streaming path.
++            self.agx_arm.move_js(target)
++            self.servo_diagnostics['command_mode'] = 'JS bounded Servo stream' 
++            self.servo_diagnostics['sdk_frames'] = self.servo_diagnostics.get('sdk_frames',0)+1
++            self.servo_diagnostics['last_command_q'] = list(target)
++            self.servo_diagnostics['last_feedback_q'] = list(q.msg)
++            self.servo_diagnostics['feedback_mode'] = str(status.msg.ctrl_mode)
++            self.servo_packet_at = time.monotonic()
++        except Exception as exc:
++            self._halt_servo(str(exc))
++
++    def _drag_teach_callback(self, request, response):
++        try:
++            if self.servo_active:
++                raise ValueError('请先松开连续点动按钮')
++            if not self.is_nero or not self.agx_arm.is_ok():
++                raise ValueError('Nero 驱动未连接')
++            joints = self.agx_arm.get_joint_angles()
++            if joints is None or joints.hz < 10:
++                if request.data:
++                    raise ValueError('正常关节反馈未就绪，禁止进入示教')
++                check_leader_still(self.agx_arm, self.arm_joint_count)
++            else:
++                for index in range(1, self.arm_joint_count+1):
++                    motor = self.agx_arm.get_motor_states(index)
++                    if motor is None or abs(motor.msg.velocity) > .05:
++                        raise ValueError('请停稳机械臂后切换示教／控制模式')
++            status = self.agx_arm.get_arm_status()
++            if status is None or status.hz < 10 or status.msg.arm_status != 0 or status.msg.motion_status != 0:
++                raise ValueError('机械臂状态异常')
++            self.control_enabled = False
++            if request.data:
++                self.agx_arm.set_leader_mode()
++            else:
++                # This is a standalone arm, not a linked follower. Normal mode
++                # restores active feedback; follower mode explicitly disables it.
++                self.agx_arm.set_normal_mode()
++                self.agx_arm.set_motion_mode('j')
++                mode_deadline = time.monotonic() + 1.5
++                mode_confirmed = False
++                while time.monotonic() < mode_deadline:
++                    mode_status = self.agx_arm.get_arm_status()
++                    normal = self.agx_arm.get_joint_angles()
++                    if (mode_status is not None and mode_status.hz >= 10
++                            and mode_status.msg.ctrl_mode == 1 and mode_status.msg.arm_status == 0
++                            and normal is not None and normal.hz >= 10
++                            and 0 <= time.time()-normal.timestamp <= .5):
++                        mode_confirmed = True
++                        break
++                    time.sleep(.03)
++                if not mode_confirmed:
++                    raise ValueError('已请求普通控制模式，但正常关节反馈未恢复；控制门仍关闭')
++            self.drag_teach_active = bool(request.data)
++            self.drag_teach_pub.publish(Bool(data=self.drag_teach_active))
++            response.success = True
++            response.message = '已发送进入拖动示教命令' if request.data else '已发送退出示教命令，等待正常反馈恢复'
++        except Exception as exc:
++            response.success = False
++            response.message = str(exc)
++        return response
++
+     def _float_to_ros_time(self, timestamp: float) -> Time:
+         """Convert float timestamp to ROS Time message """
+         ros_time = Time()
+@@ -413,6 +602,8 @@ class AgxArmRosNode(Node):
+         return True
+ 
+     def _check_can_control(self) -> bool:
++        if self.drag_teach_active or self.servo_active:
++            return False
+         if not self.control_ready:
+             # Startup warm-up: ignore incoming control commands until a valid
+             # joint state stream is available.
+@@ -1052,6 +1243,18 @@ class AgxArmRosNode(Node):
+         return response
+ 
+     def _control_gate_callback(self, request, response):
++        if request.data and (self.drag_teach_active or self.servo_active):
++            response.success = False
++            response.message = '拖动示教期间禁止打开控制门'
++            return response
++        if request.data:
++            try:
++                # Recovery may have changed the firmware setting after driver startup.
++                self.agx_arm.set_speed_percent(self.speed_percent or 100)
++            except Exception as exc:
++                self.control_enabled=False
++                response.success=False;response.message=str(exc)
++                return response
+         self.control_enabled = request.data
+         self._control_gate_block_logged = False
+         state = "opened" if request.data else "closed"
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py b/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py
+new file mode 100644
+index 0000000..47a117b
+--- /dev/null
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py
+@@ -0,0 +1,13 @@
++"""Optional shared startup logging until the Phase 7 common-package migration."""
++
++
++def log_startup(logger):
++    """Log the shared mode without changing any driver parameter or guard."""
++    try:
++        from agx_studio_common.mode import load_ros_mode
++    except ImportError:
++        from rclpy.logging import LoggingSeverity
++        logger.set_level(LoggingSeverity.INFO)
++        logger.error('shared mode reader unavailable; mode=production log_level=info')
++        return
++    load_ros_mode(logger, strict=False)
+diff --git a/src/agx_arm_ctrl/test/test_mode_logging.py b/src/agx_arm_ctrl/test/test_mode_logging.py
+new file mode 100644
+index 0000000..b67a5a7
+--- /dev/null
++++ b/src/agx_arm_ctrl/test/test_mode_logging.py
+@@ -0,0 +1,26 @@
++"""Startup logging tests never construct a ROS node or driver."""
++import sys
++from types import SimpleNamespace
++from unittest.mock import Mock
++
++from rclpy.logging import LoggingSeverity
++from agx_arm_ctrl.mode_logging import log_startup
++
++
++def test_shared_logging_without_driver(monkeypatch):
++    """Delegate logging to the one shared reader."""
++    shared = Mock()
++    logger = Mock()
++    monkeypatch.setitem(sys.modules, 'agx_studio_common.mode',
++                        SimpleNamespace(load_ros_mode=shared))
++    log_startup(logger)
++    shared.assert_called_once_with(logger, strict=False)
++
++
++def test_missing_reader_keeps_production_logging(monkeypatch):
++    """Import failure affects logging only."""
++    monkeypatch.setitem(sys.modules, 'agx_studio_common.mode', None)
++    logger = Mock()
++    log_startup(logger)
++    logger.set_level.assert_called_once_with(LoggingSeverity.INFO)
++    logger.error.assert_called_once()

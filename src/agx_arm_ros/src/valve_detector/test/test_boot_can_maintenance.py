@@ -2,13 +2,14 @@ import json
 import unittest
 from unittest.mock import Mock,patch
 from valve_detector import boot_home
+from agx_studio_common import boot_gate
 
 
 class CANMaintenanceTests(unittest.TestCase):
     def paused(self,text,exists=True):
         hold=Mock();hold.exists.return_value=exists;hold.read_text.return_value=text
         boot=Mock();boot.read_text.return_value='current-boot\n'
-        with patch.object(boot_home,'Path',return_value=hold),patch.object(boot_home,'BOOT_ID',boot):
+        with patch.object(boot_home._paths,'config_file',return_value=hold),patch.object(boot_gate,'BOOT_ID',boot):
             return boot_home.auto_home_paused_for_can()
     def test_current_boot_is_paused(self):self.assertTrue(self.paused(json.dumps({'boot_id':'current-boot'})))
     def test_next_boot_does_not_inherit_pause(self):self.assertFalse(self.paused(json.dumps({'boot_id':'old-boot'})))

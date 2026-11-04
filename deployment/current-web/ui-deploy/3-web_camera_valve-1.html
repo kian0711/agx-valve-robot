@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f5f7"><title>涵锐杉科技多功能四足机器狗操作界面控制系统</title>
+<style>
+:root{color-scheme:light;--ink:#1d1d1f;--muted:#6e6e73;--blue:#0071e3;--surface:#fff;--line:#e8e8ed}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:#f5f5f7;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:10;background:rgba(250,250,252,.88);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}.nav-shell{max-width:1380px;margin:auto;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-size:20px;letter-spacing:-.7px;font-weight:650}.brand small{font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:14px}nav{display:flex;gap:24px}nav a{color:var(--ink);text-decoration:none;font-size:13px}nav a:hover{color:var(--blue)}
+main{padding:46px 32px 32px;max-width:1380px;margin:auto}.hero{margin-bottom:38px}.eyebrow{font-size:12px;font-weight:600;letter-spacing:2px;color:var(--muted);margin:0 0 10px}.hero h1{font-size:clamp(32px,4vw,48px);font-weight:650;letter-spacing:-1.8px;line-height:1.15;margin:0 0 16px}.hero p{color:var(--muted);font-size:17px;margin:0}.section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:30px 0 16px}.section-heading h2{font-size:24px;letter-spacing:-.7px;margin:0}.section-heading span{color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:0}.toolbar-group{display:flex;gap:8px;align-items:center}.toolbar-divider{height:24px;width:1px;background:var(--line);margin:0 8px}.control-bar{padding:18px 22px;margin-bottom:20px;display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+button{font:500 13px/1.3 inherit;font-family:inherit;font-size:13px;line-height:1.3;font-weight:500;border:1px solid transparent;border-radius:999px;padding:11px 18px;color:#fff;background:var(--blue);cursor:pointer;transition:background .18s,box-shadow .18s}button:hover:not(:disabled){background:#0077ed;box-shadow:0 3px 12px rgba(0,113,227,.14)}button:active:not(:disabled){background:#0066cc}button.secondary{background:#f0f0f4;color:var(--ink)}button.secondary:hover:not(:disabled){background:#e6e6ec;box-shadow:none}button.stop{background:#fff0ef;color:#b3261e}button.stop:hover:not(:disabled){background:#ffe0de;box-shadow:none}button.emergency{background:#d92d20;color:white}button.emergency:hover:not(:disabled){background:#bc2319}button:disabled{background:#f1f1f4;color:#a0a0a8;cursor:not-allowed;box-shadow:none}button:focus-visible,a:focus-visible{outline:3px solid #80bdff;outline-offset:3px}
+.status{font-size:12px;padding:8px 12px;border-radius:999px;background:#f0f0f4;color:var(--muted);display:inline-flex;align-items:center;gap:7px}.status:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}.status.ok{background:#eef7f1;color:#287448}.status.bad{background:#fff0ef;color:#b3261e}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.card{background:var(--surface);border:1px solid rgba(0,0,0,.035);border-radius:24px;padding:26px;box-shadow:0 4px 20px rgba(0,0,0,.025);min-width:0}.card h2{font-size:19px;font-weight:600;letter-spacing:-.4px;margin:0 0 12px}.camera-card{padding:22px}.camera-card .caption{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.camera-card .caption h2{margin:0}.badge{font-size:10px;letter-spacing:1px;font-weight:600;color:var(--muted);padding:4px 8px;background:#f5f5f7;border-radius:6px}.card img{display:block;width:100%;aspect-ratio:4/3;background:#f1f1f4;border-radius:14px;object-fit:contain;color:var(--muted)}.hint{font-size:12px;line-height:1.7;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}.topic{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:#86868b}.result-card{margin-top:24px}.result-card summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none}.result-card summary::-webkit-details-marker{display:none}.result-card summary:after{content:'+';font-size:22px;color:var(--muted)}.result-card[open] summary:after{content:'−'}.result-card h2{margin:0}
+.xyz-panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.xyz-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.xyz-head h3{font-size:14px;font-weight:600;margin:0}.xyz-head small{font-size:11px;font-weight:400;color:var(--muted)}.xyz-head button{padding:7px 12px;font-size:12px;flex-shrink:0}.xyz-values{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.xyz-values span{flex:1 1 85px;min-width:0;padding:7px 5px;border-radius:8px;background:#f5f5f7;text-align:center;font:11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}.xyz-meta{font-size:11px;line-height:1.4;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.tcp-compare{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f5f7;color:#424245;padding:18px;border-radius:14px;min-height:48px;font:12px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;margin:14px 0 0}.arm-panel{margin-top:30px!important}.arm-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.arm-header h2{margin:0;font-size:24px}.arm-header span{color:var(--muted);font-size:12px}.arm-layout{grid-template-columns:1.4fr 1fr;gap:30px;margin-top:24px}.arm-controls{order:2;padding:22px;background:#fafafa;border-radius:20px}.arm-viewer{order:1;min-width:0}.arm-viewer .viewer-stage{border-radius:20px;overflow:hidden;border:1px solid var(--line)}#armState{color:var(--muted);font-size:12px;margin:20px 0 6px;line-height:1.9}#armBlock{color:#946200;font-size:12px;margin:0 0 6px}#armEvent{color:var(--muted);font-size:12px;margin:6px 0}#armModelStatus{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}#jointReadout{font-size:12px;color:var(--muted);line-height:2;margin-top:16px}#jogButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 20px}#jogButtons>div{margin:0!important;display:flex;gap:5px}#jogButtons button{padding:12px 6px;flex:1;border-radius:10px;min-width:0;touch-action:none;user-select:none}.subheading{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.5px}.footer{padding:28px 0 4px;display:flex;justify-content:space-between;font-size:11px;color:#86868b}
+@media(max-width:950px){.arm-layout{grid-template-columns:1fr}.arm-controls{order:2}.brand small{display:none}.control-bar{align-items:flex-start}}@media(max-width:650px){.nav-shell{padding:14px 18px}nav{gap:14px}main{padding:30px 16px}.hero{margin-bottom:26px}.hero h1{letter-spacing:-1px}.grid{grid-template-columns:1fr;gap:16px}.card{padding:20px;border-radius:20px}.toolbar-divider{display:none}.control-bar .toolbar{gap:14px}.section-heading span{display:none}.arm-header span{display:none}.footer span:last-child{display:none}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
+/* Match the compact card system used by the mobile operations page. */
+:root{--blue:#007aff;--line:#e5e5ea}
+body{font-size:14px;line-height:1.45}
+.nav-shell{max-width:1240px;padding:12px clamp(16px,3vw,36px)}
+.brand{font-size:18px}.brand small{font-size:11px}
+nav{gap:18px;flex-wrap:wrap}nav a{font-weight:600}
+main{max-width:1240px;padding:24px clamp(16px,3vw,36px) 40px}
+.hero{margin-bottom:18px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.11em;margin-bottom:8px}
+.hero h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;margin-bottom:4px}.hero p{font-size:13px}
+.section-heading{margin:18px 0 10px;gap:10px}.section-heading h2{font-size:18px;letter-spacing:-.02em}.section-heading span{font-size:12px}
+.grid{gap:14px}.card{border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 3px 18px rgba(18,32,53,.035)}
+.card h2{font-size:18px;letter-spacing:-.02em}.camera-card{padding:18px}.camera-card .caption{margin-bottom:12px}
+.card img{border-radius:10px}.badge{border-radius:7px}.hint{line-height:1.55;margin-top:9px}
+.control-bar{padding:12px 18px;margin-bottom:14px;gap:12px}.toolbar{gap:8px}
+button{min-height:36px;border-radius:9px;padding:7px 12px;font-weight:600;box-shadow:none}
+button:hover:not(:disabled){background:#0074ec;box-shadow:none}
+button.secondary{background:#f5f5f7;border-color:var(--line)}button.stop{border-color:#ffd4d0}
+button:disabled{opacity:.55}.status{border-radius:10px;padding:8px 10px}
+.result-card{margin-top:14px}.result-card h2{margin:0}
+pre{padding:12px;border-radius:10px;margin-top:10px;line-height:1.6}
+.arm-panel{margin-top:14px!important}.arm-header{margin-bottom:12px}.arm-header h2{font-size:18px}
+.arm-layout{gap:14px;margin-top:14px}.arm-controls{padding:15px;background:#f5f5f7;border-radius:12px}
+.arm-viewer .viewer-stage{border-radius:12px}#armState{margin:12px 0 5px;line-height:1.6}
+#arm .step-settings{gap:10px;margin-top:12px}#arm .step-settings input,#xyz-move .step-settings input{height:38px;padding:0 10px;margin-top:5px;border-radius:9px;font-size:14px}
+#arm #valveRecognitionPosition{margin:12px 0!important;padding:12px!important;border-radius:11px!important;background:#fbfbfd!important}
+#chassis,#xyz-move,#valve-workflow{margin-top:14px!important}
+#chassis .toolbar>a[href="/dog-ops"]{padding:8px 12px!important;border-radius:9px!important;background:#007aff!important;font-weight:600}
+#valve-workflow>.grid{gap:14px;margin-top:14px!important}
+#valve-workflow>.grid>div{padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfbfd;min-width:0}
+#valve-workflow input:not([type=checkbox]),#valve-workflow select{height:38px;border:1px solid #d2d2d7;border-radius:9px;background:#fff;font:inherit}
+.footer{padding:18px 0 4px}
+@media(max-width:650px){.nav-shell{padding:12px 16px;display:block}.brand{margin-bottom:8px}nav{gap:8px 16px}main{padding:18px 16px 30px}.hero{margin-bottom:14px}.grid{gap:14px}.card{padding:15px;border-radius:15px}.control-bar{padding:12px}.arm-header{align-items:flex-start}.arm-header span{display:none}}
+/* The main console uses the same numbered, single-column sections as dog-ops. */
+header.console-header{position:static;z-index:auto;background:transparent;backdrop-filter:none;border:0}
+.console-header-inner{max-width:1240px;margin:0 auto;padding:24px clamp(16px,3vw,36px) 0}
+.console-title-row{display:flex;align-items:end;justify-content:space-between;gap:18px}
+.console-title-row h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.035em;margin:0 0 4px}
+.console-title-row p{margin:0;color:var(--muted);font-size:13px}
+.back-link{flex:none;color:#06c;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;padding-bottom:5px}
+.back-link:hover{text-decoration:underline}
+main{padding-top:18px}
+.vision-section{padding:18px}
+.calibration-fields{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.calibration-fields label{flex:1 1 130px;font-size:12px;color:var(--muted)}.calibration-fields input{display:block;width:100%;box-sizing:border-box;height:38px;margin-top:5px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font:14px/1.3 inherit;color:var(--ink)}
+.section-heading,.arm-header{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;margin:0 0 14px}
+.section-heading h2,.arm-header h2{font-size:18px;line-height:1.25;letter-spacing:-.02em;margin:0}
+.section-heading small,.arm-header span{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400;text-align:right}
+.section-number,.arm-header::before,#detection summary::before{color:#86868b;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#arm .arm-header::before{content:'02'}
+#xyz-move .arm-header::before{content:'03'}
+#chassis .arm-header::before{content:'04'}
+#valve-workflow .arm-header::before{content:'05'}
+#detection summary::before{content:'06';margin-right:10px}
+.vision-section>.control-bar{border:0;border-radius:10px;background:#f5f5f7;box-shadow:none;margin:0 0 14px;padding:10px 12px}
+.vision-section>.grid{align-items:start}
+.vision-section>.grid>.camera-card{border:1px solid #e5e5ea;border-radius:11px;background:#fbfbfd;box-shadow:none;padding:14px}
+.vision-section>.grid>.camera-card img{height:clamp(210px,22vw,260px);aspect-ratio:auto;object-fit:contain;border:1px solid #e5e5ea;background:#f5f5f7}
+.vision-section .caption h2{font-size:15px}
+.vision-section .hint{margin-top:8px}
+#arm,#xyz-move,#chassis,#valve-workflow,#detection{border:1px solid #e5e5ea;border-radius:18px;box-shadow:0 3px 18px rgba(18,32,53,.035)}
+#arm .arm-layout{margin-top:14px}
+#arm .arm-controls{background:#fbfbfd;border:1px solid #e5e5ea}
+#detection summary{justify-content:flex-start}
+#detection summary::after{margin-left:auto}
+@media(max-width:900px){.console-title-row{align-items:flex-start;flex-direction:column;gap:4px}.back-link{padding-bottom:0}}
+@media(max-width:650px){.console-header-inner{padding:16px 16px 0}.back-link{font-size:12px}.section-heading small,.arm-header span{display:none}.vision-section{padding:15px}.vision-section>.grid>.camera-card{padding:12px}.vision-section>.grid>.camera-card img{height:220px}}
+</style></head><body class="studio-page"><!-- APP_HEADER --><header class="console-header"><div class="console-header-inner"><div class="eyebrow">QUADRUPED CONTROL</div><div class="console-title-row"><div><h1>视觉与机械臂工作台</h1><p>相机识别、机械臂调试与末端位置控制</p></div><a class="back-link" href="/dog-ops">机器狗移动操作 ↗</a></div><nav class="page-sections" aria-label="本页功能"><a href="#vision">视觉识别</a><a href="#arm">机械臂控制</a><a href="#xyz-move">末端位置</a><a href="#saved-photos">照片记录</a><a href="#detection">检测数据</a></nav></div></header><main>
+<section class="card vision-section" id="vision"><div class="section-heading"><span class="section-number">01</span><h2>视觉工作台</h2><small>Orbbec Camera · OpenCV</small></div>
+<div class="card control-bar"><div class="toolbar"><div class="toolbar-group"><button onclick="call('/api/start/camera')">启动相机</button><button class="secondary" onclick="call('/api/stop/camera')">停止</button></div><div class="toolbar-divider"></div>
+<div class="toolbar-group"><button onclick="call('/api/start/valve_detector')">启动识别</button><button class="secondary" onclick="call('/api/stop/valve_detector')">停止</button></div></div>
+<span id="status" class="status" role="status">连接中...</span></div>
+<div class="grid"><section class="card camera-card"><div class="caption"><h2>相机视野</h2><span class="badge">LIVE CAMERA</span></div><img src="/frame/color.jpg" data-camera-preview="color" alt="实时相机画面"><div class="hint">原始彩色图像 <span class="topic">/camera/color/image_raw</span></div></section>
+<section class="card camera-card"><div class="caption"><h2>阀门识别</h2><span class="badge">OPENCV</span></div><img src="/frame/valve.jpg" data-camera-preview="valve" alt="阀门识别标注画面"><div class="photo-actions"><button id="photoCapture">拍照保存</button><span id="photoCaptureStatus" class="hint" role="status">保存当前识别画面到网页相册</span><a href="#saved-photos">查看已保存照片</a></div><div class="hint">检测框与置信度 <span class="topic">/valve_detector/image_annotated</span></div></section><section class="xyz-panel" aria-labelledby="xyz-heading"><div class="xyz-head"><h3 id="xyz-heading">中心 XYZ <small>相机系</small></h3><button id="xyz-fetch" onclick="getValveXYZ()" title="取最近3秒高分前20%的平均XYZ；阀门移动或深度无效时不返回坐标">取值</button></div><div class="xyz-values" id="xyz-result" aria-live="polite"><span>X —</span><span>Y —</span><span>Z —</span></div><div class="xyz-meta" id="xyz-meta">最近 3 秒 · 高分前 20% 均值 · 尚未查询</div><div class="tcp-compare"><div class="xyz-head"><h3>TCP 位置 <small>驱动坐标 · frame 未声明</small></h3></div><div class="xyz-values" id="tcp-result" aria-live="polite"><span>X —</span><span>Y —</span><span>Z —</span></div><div class="xyz-meta" id="tcp-meta">等待机械臂反馈 · 与相机系不可直接相减</div></div><div class="tcp-compare"><div class="xyz-head"><h3>阀门中心 XYZ <small>机械臂基座 · base_link</small></h3></div><div class="xyz-values" id="arm-valve-result" aria-live="polite"><span>X —</span><span>Y —</span><span>Z —</span></div><div class="xyz-meta" id="arm-valve-meta">点击上方取值，同步转换 · 眼在手上标定 2026-09-18</div></div></section></div></section>
+<!-- HAND_EYE_CORRECTION -->
+<!-- ARM_PANEL -->
+<!-- PHOTO_PANEL -->
+<!-- XYZ_PANEL -->
+<!-- CHASSIS_PANEL -->
+<!-- WORKFLOW_PANEL -->
+<details class="card result-card" id="detection"><summary><h2>检测数据</h2></summary><div class="hint topic">/valve_detector/detections_json</div><pre id="result">等待识别结果...</pre></details>
+<footer class="footer"><span>AGX Studio · Nero</span><span>相机 · 视觉识别 · 机械臂</span></footer>
+<script>
+async function call(path){try{let r=await fetch(path);let d=await r.json();show(d.message||d.error||'完成',!d.ok)}catch(e){show(String(e),true)}await refresh()}
+function renderArmValve(p){const values=document.querySelectorAll('#arm-valve-result span'),meta=document.getElementById('arm-valve-meta');if(!p?.ok){values.forEach((e,i)=>e.textContent=['X —','Y —','Z —'][i]);meta.textContent=p?.message||'本次取值无有效机械臂系坐标';return;}[p.x,p.y,p.z].forEach((v,i)=>values[i].textContent=`${'XYZ'[i]} ${(v*1000).toFixed(1)} mm`);const offset=p.offset_mm||[0,0,0];meta.textContent=`取值于 ${new Date().toLocaleTimeString()} · ${p.source_frame} → ${p.frame_id} · 基座补偿 ${offset.map(v=>v.toFixed(1)).join('/')} mm`;}
+async function getValveXYZ(){let values=document.querySelectorAll('#xyz-result span'),meta=document.getElementById('xyz-meta'),button=document.getElementById('xyz-fetch');button.disabled=true;meta.textContent='正在查询最近 3 秒数据...';renderArmValve({message:'正在同步转换...'});try{let response=await fetch('/api/valve/xyz_3s',{cache:'no-store'});let data=await response.json();if(!data.ok){values.forEach((e,i)=>e.textContent=['X —','Y —','Z —'][i]);meta.textContent=data.message||data.error||'坐标暂不可用';renderArmValve({message:meta.textContent});show('稳定 XYZ 暂不可用',true);return}let p=data.xyz,mm=v=>(v*1000).toFixed(1);[p.x,p.y,p.z].forEach((v,i)=>values[i].textContent=`${'XYZ'[i]} ${mm(v)} mm`);meta.textContent=`近 ${p.window_s} 秒高分前 ${(p.top_fraction*100).toFixed(0)}% · ${p.selected_samples}/${p.valid_samples} 帧 · ${p.latest_age_s.toFixed(2)} 秒前`;renderArmValve(data.arm_xyz);show(data.arm_xyz?.ok?'相机系与机械臂系 XYZ 已更新':'相机 XYZ 已更新；机械臂系转换暂不可用',!data.arm_xyz?.ok)}catch(e){values.forEach((el,i)=>el.textContent=['X —','Y —','Z —'][i]);meta.textContent='查询失败：'+String(e);renderArmValve({message:meta.textContent});show('稳定 XYZ 查询失败',true)}finally{button.disabled=false}}
+async function refreshTcp(){let values=document.querySelectorAll('#tcp-result span'),meta=document.getElementById('tcp-meta');try{let response=await fetch('/api/arm/status',{cache:'no-store'});let data=await response.json(),t=data.telemetry,p=t?.p;if(!t?.fresh||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)){values.forEach((e,i)=>e.textContent=['X —','Y —','Z —'][i]);meta.textContent='TCP 反馈不可用或已过期 · 与相机系不可直接相减';return}p.forEach((v,i)=>values[i].textContent=`${'XYZ'[i]} ${(v*1000).toFixed(1)} mm`);meta.textContent='实时 TCP 反馈 · 与相机系不可直接相减'}catch(e){values.forEach((el,i)=>el.textContent=['X —','Y —','Z —'][i]);meta.textContent='TCP 反馈暂不可用'}}
+function show(t,bad){let e=document.getElementById('status');e.textContent=t;e.className='status '+(bad?'bad':'ok')}
+async function refresh(){try{let r=await fetch('/api/status');let d=await r.json();let c=d.camera?'运行中':'已停止';let v=d.valve_detector?'运行中':'已停止';show('相机：'+c+'；阀门识别：'+v,false);if(d.result)document.getElementById('result').textContent=d.result}catch(e){show('Web 服务连接失败',true)}}
+setInterval(refresh,2000);refresh();
+setInterval(refreshTcp,1000);refreshTcp();
+document.querySelectorAll('[data-camera-preview]').forEach(img=>{let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(document.hidden){schedule();return;}img.src='/frame/'+img.dataset.cameraPreview+'.jpg?t='+Date.now();},120);};img.onload=schedule;img.onerror=schedule;schedule();});
+</script></main></body></html>

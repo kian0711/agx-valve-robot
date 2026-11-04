@@ -1,0 +1,8 @@
+{
+  "patch": "0007-execution-start-evidence.patch",
+  "patch_sha256": "be19791db6d185cbb3195314630d631b47386f8489cd81a3e48c116171e21c14",
+  "replay_tree": "beaa5a5e4233689a67bc8b99a2a2cb9fffedcfb9",
+  "driver_files_identical": 25,
+  "hardware_executed": false,
+  "control_policy_changed": false
+}

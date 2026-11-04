@@ -1,0 +1,20 @@
+
+<section class="card" id="handeye-correction">
+  <div class="arm-header"><h2>阀门坐标补偿</h2><span>机械臂基座 · base_link · 单位 mm</span></div>
+  <p class="hint">显示坐标 = 原眼在手上标定换算结果 + 下方基座系补偿。此补偿来自一组对应点，只修正平移；保存后重新“取值”查看结果，不会发送机械臂运动指令。</p>
+  <div class="calibration-fields">
+    <label>补偿 X（mm）<input id="handeye-x" type="number" step="0.1" min="-300" max="300" required></label>
+    <label>补偿 Y（mm）<input id="handeye-y" type="number" step="0.1" min="-300" max="300" required></label>
+    <label>补偿 Z（mm）<input id="handeye-z" type="number" step="0.1" min="-300" max="300" required></label>
+  </div>
+  <div class="toolbar"><button id="handeye-save" type="button">保存补偿</button><span id="handeye-status" class="hint" role="status">正在读取当前补偿…</span></div>
+</section>
+<script>
+(()=>{
+const inputs=['x','y','z'].map(axis=>document.getElementById('handeye-'+axis));
+const status=document.getElementById('handeye-status'),save=document.getElementById('handeye-save');
+async function load(){try{const response=await fetch('/api/valve/calibration',{cache:'no-store'});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.message||'读取失败');data.offset_mm.forEach((value,i)=>inputs[i].value=value.toFixed(1));status.textContent='已读取当前补偿 · 原始标定 2026-09-18';}catch(error){status.textContent='补偿读取失败：'+error.message;save.disabled=true;}}
+save.addEventListener('click',async()=>{if(inputs.some(input=>!input.reportValidity()))return;const values=inputs.map(input=>Number(input.value));if(values.some(value=>!Number.isFinite(value)))return;save.disabled=true;status.textContent='正在保存…';try{const response=await fetch('/api/valve/calibration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offset_mm:values})});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.message||'保存失败');data.offset_mm.forEach((value,i)=>inputs[i].value=value.toFixed(1));status.textContent='补偿已保存；请点击上方“取值”获取新坐标';document.querySelectorAll('#arm-valve-result span').forEach((element,i)=>element.textContent=['X —','Y —','Z —'][i]);document.getElementById('arm-valve-meta').textContent='补偿已更改，请重新取值';}catch(error){status.textContent='保存失败：'+error.message;}finally{save.disabled=false;}});
+load();
+})();
+</script>

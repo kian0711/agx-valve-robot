@@ -1,0 +1,11 @@
+# Template only. Future deployment creates mode.yaml as dog, permissions 0600.
+# Never overwrite an existing configuration. Restart is a separate user operation.
+mode: production
+# Ignored in production. Omit speed_percent to inherit the approved production limit.
+debug:
+  bind_address: 0.0.0.0
+  allowed_origins: ["http://192.168.10.45:8082"]
+  log_level: debug
+  diagnostics_api: true
+  # Optional numeric override; null is rejected by the strict speed consumer.
+  # speed_percent: 100

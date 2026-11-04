@@ -110,6 +110,10 @@ def build_moveit_config(context):
         .to_moveit_configs()
     )
 
+    if effector_type == 'none':
+        # The absent joint must not participate in planning limits.
+        moveit_config.joint_limits['robot_description_planning']['joint_limits'].pop('gripper', None)
+
     # Short Cartesian jog segments need room for Jetson scheduling and
     # controller result propagation after the physical goal is reached.
     moveit_config.trajectory_execution.update({

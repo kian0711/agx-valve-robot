@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package format="3">
+  <name>agx_arm_bridge</name>
+  <version>0.1.0</version>
+  <description>AGX Studio agx_arm_bridge extracted implementation.</description>
+  <maintainer email="pengyu9711@163.com">kian</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <test_depend>python3-pytest</test_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>agx_arm_ctrl</exec_depend>
+  <exec_depend>agx_arm_description</exec_depend>
+  <exec_depend>agx_arm_moveit</exec_depend>
+  <exec_depend>agx_arm_msgs</exec_depend>
+  <exec_depend>agx_studio_common</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>moveit_servo</exec_depend>
+  <exec_depend>python3-can</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

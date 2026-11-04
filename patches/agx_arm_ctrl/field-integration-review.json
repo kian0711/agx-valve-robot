@@ -1,0 +1,16 @@
+{
+  "base": "1243b44",
+  "patch": "0005-field-servo-position-stream.patch",
+  "patch_sha256": "716ab895d2af9a45def713afa89cc33dc40844ec54c039cb7dfd7bc139794a56",
+  "upstream_commit": "cf618ec0978d4e410728c2bdaf9ecf3b2e5e0252",
+  "replay_tree": "81c7c83b7d4c3e8241fbfea883eb4e80105c7774",
+  "driver_files_identical": 25,
+  "isolation_plugins_identical": 2,
+  "hardware_executed": false,
+  "deferred": [
+    "MAX_RECOVERY_EXCESS .005 rad; preserve .002 rad",
+    "Nero link5 collision exclusions; geometry acceptance missing"
+  ],
+  "feedback_before_sdk_mode": true,
+  "replay_directory": "/tmp/agx-field-integrate-20261020/driver-replay-D-final"
+}

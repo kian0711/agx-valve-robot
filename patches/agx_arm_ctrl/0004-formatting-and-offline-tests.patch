@@ -1,0 +1,3814 @@
+From 067dca2c8537016bb62aa4f2c57e6560dcbff280 Mon Sep 17 00:00:00 2001
+From: kian <pengyu9711@163.com>
+Date: Mon, 19 Oct 2026 18:02:01 +0800
+Subject: [PATCH] Keep driver formatting and isolated pytest discovery
+ reproducible
+
+---
+ .../agx_arm_ctrl/agx_arm_ctrl_single_node.py  | 484 ++++++++++--------
+ .../agx_arm_ctrl/effector/__init__.py         |  22 +-
+ .../agx_arm_ctrl/effector/agx_gripper.py      | 127 ++---
+ .../agx_arm_ctrl/effector/revo2.py            | 244 ++++-----
+ .../agx_arm_ctrl/effector/revo2_pro.py        |  22 +-
+ src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py |   3 +-
+ src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py  | 117 +++--
+ src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py  |  39 +-
+ src/agx_arm_ctrl/conftest.py                  |   8 +
+ .../launch/start_single_agx_arm.launch.py     | 233 ++++-----
+ .../start_single_agx_arm_moveit.launch.py     | 264 +++++-----
+ .../start_single_agx_arm_rviz.launch.py       | 254 ++++-----
+ src/agx_arm_ctrl/package.xml                  |   1 +
+ src/agx_arm_ctrl/setup.cfg                    |   4 +
+ src/agx_arm_ctrl/setup.py                     |  31 +-
+ src/agx_arm_ctrl/test/test_copyright.py       |   6 +-
+ src/agx_arm_ctrl/test/test_flake8.py          |   4 +-
+ src/agx_arm_ctrl/test/test_mode_logging.py    |   8 +-
+ src/agx_arm_ctrl/test/test_pep257.py          |   4 +-
+ src/agx_arm_ctrl/test/test_servo_guard.py     | 180 ++++---
+ src/agx_arm_ctrl/test/test_teach_guard.py     |  90 ++--
+ test_support/agx_test_guard.py                |  62 +++
+ test_support/agx_test_plugin.py               |  52 ++
+ 23 files changed, 1257 insertions(+), 1002 deletions(-)
+ create mode 100644 src/agx_arm_ctrl/conftest.py
+ create mode 100644 test_support/agx_test_guard.py
+ create mode 100644 test_support/agx_test_plugin.py
+
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+index 27d1f71..ff325ff 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env python3
+ # -*-coding:utf8-*-
++from typing import TYPE_CHECKING
+ import time
+ import rclpy
+ import math
+@@ -30,9 +31,12 @@ from geometry_msgs.msg import Pose, PoseStamped, PoseArray
+ from scipy.spatial.transform import Rotation as R
+ 
+ from agx_arm_msgs.msg import (
+-    AgxArmStatus, GripperStatus,
+-    HandStatus, HandCmd, HandPositionTimeCmd,
+-    MoveMITMsg
++    AgxArmStatus,
++    GripperStatus,
++    HandStatus,
++    HandCmd,
++    HandPositionTimeCmd,
++    MoveMITMsg,
+ )
+ from agx_arm_ctrl.effector import (
+     AgxGripperWrapper,
+@@ -74,49 +78,49 @@ REVO2_FINGER_POSITION_MAX = {
+ 
+ REVO2_BRIDGE_FINGER_POSITION_MAX = {
+     "thumb_base": 889,
+-    "thumb_tip": 478, # 599
++    "thumb_tip": 478,  # 599
+     "index_finger": 809,
+     "middle_finger": 809,
+     "ring_finger": 809,
+     "pinky_finger": 809,
+ }
+ 
+-from typing import TYPE_CHECKING
+ 
+ if TYPE_CHECKING:
+     from pyAgxArm.api.agx_arm_factory import PiperCanDefaultConfig
+ 
++
+ class AgxArmRosNode(Node):
+ 
+     def __init__(self):
+         super().__init__("agx_arm_ctrl_single_node")
+         log_startup(self.get_logger())
+ 
+-        ### ros parameters
++        # ros parameters
+         self._declare_parameters()
+         self._load_parameters()
+         self._log_parameters()
+ 
+-        ### AgxArmFactory
++        # AgxArmFactory
+         self._init_agx_arm()
+ 
+-        ### effector
++        # effector
+         self._init_effector()
+ 
+-        ### publishers
++        # publishers
+         self._setup_publishers()
+ 
+-        ### subscribers
++        # subscribers
+         self._setup_subscribers()
+ 
+-        ### services
++        # services
+         self._setup_services()
+ 
+-        ### publisher thread
++        # publisher thread
+         self.publisher_thread = threading.Thread(target=self._publish_thread)
+         self.publisher_thread.start()
+ 
+-    ### initialization methods
++    # initialization methods
+     def _declare_parameters(self):
+         self.declare_parameter("can_port", "can0")
+         self.declare_parameter("arm_type", "piper")
+@@ -149,14 +153,14 @@ class AgxArmRosNode(Node):
+ 
+         if self.arm_type not in ArmModel.__dict__.values():
+             self.get_logger().error(
+-                f"Unsupported arm_type '{self.arm_type}', expected one of {list(ArmModel.__dict__.values())}."
++                f"Unsupported arm_type '{self.arm_type}', "
++                f"expected one of {list(ArmModel.__dict__.values())}."
+             )
+             exit(1)
+ 
+         if self.fw_version and not re.fullmatch(r"v\d{3,4}", self.fw_version):
+             self.get_logger().error(
+-                "fw_version must use v followed by 3 or 4 digits, "
+-                "for example v190 or v1891"
++                "fw_version must use v followed by 3 or 4 digits, " "for example v190 or v1891"
+             )
+             exit(1)
+ 
+@@ -164,18 +168,17 @@ class AgxArmRosNode(Node):
+         self.firmware_profile = None
+         if self.fw_version:
+             self.firmware_version = self._expand_fw_version(self.fw_version)
+-            self.firmware_profile = self._resolve_firmware_profile(
+-                self.firmware_version
+-            )
++            self.firmware_profile = self._resolve_firmware_profile(self.firmware_version)
+ 
+         if self.gripper_default_effort < 0:
+             self.get_logger().warn(
+-                f"gripper_default_effort should be greater than 0, but got {self.gripper_default_effort}. "
++                "gripper_default_effort should be greater than 0, "
++                f"but got {self.gripper_default_effort}. "
+                 "Setting it to default value 1.0"
+             )
+             self.gripper_default_effort = 1.0
+ 
+-        ### variables
++        # variables
+         self.is_piper = "piper" in self.arm_type
+         self.is_nero = "nero" in self.arm_type
+         self.is_switch_seamlessly = True
+@@ -184,9 +187,9 @@ class AgxArmRosNode(Node):
+         self.control_ready = False
+         self.drag_teach_active = False
+         self.servo_active = False
+-        self.servo_error = ''
++        self.servo_error = ""
+         self.servo_diagnostics = {}
+-        self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.
++        self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.0
+         self._control_ready_logged = False
+         self.cpv_cv_configured_joints = set()
+         self.arm_joint_names = list()
+@@ -201,7 +204,9 @@ class AgxArmRosNode(Node):
+         if 0 < self.speed_percent <= 100:
+             self.get_logger().info(f"speed_percent: {self.speed_percent}")
+         if self.fw_version:
+-            self.get_logger().info(f"fw_version: {self.fw_version}, {self.firmware_version}, {self.firmware_profile}")
++            self.get_logger().info(
++                f"fw_version: {self.fw_version}, {self.firmware_version}, {self.firmware_profile}"
++            )
+         self.get_logger().info(f"pub_rate: {self.pub_rate}")
+         self.get_logger().info(f"enable_timeout: {self.enable_timeout}")
+         self.get_logger().info(f"effector_type: {self.effector_type}")
+@@ -225,20 +230,36 @@ class AgxArmRosNode(Node):
+         self.agx_arm.connect()
+ 
+         self.arm_joint_names = list(config["joint_limits"].keys())
+-        self.arm_limits = dict(config['joint_limits'])
++        self.arm_limits = dict(config["joint_limits"])
+         if self.is_nero:
+             import xml.etree.ElementTree as ET
+-            model_path=Path(get_package_share_directory('agx_arm_description'))/'agx_arm_urdf/nero/urdf/nero_description.urdf'
+-            position_limits={j.attrib['name']:(float(j.find('limit').attrib['lower']),float(j.find('limit').attrib['upper']))
+-                             for j in ET.parse(model_path).findall('joint') if j.attrib['type']=='revolute'}
+-            self.arm_limits=intersect_position_limits(self.arm_limits,position_limits)
+-
+-        model_path=Path(get_package_share_directory('agx_arm_moveit'))/'config/joint_limits.yaml'
+-        model_limits=yaml.safe_load(model_path.read_text())['joint_limits']
+-        self.arm_velocity_limits={name:float(model_limits[name]['max_velocity']) for name in self.arm_limits}
+-        if any(not model_limits[name].get('has_velocity_limits') or not math.isfinite(v) or v<=0
+-               for name,v in self.arm_velocity_limits.items()):
+-            raise ValueError('模型关节速度上限无效')
++
++            model_path = (
++                Path(get_package_share_directory("agx_arm_description"))
++                / "agx_arm_urdf/nero/urdf/nero_description.urdf"
++            )
++            position_limits = {
++                j.attrib["name"]: (
++                    float(j.find("limit").attrib["lower"]),
++                    float(j.find("limit").attrib["upper"]),
++                )
++                for j in ET.parse(model_path).findall("joint")
++                if j.attrib["type"] == "revolute"
++            }
++            self.arm_limits = intersect_position_limits(self.arm_limits, position_limits)
++
++        model_path = (
++            Path(get_package_share_directory("agx_arm_moveit")) / "config/joint_limits.yaml"
++        )
++        model_limits = yaml.safe_load(model_path.read_text())["joint_limits"]
++        self.arm_velocity_limits = {
++            name: float(model_limits[name]["max_velocity"]) for name in self.arm_limits
++        }
++        if any(
++            not model_limits[name].get("has_velocity_limits") or not math.isfinite(v) or v <= 0
++            for name, v in self.arm_velocity_limits.items()
++        ):
++            raise ValueError("模型关节速度上限无效")
+         self.arm_joint_count = self.agx_arm.joint_nums
+ 
+         if self.auto_enable:
+@@ -262,10 +283,11 @@ class AgxArmRosNode(Node):
+                 exit(1)
+ 
+             self.firmware_version = firmware["software_version"]
+-            self.firmware_profile = self._resolve_firmware_profile(
+-                self.firmware_version
++            self.firmware_profile = self._resolve_firmware_profile(self.firmware_version)
++            self.get_logger().info(
++                f"fw_version: {self.firmware_profile}, {self.firmware_version}, "
++                f"{self.firmware_profile}"
+             )
+-            self.get_logger().info(f"fw_version: {self.firmware_profile}, {self.firmware_version}, {self.firmware_profile}")
+ 
+         if self.is_piper:
+             self.is_switch_seamlessly = not (
+@@ -279,8 +301,10 @@ class AgxArmRosNode(Node):
+         if not self.fw_version and self.firmware_profile != PiperFW.DEFAULT:
+             self.agx_arm.disconnect()
+             config = create_agx_arm_config(
+-                robot=self.arm_type, comm="can", channel=self.can_port,
+-                firmeware_version=self.firmware_profile
++                robot=self.arm_type,
++                comm="can",
++                channel=self.can_port,
++                firmeware_version=self.firmware_profile,
+             )
+             self.agx_arm = AgxArmFactory.create_arm(config)
+             self.agx_arm.connect()
+@@ -299,10 +323,7 @@ class AgxArmRosNode(Node):
+     def _expand_fw_version(self, firmware_version):
+         compact_version = firmware_version[1:]
+         if "piper" in self.arm_type:
+-            return (
+-                f"S-V{compact_version[0]}.{compact_version[1]}-"
+-                f"{compact_version[2]}"
+-            )
++            return f"S-V{compact_version[0]}.{compact_version[1]}-" f"{compact_version[2]}"
+         return f"{compact_version[0]}.{compact_version[1:]}"
+ 
+     def _init_effector(self):
+@@ -325,9 +346,7 @@ class AgxArmRosNode(Node):
+                 self.hand = None
+         elif self.effector_type in ("revo2_pro", "revo2_touch"):
+             wrapper_class = (
+-                Revo2ProWrapper
+-                if self.effector_type == "revo2_pro"
+-                else Revo2TouchWrapper
++                Revo2ProWrapper if self.effector_type == "revo2_pro" else Revo2TouchWrapper
+             )
+             hand_name = "Revo2 Pro" if self.effector_type == "revo2_pro" else "Revo2 Touch"
+             self.hand = wrapper_class(self.agx_arm, hand_side=self.revo2_type)
+@@ -354,27 +373,26 @@ class AgxArmRosNode(Node):
+         return REVO2_RIGHT_HAND_JOINT_NAMES
+ 
+     def _setup_publishers(self):
+-        self.servo_active_pub = self.create_publisher(Bool,'feedback/servo_jog_active',1)
+-        self.servo_error_pub = self.create_publisher(String,'feedback/servo_jog_status',1)
+-        self.servo_diag_pub = self.create_publisher(String,'feedback/servo_jog_diagnostics',1)
+-        self.create_timer(.2,lambda:self.servo_diag_pub.publish(String(data=json.dumps(self.servo_diagnostics))))
+-        self.create_timer(.1, lambda: self.servo_active_pub.publish(Bool(data=self.servo_active)))
+-        self.create_timer(.1, lambda: self.servo_error_pub.publish(String(data=self.servo_error)))
+-        self.create_timer(.02, self._servo_watchdog)
+-        self.drag_teach_pub = self.create_publisher(Bool, 'feedback/drag_teach_active', 10)
+-        self.create_timer(.5, lambda: self.drag_teach_pub.publish(Bool(data=self.drag_teach_active)))
+-        self.joint_states_pub = self.create_publisher(
+-            JointState, "feedback/joint_states", 1
++        self.servo_active_pub = self.create_publisher(Bool, "feedback/servo_jog_active", 1)
++        self.servo_error_pub = self.create_publisher(String, "feedback/servo_jog_status", 1)
++        self.servo_diag_pub = self.create_publisher(String, "feedback/servo_jog_diagnostics", 1)
++        self.create_timer(
++            0.2,
++            lambda: self.servo_diag_pub.publish(String(data=json.dumps(self.servo_diagnostics))),
++        )
++        self.create_timer(0.1, lambda: self.servo_active_pub.publish(Bool(data=self.servo_active)))
++        self.create_timer(0.1, lambda: self.servo_error_pub.publish(String(data=self.servo_error)))
++        self.create_timer(0.02, self._servo_watchdog)
++        self.drag_teach_pub = self.create_publisher(Bool, "feedback/drag_teach_active", 10)
++        self.create_timer(
++            0.5, lambda: self.drag_teach_pub.publish(Bool(data=self.drag_teach_active))
+         )
++        self.joint_states_pub = self.create_publisher(JointState, "feedback/joint_states", 1)
+         # self.flange_pose_pub = self.create_publisher(
+         #     PoseStamped, "feedback/flange_pose", 1
+         # )
+-        self.tcp_pose_pub = self.create_publisher(
+-            PoseStamped, "feedback/tcp_pose", 1
+-        )
+-        self.arm_status_pub = self.create_publisher(
+-            AgxArmStatus, "feedback/arm_status", 1
+-        )
++        self.tcp_pose_pub = self.create_publisher(PoseStamped, "feedback/tcp_pose", 1)
++        self.arm_status_pub = self.create_publisher(AgxArmStatus, "feedback/arm_status", 1)
+         self.leader_joint_states_pub = self.create_publisher(
+             JointState, "feedback/leader_joint_states", 1
+         )
+@@ -383,50 +401,36 @@ class AgxArmRosNode(Node):
+                 GripperStatus, "feedback/gripper_status", 1
+             )
+         if self.hand is not None and self.effector_type == "revo2":
+-            self.hand_status_pub = self.create_publisher(
+-                HandStatus, "feedback/hand_status", 1
+-            )
++            self.hand_status_pub = self.create_publisher(HandStatus, "feedback/hand_status", 1)
+ 
+     def _setup_subscribers(self):
+-        self.create_subscription(JointTrajectory, '/agx_servo/trajectory', self._servo_trajectory, 1)
+-        self.create_subscription(Bool, '/agx_servo/driver_lease', self._servo_lease, 1)
+         self.create_subscription(
+-            JointState, "control/joint_states", self._joint_states_callback, 1
++            JointTrajectory, "/agx_servo/trajectory", self._servo_trajectory, 1
+         )
++        self.create_subscription(Bool, "/agx_servo/driver_lease", self._servo_lease, 1)
+         self.create_subscription(
+-            JointState, "control/move_j", self._move_j_callback, 1
+-        )
+-        self.create_subscription(
+-            PoseStamped, "control/move_p", self._move_p_callback, 1
+-        )
+-        self.create_subscription(
+-            PoseStamped, "control/move_l", self._move_l_callback, 1
+-        )
+-        self.create_subscription(
+-            PoseArray, "control/move_c", self._move_c_callback, 1
+-        )
+-        self.create_subscription(
+-            JointState, "control/move_js", self._move_js_callback, 1
++            JointState, "control/joint_states", self._joint_states_callback, 1
+         )
++        self.create_subscription(JointState, "control/move_j", self._move_j_callback, 1)
++        self.create_subscription(PoseStamped, "control/move_p", self._move_p_callback, 1)
++        self.create_subscription(PoseStamped, "control/move_l", self._move_l_callback, 1)
++        self.create_subscription(PoseArray, "control/move_c", self._move_c_callback, 1)
++        self.create_subscription(JointState, "control/move_js", self._move_js_callback, 1)
+         if hasattr(self.agx_arm, "move_cpv_pos"):
+-            self.create_subscription(
+-                JointState, "control/move_cpv", self._move_cpv_callback, 1
+-            )
+-        self.create_subscription(
+-            MoveMITMsg, "control/move_mit", self._move_mit_callback, 1
+-        )
++            self.create_subscription(JointState, "control/move_cpv", self._move_cpv_callback, 1)
++        self.create_subscription(MoveMITMsg, "control/move_mit", self._move_mit_callback, 1)
+         if self.hand is not None and self.effector_type == "revo2":
++            self.create_subscription(HandCmd, "control/hand", self._hand_cmd_callback, 1)
+             self.create_subscription(
+-                HandCmd, "control/hand", self._hand_cmd_callback, 1
+-            )
+-            self.create_subscription(
+-                HandPositionTimeCmd, "control/hand_position_time", 
+-                self._hand_position_time_cmd_callback, 1
++                HandPositionTimeCmd,
++                "control/hand_position_time",
++                self._hand_position_time_cmd_callback,
++                1,
+             )
+ 
+     def _setup_services(self):
+-        self.create_service(SetBool, 'servo_jog_enable', self._servo_gate)
+-        self.create_service(SetBool, 'drag_teach', self._drag_teach_callback)
++        self.create_service(SetBool, "servo_jog_enable", self._servo_gate)
++        self.create_service(SetBool, "drag_teach", self._drag_teach_callback)
+         self.create_service(SetBool, "enable_agx_arm", self._enable_callback)
+         self.create_service(SetBool, "control_enable", self._control_gate_callback)
+         self.create_service(Empty, "move_home", self._move_home_callback)
+@@ -434,28 +438,34 @@ class AgxArmRosNode(Node):
+         if not self.is_switch_seamlessly:
+             self.create_service(Empty, "exit_teach_mode", self._exit_teach_mode_callback)
+ 
+-    ### utility methods
++    # utility methods
+     def _servo_gate(self, request, response):
+         try:
+             if request.data:
+                 if self.drag_teach_active or not self._check_arm_ready():
+-                    raise ValueError('请退出示教并等待正常关节反馈')
++                    raise ValueError("请退出示教并等待正常关节反馈")
+                 if not self.agx_arm.get_joint_enable_status(255):
+-                    raise ValueError('请先使能机械臂')
++                    raise ValueError("请先使能机械臂")
+                 status = self.agx_arm.get_arm_status()
+                 if status is None or status.hz < 10 or status.msg.arm_status != 0:
+-                    raise ValueError('机械臂状态异常')
++                    raise ValueError("机械臂状态异常")
+                 self.agx_arm.set_speed_percent(self.speed_percent or 100)
+                 self.control_enabled = False
+-                self.servo_started_at = self.servo_lease_at = self.servo_packet_at = time.monotonic()
+-                self.servo_error = ''
++                self.servo_started_at = self.servo_lease_at = self.servo_packet_at = (
++                    time.monotonic()
++                )
++                self.servo_error = ""
+                 q = self.agx_arm.get_joint_angles()
+-                self.servo_diagnostics = {'sdk_frames':0,'start_q':list(q.msg) if q else [],'started_at':time.time()}
++                self.servo_diagnostics = {
++                    "sdk_frames": 0,
++                    "start_q": list(q.msg) if q else [],
++                    "started_at": time.time(),
++                }
+                 self.servo_active = True
+             else:
+-                self._halt_servo('连续点动已停止')
++                self._halt_servo("连续点动已停止")
+             response.success = True
+-            response.message = '连续点动入口已开启' if request.data else '连续点动入口已关闭'
++            response.message = "连续点动入口已开启" if request.data else "连续点动入口已关闭"
+         except Exception as exc:
+             response.success = False
+             response.message = str(exc)
+@@ -468,9 +478,9 @@ class AgxArmRosNode(Node):
+         if was_active:
+             self.servo_error = reason
+             q = self.agx_arm.get_joint_angles()
+-            self.servo_diagnostics['stop_reason'] = reason
++            self.servo_diagnostics["stop_reason"] = reason
+             if q is not None:
+-                self.servo_diagnostics['final_q'] = list(q.msg)
++                self.servo_diagnostics["final_q"] = list(q.msg)
+             if q is not None and q.hz >= 10 and self.agx_arm.is_ok():
+                 self.agx_arm.move_j(list(q.msg))
+             self.get_logger().info(reason)
+@@ -480,54 +490,79 @@ class AgxArmRosNode(Node):
+             if msg.data:
+                 self.servo_lease_at = time.monotonic()
+             else:
+-                self._halt_servo('按键松开，连续点动停止')
++                self._halt_servo("按键松开，连续点动停止")
+ 
+     def _servo_watchdog(self):
+         if self.servo_active:
+             now = time.monotonic()
+-            if now-self.servo_lease_at > .2 or (now-self.servo_started_at > .5 and now-self.servo_packet_at > .2):
+-                self._halt_servo('连续点动指令超时，已停止')
++            if now - self.servo_lease_at > 0.2 or (
++                now - self.servo_started_at > 0.5 and now - self.servo_packet_at > 0.2
++            ):
++                self._halt_servo("连续点动指令超时，已停止")
+ 
+     def _servo_trajectory(self, msg):
+         if not self.servo_active:
+             return
+         try:
+-            if self.drag_teach_active or time.monotonic()-self.servo_lease_at > .2:
+-                raise ValueError('连续点动会话已失效')
++            if self.drag_teach_active or time.monotonic() - self.servo_lease_at > 0.2:
++                raise ValueError("连续点动会话已失效")
+             if len(msg.points) != 1:
+-                raise ValueError('连续点动只接受单帧 Servo 轨迹')
+-            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec/1e9
++                raise ValueError("连续点动只接受单帧 Servo 轨迹")
++            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
+             # Humble Servo intentionally stamps outgoing trajectories with
+             # zero: execute immediately. Freshness is enforced by the short
+             # output horizon, queue depth 1, and independent driver lease.
+-            if stamp != 0. and abs(self.get_clock().now().nanoseconds/1e9-stamp) > .2:
+-                raise ValueError('Servo 轨迹时间已过期')
+-            horizon = msg.points[0].time_from_start.sec + msg.points[0].time_from_start.nanosec/1e9
+-            if not 0. < horizon <= .1:
+-                raise ValueError('Servo 单帧时间跨度无效')
++            if stamp != 0.0 and abs(self.get_clock().now().nanoseconds / 1e9 - stamp) > 0.2:
++                raise ValueError("Servo 轨迹时间已过期")
++            horizon = (
++                msg.points[0].time_from_start.sec + msg.points[0].time_from_start.nanosec / 1e9
++            )
++            if not 0.0 < horizon <= 0.1:
++                raise ValueError("Servo 单帧时间跨度无效")
+             q = self.agx_arm.get_joint_angles()
+             status = self.agx_arm.get_arm_status()
+-            if q is None or q.hz < 10 or status is None or status.hz < 10 or status.msg.arm_status != 0:
+-                raise ValueError('正常关节反馈不可用')
++            if (
++                q is None
++                or q.hz < 10
++                or status is None
++                or status.hz < 10
++                or status.msg.arm_status != 0
++            ):
++                raise ValueError("正常关节反馈不可用")
+             point = msg.points[0]
+-            actual = dict(zip(self.arm_joint_names,q.msg))
+-            previous_q = self.servo_diagnostics.get('last_command_q')
+-            previous = dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
+-            elapsed = time.monotonic()-self.servo_packet_at if previous is not None else None
+-            target = validate_servo_stream_setpoint(list(msg.joint_names),list(point.positions),list(point.velocities),actual,self.arm_limits,horizon,previous,elapsed,velocity_limits=self.arm_velocity_limits)
+-            if any(abs(a-b)>1e-9 for a,b in zip(target,point.positions)):
+-                self.servo_diagnostics['bounded_frames'] = self.servo_diagnostics.get('bounded_frames',0)+1
+-            self.servo_diagnostics['peak_servo_velocity_rad_s'] = max(
+-                self.servo_diagnostics.get('peak_servo_velocity_rad_s',0.),
+-                max((abs(v) for v in point.velocities),default=0.))
++            actual = dict(zip(self.arm_joint_names, q.msg))
++            previous_q = self.servo_diagnostics.get("last_command_q")
++            previous = (
++                dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
++            )
++            elapsed = time.monotonic() - self.servo_packet_at if previous is not None else None
++            target = validate_servo_stream_setpoint(
++                list(msg.joint_names),
++                list(point.positions),
++                list(point.velocities),
++                actual,
++                self.arm_limits,
++                horizon,
++                previous,
++                elapsed,
++                velocity_limits=self.arm_velocity_limits,
++            )
++            if any(abs(a - b) > 1e-9 for a, b in zip(target, point.positions)):
++                self.servo_diagnostics["bounded_frames"] = (
++                    self.servo_diagnostics.get("bounded_frames", 0) + 1
++                )
++            self.servo_diagnostics["peak_servo_velocity_rad_s"] = max(
++                self.servo_diagnostics.get("peak_servo_velocity_rad_s", 0.0),
++                max((abs(v) for v in point.velocities), default=0.0),
++            )
+             # Servo already supplies checked, short position samples. The J
+             # planner restarts on each sample; JS is the SDK streaming path.
+             self.agx_arm.move_js(target)
+-            self.servo_diagnostics['command_mode'] = 'JS bounded Servo stream' 
+-            self.servo_diagnostics['sdk_frames'] = self.servo_diagnostics.get('sdk_frames',0)+1
+-            self.servo_diagnostics['last_command_q'] = list(target)
+-            self.servo_diagnostics['last_feedback_q'] = list(q.msg)
+-            self.servo_diagnostics['feedback_mode'] = str(status.msg.ctrl_mode)
++            self.servo_diagnostics["command_mode"] = "JS bounded Servo stream"
++            self.servo_diagnostics["sdk_frames"] = self.servo_diagnostics.get("sdk_frames", 0) + 1
++            self.servo_diagnostics["last_command_q"] = list(target)
++            self.servo_diagnostics["last_feedback_q"] = list(q.msg)
++            self.servo_diagnostics["feedback_mode"] = str(status.msg.ctrl_mode)
+             self.servo_packet_at = time.monotonic()
+         except Exception as exc:
+             self._halt_servo(str(exc))
+@@ -535,22 +570,27 @@ class AgxArmRosNode(Node):
+     def _drag_teach_callback(self, request, response):
+         try:
+             if self.servo_active:
+-                raise ValueError('请先松开连续点动按钮')
++                raise ValueError("请先松开连续点动按钮")
+             if not self.is_nero or not self.agx_arm.is_ok():
+-                raise ValueError('Nero 驱动未连接')
++                raise ValueError("Nero 驱动未连接")
+             joints = self.agx_arm.get_joint_angles()
+             if joints is None or joints.hz < 10:
+                 if request.data:
+-                    raise ValueError('正常关节反馈未就绪，禁止进入示教')
++                    raise ValueError("正常关节反馈未就绪，禁止进入示教")
+                 check_leader_still(self.agx_arm, self.arm_joint_count)
+             else:
+-                for index in range(1, self.arm_joint_count+1):
++                for index in range(1, self.arm_joint_count + 1):
+                     motor = self.agx_arm.get_motor_states(index)
+-                    if motor is None or abs(motor.msg.velocity) > .05:
+-                        raise ValueError('请停稳机械臂后切换示教／控制模式')
++                    if motor is None or abs(motor.msg.velocity) > 0.05:
++                        raise ValueError("请停稳机械臂后切换示教／控制模式")
+             status = self.agx_arm.get_arm_status()
+-            if status is None or status.hz < 10 or status.msg.arm_status != 0 or status.msg.motion_status != 0:
+-                raise ValueError('机械臂状态异常')
++            if (
++                status is None
++                or status.hz < 10
++                or status.msg.arm_status != 0
++                or status.msg.motion_status != 0
++            ):
++                raise ValueError("机械臂状态异常")
+             self.control_enabled = False
+             if request.data:
+                 self.agx_arm.set_leader_mode()
+@@ -558,32 +598,41 @@ class AgxArmRosNode(Node):
+                 # This is a standalone arm, not a linked follower. Normal mode
+                 # restores active feedback; follower mode explicitly disables it.
+                 self.agx_arm.set_normal_mode()
+-                self.agx_arm.set_motion_mode('j')
++                self.agx_arm.set_motion_mode("j")
+                 mode_deadline = time.monotonic() + 1.5
+                 mode_confirmed = False
+                 while time.monotonic() < mode_deadline:
+                     mode_status = self.agx_arm.get_arm_status()
+                     normal = self.agx_arm.get_joint_angles()
+-                    if (mode_status is not None and mode_status.hz >= 10
+-                            and mode_status.msg.ctrl_mode == 1 and mode_status.msg.arm_status == 0
+-                            and normal is not None and normal.hz >= 10
+-                            and 0 <= time.time()-normal.timestamp <= .5):
++                    if (
++                        mode_status is not None
++                        and mode_status.hz >= 10
++                        and mode_status.msg.ctrl_mode == 1
++                        and mode_status.msg.arm_status == 0
++                        and normal is not None
++                        and normal.hz >= 10
++                        and 0 <= time.time() - normal.timestamp <= 0.5
++                    ):
+                         mode_confirmed = True
+                         break
+-                    time.sleep(.03)
++                    time.sleep(0.03)
+                 if not mode_confirmed:
+-                    raise ValueError('已请求普通控制模式，但正常关节反馈未恢复；控制门仍关闭')
++                    raise ValueError("已请求普通控制模式，但正常关节反馈未恢复；控制门仍关闭")
+             self.drag_teach_active = bool(request.data)
+             self.drag_teach_pub.publish(Bool(data=self.drag_teach_active))
+             response.success = True
+-            response.message = '已发送进入拖动示教命令' if request.data else '已发送退出示教命令，等待正常反馈恢复'
++            response.message = (
++                "已发送进入拖动示教命令"
++                if request.data
++                else "已发送退出示教命令，等待正常反馈恢复"
++            )
+         except Exception as exc:
+             response.success = False
+             response.message = str(exc)
+         return response
+ 
+     def _float_to_ros_time(self, timestamp: float) -> Time:
+-        """Convert float timestamp to ROS Time message """
++        """Convert float timestamp to ROS Time message."""
+         ros_time = Time()
+         ros_time.sec = int(timestamp)
+         ros_time.nanosec = int((timestamp - ros_time.sec) * 1e9)
+@@ -616,9 +665,7 @@ class AgxArmRosNode(Node):
+             return False
+         if not self.control_enabled:
+             if not self._control_gate_block_logged:
+-                self.get_logger().info(
+-                    "External control gate is closed, ignore control commands"
+-                )
++                self.get_logger().info("External control gate is closed, ignore control commands")
+                 self._control_gate_block_logged = True
+             return False
+         self._control_gate_block_logged = False
+@@ -646,9 +693,13 @@ class AgxArmRosNode(Node):
+ 
+         while True:
+             status = self.agx_arm.get_arm_status()
+-            if status is not None and status.msg.motion_status == self.agx_arm.ARM_STATUS.MotionStatus.REACH_TARGET_POS_SUCCESSFULLY:
++            if (
++                status is not None
++                and status.msg.motion_status
++                == self.agx_arm.ARM_STATUS.MotionStatus.REACH_TARGET_POS_SUCCESSFULLY
++            ):
+                 return True
+-            
++
+             if time.time() - start_time > timeout:
+                 self.get_logger().error(
+                     f"Timeout waiting for arm to motion done after {timeout} seconds"
+@@ -667,9 +718,7 @@ class AgxArmRosNode(Node):
+                     break
+                 time.sleep(0.2)
+             else:
+-                self.get_logger().warn(
+-                    "Timed out waiting for low-speed feedback before enabling"
+-                )
++                self.get_logger().warn("Timed out waiting for low-speed feedback before enabling")
+         start_time = time.time()
+ 
+         while not (self.agx_arm.enable() if enable else self.agx_arm.disable()):
+@@ -679,7 +728,7 @@ class AgxArmRosNode(Node):
+                 )
+                 return False
+             time.sleep(1)
+-        
++
+         joints_status = self.agx_arm.get_joint_enable_status(255)
+         all_joints_in_target_status = joints_status if enable else not joints_status
+ 
+@@ -690,10 +739,10 @@ class AgxArmRosNode(Node):
+             self.get_logger().warn(
+                 f"Not all joints are {action_name}d after {action_name}ing the arm"
+             )
+-        
++
+         return True
+ 
+-    ### publisher thread
++    # publisher thread
+     def _publish_thread(self):
+         rate = self.create_rate(self.pub_rate)
+         feedback_alive = True
+@@ -732,7 +781,7 @@ class AgxArmRosNode(Node):
+                     self.control_ready = False
+             rate.sleep()
+ 
+-    ### publish methods
++    # publish methods
+     def _get_gripper_joint_data(self):
+         if self.gripper is None or not self.gripper.is_ok():
+             return []
+@@ -758,7 +807,7 @@ class AgxArmRosNode(Node):
+         if finger_pos is None:
+             return []
+         joint_names = self._get_hand_joint_names()
+-        
++
+         result = []
+         for joint_name in joint_names:
+             attr = REVO2_HAND_JOINT_TO_FINGER_ATTR[joint_name][0]
+@@ -769,7 +818,7 @@ class AgxArmRosNode(Node):
+                 min(max_angle, getattr(finger_pos, attr, 0) * max_angle / finger_max),
+             )
+             result.append((joint_name, joint_value, 0.0, 0.0))
+-        
++
+         return result
+ 
+     def _publish_joint_states(self):
+@@ -779,7 +828,7 @@ class AgxArmRosNode(Node):
+ 
+         velocitys = []
+         efforts = []
+-        for joint_index in range(1, self.arm_joint_count+1):
++        for joint_index in range(1, self.arm_joint_count + 1):
+             ms = self.agx_arm.get_motor_states(joint_index)
+             if ms is None:
+                 return
+@@ -788,39 +837,43 @@ class AgxArmRosNode(Node):
+ 
+         msg = JointState()
+         msg.header.stamp = self._float_to_ros_time(joint_states.timestamp)
+-        
++
+         joints_data = []
+         # arm
+         joints_data.extend(
+             (joint_name, joint_state, velocity, effort)
+-            for joint_name, joint_state, velocity, effort in zip(self.arm_joint_names, joint_states.msg, velocitys, efforts)
++            for joint_name, joint_state, velocity, effort in zip(
++                self.arm_joint_names, joint_states.msg, velocitys, efforts
++            )
+         )
+         # gripper
+         joints_data.extend(self._get_gripper_joint_data())
+         # hand
+         joints_data.extend(self._get_hand_joint_data())
+         if joints_data:
+-            msg.name, msg.position, msg.velocity, msg.effort =map(list, zip(*joints_data))
++            msg.name, msg.position, msg.velocity, msg.effort = map(list, zip(*joints_data))
+             self.joint_states_pub.publish(msg)
+ 
+     def _publish_pose(self):
+         flange_pose = self.agx_arm.get_flange_pose()
+         if flange_pose is None or flange_pose.hz <= 0:
+             return
+-        
++
+         tcp_pose = self.agx_arm.get_flange2tcp_pose(flange_pose.msg)
+ 
+         # pose1 = Pose()
+         # pose1.position.x, pose1.position.y, pose1.position.z = flange_pose.msg[0:3]
+         # roll, pitch, yaw = flange_pose.msg[3:6]
+         # quaternion = R.from_euler("xyz", [roll, pitch, yaw]).as_quat()
+-        # pose1.orientation.x, pose1.orientation.y, pose1.orientation.z, pose1.orientation.w = quaternion
++        # The first pose uses the previously computed quaternion.
+ 
+         pose2 = Pose()
+         pose2.position.x, pose2.position.y, pose2.position.z = tcp_pose[0:3]
+         roll, pitch, yaw = tcp_pose[3:6]
+         quaternion = R.from_euler("xyz", [roll, pitch, yaw]).as_quat()
+-        pose2.orientation.x, pose2.orientation.y, pose2.orientation.z, pose2.orientation.w = quaternion
++        pose2.orientation.x, pose2.orientation.y, pose2.orientation.z, pose2.orientation.w = (
++            quaternion
++        )
+ 
+         msg = PoseStamped()
+         msg.header.stamp = self._float_to_ros_time(flange_pose.timestamp)
+@@ -922,12 +975,10 @@ class AgxArmRosNode(Node):
+         if self.hand is not None and self.hand.is_ok() and self.effector_type == "revo2":
+             self._publish_hand_status()
+ 
+-    ### arm control callbacks
++    # arm control callbacks
+     def _control_arm_joints(self, joint_pos):
+         arm_joints = {
+-            name : value
+-            for name, value in joint_pos.items()
+-            if name in self.arm_joint_names
++            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
+         }
+         if arm_joints:
+             joints = [arm_joints.get(name, 0) for name in self.arm_joint_names]
+@@ -946,7 +997,10 @@ class AgxArmRosNode(Node):
+             return
+ 
+         width = abs(joint_pos[GRIPPER_JOINT_NAME])
+-        force = joint_effort.get(GRIPPER_JOINT_NAME, self.gripper_default_effort) or self.gripper_default_effort
++        force = (
++            joint_effort.get(GRIPPER_JOINT_NAME, self.gripper_default_effort)
++            or self.gripper_default_effort
++        )
+ 
+         try:
+             self.gripper.move(width=width, force=force)
+@@ -963,12 +1017,12 @@ class AgxArmRosNode(Node):
+             hand_joints[name] = max(0, int(value / max_angle * finger_max))
+         if not hand_joints:
+             return
+-    
++
+         if self.hand is None:
+             self.get_logger().warn("revo2 hand not initialized")
+             return
+         finger_kwargs = {
+-            REVO2_HAND_JOINT_TO_FINGER_ATTR[name][0] : value
++            REVO2_HAND_JOINT_TO_FINGER_ATTR[name][0]: value
+             for name, value in hand_joints.items()
+             if name in REVO2_HAND_JOINT_TO_FINGER_ATTR
+         }
+@@ -983,12 +1037,10 @@ class AgxArmRosNode(Node):
+             return
+ 
+         joint_pos = {
+-            name: self._safe_get_value(msg.position, idx)
+-            for idx, name in enumerate(msg.name)
++            name: self._safe_get_value(msg.position, idx) for idx, name in enumerate(msg.name)
+         }
+         joint_effort = {
+-            name: self._safe_get_value(msg.effort, idx)
+-            for idx, name in enumerate(msg.name)
++            name: self._safe_get_value(msg.effort, idx) for idx, name in enumerate(msg.name)
+         }
+         self._control_arm_joints(joint_pos)
+         self._control_gripper_joint(joint_pos, joint_effort)
+@@ -1005,9 +1057,7 @@ class AgxArmRosNode(Node):
+             joint_effort[joint_name] = self._safe_get_value(msg.effort, idx)
+ 
+         arm_joints = {
+-            name: value
+-            for name, value in joint_pos.items()
+-            if name in self.arm_joint_names
++            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
+         }
+         if arm_joints:
+             joints = [arm_joints.get(name, 0) for name in self.arm_joint_names]
+@@ -1036,9 +1086,7 @@ class AgxArmRosNode(Node):
+         if not self._check_can_control():
+             return
+         if len(msg.poses) < 3:
+-            self.get_logger().error(
+-                f"move_c requires at least 3 poses, but got {len(msg.poses)}"
+-            )
++            self.get_logger().error(f"move_c requires at least 3 poses, but got {len(msg.poses)}")
+             return
+ 
+         pose_start = self._create_pose_cmd(msg.poses[0])
+@@ -1058,9 +1106,7 @@ class AgxArmRosNode(Node):
+             joint_effort[joint_name] = self._safe_get_value(msg.effort, idx)
+ 
+         arm_joints = {
+-            name: value
+-            for name, value in joint_pos.items()
+-            if name in self.arm_joint_names
++            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
+         }
+         if arm_joints:
+             joints = [arm_joints.get(name, 0) for name in self.arm_joint_names]
+@@ -1086,13 +1132,11 @@ class AgxArmRosNode(Node):
+             if max_speed:
+                 if not self.agx_arm.set_cpv_cv(joint_index, max_speed):
+                     self.get_logger().warn(
+-                        f"Failed to set CPV contour velocity for joint "
+-                        f"{joint_index}"
++                        f"Failed to set CPV contour velocity for joint " f"{joint_index}"
+                     )
+         except Exception as e:
+             self.get_logger().error(
+-                f"Failed to configure CPV contour velocity for joint "
+-                f"{joint_index}: {e}"
++                f"Failed to configure CPV contour velocity for joint " f"{joint_index}: {e}"
+             )
+         self.cpv_cv_configured_joints.add(joint_index)
+         return True
+@@ -1108,9 +1152,7 @@ class AgxArmRosNode(Node):
+             joint_effort[joint_name] = self._safe_get_value(msg.effort, idx)
+ 
+         arm_joints = {
+-            name: value
+-            for name, value in joint_pos.items()
+-            if name in self.arm_joint_names
++            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
+         }
+         for joint_index, name in enumerate(self.arm_joint_names, start=1):
+             if name not in arm_joints:
+@@ -1126,16 +1168,16 @@ class AgxArmRosNode(Node):
+     def _move_mit_callback(self, msg: MoveMITMsg):
+         if not self._check_can_control():
+             return
+-        
++
+         arrays = [msg.joint_index, msg.p_des, msg.v_des, msg.kp, msg.kd, msg.torque]
+         if len(set(len(arr) for arr in arrays)) > 1:
+             self.get_logger().error("MoveMITMsg arrays have inconsistent lengths")
+             return
+-        
++
+         if not arrays[0]:
+             self.get_logger().warn("Received empty MoveMITMsg")
+             return
+-        
++
+         for i in range(len(msg.joint_index)):
+             params = {
+                 "joint_index": msg.joint_index[i],
+@@ -1145,16 +1187,16 @@ class AgxArmRosNode(Node):
+                 "kd": msg.kd[i],
+                 "t_ff": msg.torque[i],
+             }
+-            
++
+             self.agx_arm.move_mit(**params)
+         self.is_mit_mode = True
+ 
+-    ### effector control callbacks
++    # effector control callbacks
+     def _hand_position_time_cmd_callback(self, msg: HandPositionTimeCmd):
+         if self.hand is None:
+             self.get_logger().warn("revo2 hand not initialized")
+             return
+-        
++
+         try:
+             self.hand.position_time_ctrl(
+                 mode="pos",
+@@ -1181,14 +1223,14 @@ class AgxArmRosNode(Node):
+         if self.hand is None:
+             self.get_logger().warn("revo2 hand not initialized")
+             return
+-        
++
+         mode_to_method = {
+             "position": self.hand.position_ctrl,
+             "speed": self.hand.speed_ctrl,
+             "current": self.hand.current_ctrl,
+         }
+ 
+-        mode = msg.mode.lower()        
++        mode = msg.mode.lower()
+         if mode not in mode_to_method:
+             self.get_logger().warn(f"unknown hand control mode: {mode}")
+             return
+@@ -1205,7 +1247,7 @@ class AgxArmRosNode(Node):
+         except ValueError as e:
+             self.get_logger().error(f"hand control param error: {e}")
+ 
+-    ### service callbacks
++    # service callbacks
+     def _enable_callback(self, request, response):
+         try:
+             if not self._check_arm_ready():
+@@ -1214,11 +1256,15 @@ class AgxArmRosNode(Node):
+                 self.get_logger().warn("Agx_arm is not connected, cannot set enable state")
+             elif request.data:
+                 response.success = True if self._enable_arm(True) else False
+-                response.message = "Agx_arm enabled" if response.success else "Failed to enable Agx_arm"
++                response.message = (
++                    "Agx_arm enabled" if response.success else "Failed to enable Agx_arm"
++                )
+             else:
+                 response.success = True if self._enable_arm(False) else False
+-                response.message = "Agx_arm disabled" if response.success else "Failed to disable Agx_arm"
+-            
++                response.message = (
++                    "Agx_arm disabled" if response.success else "Failed to disable Agx_arm"
++                )
++
+         except Exception as e:
+             response.success = False
+             response.message = f"Exception occurred: {str(e)}"
+@@ -1245,15 +1291,16 @@ class AgxArmRosNode(Node):
+     def _control_gate_callback(self, request, response):
+         if request.data and (self.drag_teach_active or self.servo_active):
+             response.success = False
+-            response.message = '拖动示教期间禁止打开控制门'
++            response.message = "拖动示教期间禁止打开控制门"
+             return response
+         if request.data:
+             try:
+                 # Recovery may have changed the firmware setting after driver startup.
+                 self.agx_arm.set_speed_percent(self.speed_percent or 100)
+             except Exception as exc:
+-                self.control_enabled=False
+-                response.success=False;response.message=str(exc)
++                self.control_enabled = False
++                response.success = False
++                response.message = str(exc)
+                 return response
+         self.control_enabled = request.data
+         self._control_gate_block_logged = False
+@@ -1299,8 +1346,7 @@ class AgxArmRosNode(Node):
+ 
+             if self.is_mit_mode or (
+                 arm_status is not None
+-                and arm_status.msg.ctrl_mode
+-                == self.agx_arm.ARM_STATUS.CtrlMode.TEACHING_MODE
++                and arm_status.msg.ctrl_mode == self.agx_arm.ARM_STATUS.CtrlMode.TEACHING_MODE
+             ):
+                 self.agx_arm.move_js([0] * self.arm_joint_count)
+                 time.sleep(2)
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/effector/__init__.py b/src/agx_arm_ctrl/agx_arm_ctrl/effector/__init__.py
+index 0033874..7c20cb7 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/effector/__init__.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/effector/__init__.py
+@@ -20,18 +20,18 @@ from .revo2_touch import Revo2TouchWrapper
+ 
+ __all__ = [
+     # AgxGripper
+-    'AgxGripperWrapper',
+-    'GripperStatus',
+-    'GripperCtrlStatus',
+-    'GripperTeachingParam',
++    "AgxGripperWrapper",
++    "GripperStatus",
++    "GripperCtrlStatus",
++    "GripperTeachingParam",
+     # Revo2
+-    'Revo2Wrapper',
+-    'HandStatus',
+-    'FingerPosition',
+-    'FingerSpeed',
+-    'FingerCurrent',
++    "Revo2Wrapper",
++    "HandStatus",
++    "FingerPosition",
++    "FingerSpeed",
++    "FingerCurrent",
+     # Revo2 Pro
+-    'Revo2ProWrapper',
++    "Revo2ProWrapper",
+     # Revo2 Touch
+-    'Revo2TouchWrapper',
++    "Revo2TouchWrapper",
+ ]
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/effector/agx_gripper.py b/src/agx_arm_ctrl/agx_arm_ctrl/effector/agx_gripper.py
+index c91789b..5fafc10 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/effector/agx_gripper.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/effector/agx_gripper.py
+@@ -10,56 +10,58 @@ if TYPE_CHECKING:
+ 
+ @dataclass
+ class GripperStatus:
+-    width: float = 0.0                  # Current gripper opening width, unit: m
+-    force: float = 0.0                  # Current gripping force, unit: N
+-    voltage_too_low: bool = False       # Voltage too low
+-    motor_overheating: bool = False     # Motor overheating
+-    driver_overcurrent: bool = False    # Driver overcurrent
+-    driver_overheating: bool = False    # Driver overheating
+-    sensor_status: bool = False         # Sensor status
+-    driver_error_status: bool = False   # Driver error status
++    width: float = 0.0  # Current gripper opening width, unit: m
++    force: float = 0.0  # Current gripping force, unit: N
++    voltage_too_low: bool = False  # Voltage too low
++    motor_overheating: bool = False  # Motor overheating
++    driver_overcurrent: bool = False  # Driver overcurrent
++    driver_overheating: bool = False  # Driver overheating
++    sensor_status: bool = False  # Sensor status
++    driver_error_status: bool = False  # Driver error status
+     driver_enable_status: bool = False  # Driver enable status
+-    homing_status: bool = False         # Homing/zero position status
+-    hz: float = 0.0                     # Message receiving frequency
+-    timestamp: float = 0.0              # Timestamp
++    homing_status: bool = False  # Homing/zero position status
++    hz: float = 0.0  # Message receiving frequency
++    timestamp: float = 0.0  # Timestamp
+ 
+ 
+ @dataclass
+ class GripperCtrlStatus:
+-    width: float = 0.0          # Current gripper opening width, unit: m
+-    force: float = 0.0          # Current gripping force, unit: N
+-    status_code: int = 0        # Status code
+-    set_zero: int = 0           # Homing/zeroing field
+-    hz: float = 0.0             # Message receiving frequency
+-    timestamp: float = 0.0      # Timestamp
++    width: float = 0.0  # Current gripper opening width, unit: m
++    force: float = 0.0  # Current gripping force, unit: N
++    status_code: int = 0  # Status code
++    set_zero: int = 0  # Homing/zeroing field
++    hz: float = 0.0  # Message receiving frequency
++    timestamp: float = 0.0  # Timestamp
+ 
+ 
+ @dataclass
+ class GripperTeachingParam:
+-    teaching_range_per: int = 100   # Teaching range (percentage), range: [100, 200]
+-    max_range_config: float = 0.0   # Maximum stroke configuration, unit: m, only supports: 0/0.07/0.1
+-    teaching_friction: int = 1      # Teaching friction, range: 1..10
++    teaching_range_per: int = 100  # Teaching range (percentage), range: [100, 200]
++    max_range_config: float = (
++        0.0  # Maximum stroke configuration, unit: m, only supports: 0/0.07/0.1
++    )
++    teaching_friction: int = 1  # Teaching friction, range: 1..10
+     hz: float = 0.0
+     timestamp: float = 0.0
+ 
+ 
+ class AgxGripperWrapper:
+-    
++
+     # Gripper control parameter ranges
+-    WIDTH_MIN: float = 0.0      # minimum width, unit: m
+-    WIDTH_MAX: float = 0.1      # maximum width, unit: m
+-    FORCE_MIN: float = 0.5      # minimum force, unit: N
+-    FORCE_MAX: float = 3.0      # maximum force, unit: N
+-    
++    WIDTH_MIN: float = 0.0  # minimum width, unit: m
++    WIDTH_MAX: float = 0.1  # maximum width, unit: m
++    FORCE_MIN: float = 0.5  # minimum force, unit: N
++    FORCE_MAX: float = 3.0  # maximum force, unit: N
++
+     def __init__(self, agx_arm):
+         self._agx_arm: Optional[ArmDriverAbstract] = agx_arm
+         self._effector: Optional[AgxGripperDriverDefault] = None
+         self._initialized = False
+-    
++
+     def initialize(self) -> bool:
+         if self._initialized:
+             return True
+-        
++
+         try:
+             self._effector = self._agx_arm.init_effector(
+                 self._agx_arm.OPTIONS.EFFECTOR.AGX_GRIPPER
+@@ -69,25 +71,25 @@ class AgxGripperWrapper:
+         except Exception as e:
+             print(f"[AgxGripperWrapper] initialize failed: {e}")
+             return False
+-    
++
+     def is_ok(self) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+         return self._effector.is_ok()
+-    
++
+     def get_fps(self) -> float:
+         if not self._initialized or self._effector is None:
+             return 0.0
+         return self._effector.get_fps()
+-    
++
+     def get_status(self) -> Optional[GripperStatus]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         gs = self._effector.get_gripper_status()
+         if gs is None:
+             return None
+-        
++
+         status = GripperStatus(
+             width=gs.msg.value,
+             force=gs.msg.force,
+@@ -100,104 +102,103 @@ class AgxGripperWrapper:
+             driver_enable_status=gs.msg.foc_status.driver_enable_status,
+             homing_status=gs.msg.foc_status.homing_status,
+             hz=gs.hz,
+-            timestamp=gs.timestamp
++            timestamp=gs.timestamp,
+         )
+         return status
+-    
++
+     def get_ctrl_states(self) -> Optional[GripperCtrlStatus]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         gcs = self._effector.get_gripper_ctrl_states()
+         if gcs is None:
+             return None
+-        
++
+         ctrl_status = GripperCtrlStatus(
+             width=gcs.msg.value,
+             force=gcs.msg.force,
+             status_code=gcs.msg.status_code,
+             set_zero=gcs.msg.set_zero,
+             hz=gcs.hz,
+-            timestamp=gcs.timestamp
++            timestamp=gcs.timestamp,
+         )
+         return ctrl_status
+-    
++
+     def get_teaching_param(
+-        self, 
+-        timeout: float = 1.0, 
+-        min_interval: float = 1.0
++        self, timeout: float = 1.0, min_interval: float = 1.0
+     ) -> Optional[GripperTeachingParam]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         param = self._effector.get_gripper_teaching_pendant_param(
+-            timeout=timeout, 
+-            min_interval=min_interval
++            timeout=timeout, min_interval=min_interval
+         )
+         if param is None:
+             return None
+-        
++
+         teaching_pendant_param = GripperTeachingParam(
+             teaching_range_per=param.msg.teaching_range_per,
+             max_range_config=param.msg.max_range_config,
+             teaching_friction=param.msg.teaching_friction,
+             hz=param.hz,
+-            timestamp=param.timestamp
++            timestamp=param.timestamp,
+         )
+         return teaching_pendant_param
+-    
++
+     def move(self, width: float = 0.0, force: float = 1.0) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         # Parameter range check
+         if not (self.WIDTH_MIN <= width <= self.WIDTH_MAX):
+             raise ValueError(
+-                f"width must be in range [{self.WIDTH_MIN}, {self.WIDTH_MAX}], current value: {width}"
++                f"width must be in range [{self.WIDTH_MIN}, {self.WIDTH_MAX}], "
++                f"current value: {width}"
+             )
+         if not (self.FORCE_MIN <= force <= self.FORCE_MAX):
+             raise ValueError(
+-                f"force must be in range [{self.FORCE_MIN}, {self.FORCE_MAX}], current value: {force}"
++                f"force must be in range [{self.FORCE_MIN}, {self.FORCE_MAX}], "
++                f"current value: {force}"
+             )
+-        
++
+         try:
+             self._effector.move_gripper(width=width, force=force)
+             return True
+         except Exception as e:
+             print(f"[AgxGripperWrapper] Control gripper failed: {e}")
+             return False
+-    
++
+     def open(self, width: float = 0.1, force: float = 1.0) -> bool:
+         return self.move(width=width, force=force)
+-    
++
+     def close(self, force: float = 1.0) -> bool:
+         return self.move(width=0.0, force=force)
+-    
++
+     def disable(self) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         return self._effector.disable_gripper()
+-    
++
+     def calibrate(self, timeout: float = 1.0) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         return self._effector.calibrate_gripper(timeout=timeout)
+-    
++
+     def set_teaching_param(
+         self,
+         teaching_range_per: int = 100,
+         max_range_config: float = 0.0,
+         teaching_friction: int = 1,
+-        timeout: float = 1.0
++        timeout: float = 1.0,
+     ) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         return self._effector.set_gripper_teaching_pendant_param(
+             teaching_range_per=teaching_range_per,
+             max_range_config=max_range_config,
+             teaching_friction=teaching_friction,
+-            timeout=timeout
+-        )
+\ No newline at end of file
++            timeout=timeout,
++        )
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2.py b/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2.py
+index 832b133..8ecd21b 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2.py
+@@ -7,61 +7,68 @@ if TYPE_CHECKING:
+     from pyAgxArm.protocols.can_protocol.drivers.core.arm_driver_abstract import ArmDriverAbstract
+     from pyAgxArm.protocols.can_protocol.drivers import Revo2DriverDefault
+ 
++
+ @dataclass
+ class HandStatus:
+-    left_or_right: int = 0      # Hand flag: 01 left hand; 02 right hand
+-    thumb_tip: int = 0          # Thumb tip motor status: 0 idle; 1 running; 2 blocked
+-    thumb_base: int = 0         # Thumb base motor status: 0 idle; 1 running; 2 blocked
+-    index_finger: int = 0       # Index finger motor status: 0 idle; 1 running; 2 blocked
+-    middle_finger: int = 0      # Middle finger motor status: 0 idle; 1 running; 2 blocked
+-    ring_finger: int = 0        # Ring finger motor status: 0 idle; 1 running; 2 blocked
+-    pinky_finger: int = 0       # Pinky finger motor status: 0 idle; 1 running; 2 blocked
+-    hz: float = 0.0             # Message receiving frequency
+-    timestamp: float = 0.0      # Timestamp
++    left_or_right: int = 0  # Hand flag: 01 left hand; 02 right hand
++    thumb_tip: int = 0  # Thumb tip motor status: 0 idle; 1 running; 2 blocked
++    thumb_base: int = 0  # Thumb base motor status: 0 idle; 1 running; 2 blocked
++    index_finger: int = 0  # Index finger motor status: 0 idle; 1 running; 2 blocked
++    middle_finger: int = 0  # Middle finger motor status: 0 idle; 1 running; 2 blocked
++    ring_finger: int = 0  # Ring finger motor status: 0 idle; 1 running; 2 blocked
++    pinky_finger: int = 0  # Pinky finger motor status: 0 idle; 1 running; 2 blocked
++    hz: float = 0.0  # Message receiving frequency
++    timestamp: float = 0.0  # Timestamp
++
+ 
+ @dataclass
+ class FingerPosition:
+-    thumb_tip: int = 0          # Thumb tip position, range: [0, 100]
+-    thumb_base: int = 0         # Thumb base position, range: [0, 100]
+-    index_finger: int = 0       # Index finger position, range: [0, 100]
+-    middle_finger: int = 0      # Middle finger position, range: [0, 100]
+-    ring_finger: int = 0        # Ring finger position, range: [0, 100]
+-    pinky_finger: int = 0       # Pinky finger position, range: [0, 100]
+-    hz: float = 0.0             # Message receiving frequency
+-    timestamp: float = 0.0      # Timestamp
++    thumb_tip: int = 0  # Thumb tip position, range: [0, 100]
++    thumb_base: int = 0  # Thumb base position, range: [0, 100]
++    index_finger: int = 0  # Index finger position, range: [0, 100]
++    middle_finger: int = 0  # Middle finger position, range: [0, 100]
++    ring_finger: int = 0  # Ring finger position, range: [0, 100]
++    pinky_finger: int = 0  # Pinky finger position, range: [0, 100]
++    hz: float = 0.0  # Message receiving frequency
++    timestamp: float = 0.0  # Timestamp
++
+ 
+ @dataclass
+ class FingerSpeed:
+-    thumb_tip: int = 0          # Thumb tip speed, range: [-100, 100]
+-    thumb_base: int = 0         # Thumb base speed, range: [-100, 100]
+-    index_finger: int = 0       # Index finger speed, range: [-100, 100]
+-    middle_finger: int = 0      # Middle finger speed, range: [-100, 100]
+-    ring_finger: int = 0        # Ring finger speed, range: [-100, 100]
+-    pinky_finger: int = 0       # Pinky finger speed, range: [-100, 100]
+-    hz: float = 0.0             # Message receiving frequency
+-    timestamp: float = 0.0      # Timestamp
++    thumb_tip: int = 0  # Thumb tip speed, range: [-100, 100]
++    thumb_base: int = 0  # Thumb base speed, range: [-100, 100]
++    index_finger: int = 0  # Index finger speed, range: [-100, 100]
++    middle_finger: int = 0  # Middle finger speed, range: [-100, 100]
++    ring_finger: int = 0  # Ring finger speed, range: [-100, 100]
++    pinky_finger: int = 0  # Pinky finger speed, range: [-100, 100]
++    hz: float = 0.0  # Message receiving frequency
++    timestamp: float = 0.0  # Timestamp
++
+ 
+ @dataclass
+ class FingerCurrent:
+-    thumb_tip: int = 0          # Thumb tip current, range: [-100, 100]
+-    thumb_base: int = 0         # Thumb base current, range: [-100, 100]
+-    index_finger: int = 0       # Index finger current, range: [-100, 100]
+-    middle_finger: int = 0      # Middle finger current, range: [-100, 100]
+-    ring_finger: int = 0        # Ring finger current, range: [-100, 100]
+-    pinky_finger: int = 0       # Pinky finger current, range: [-100, 100]
+-    hz: float = 0.0             # Message receiving frequency
+-    timestamp: float = 0.0      # Timestamp
++    thumb_tip: int = 0  # Thumb tip current, range: [-100, 100]
++    thumb_base: int = 0  # Thumb base current, range: [-100, 100]
++    index_finger: int = 0  # Index finger current, range: [-100, 100]
++    middle_finger: int = 0  # Middle finger current, range: [-100, 100]
++    ring_finger: int = 0  # Ring finger current, range: [-100, 100]
++    pinky_finger: int = 0  # Pinky finger current, range: [-100, 100]
++    hz: float = 0.0  # Message receiving frequency
++    timestamp: float = 0.0  # Timestamp
+ 
+ 
+ class Revo2Wrapper:
+ 
+     # Finger name list
+     FINGER_NAMES: List[str] = [
+-        'thumb_tip', 'thumb_base',
+-        'index_finger', 'middle_finger',
+-        'ring_finger', 'pinky_finger'
++        "thumb_tip",
++        "thumb_base",
++        "index_finger",
++        "middle_finger",
++        "ring_finger",
++        "pinky_finger",
+     ]
+-    
++
+     # Position/current/speed control parameter ranges
+     POSITION_MIN: int = 0
+     POSITION_MAX: int = 100
+@@ -72,53 +79,51 @@ class Revo2Wrapper:
+     TIME_MIN: int = 0
+     TIME_MAX: int = 255  # Unit: 10ms
+     DEFAULT_POSITION_TIME: int = 5
+-    
++
+     # Motor status constants
+-    MOTOR_STATUS_IDLE: int = 0      # Idle
+-    MOTOR_STATUS_RUNNING: int = 1   # Running
+-    MOTOR_STATUS_BLOCKED: int = 2   # Blocked
+-    
++    MOTOR_STATUS_IDLE: int = 0  # Idle
++    MOTOR_STATUS_RUNNING: int = 1  # Running
++    MOTOR_STATUS_BLOCKED: int = 2  # Blocked
++
+     # Hand flags
+     HAND_LEFT: int = 1
+     HAND_RIGHT: int = 2
+-    
++
+     def __init__(self, agx_arm):
+         self._agx_arm: Optional[ArmDriverAbstract] = agx_arm
+         self._effector: Optional[Revo2DriverDefault] = None
+         self._initialized: bool = False
+-    
++
+     def initialize(self) -> bool:
+         if self._initialized:
+             return True
+-        
++
+         try:
+-            self._effector = self._agx_arm.init_effector(
+-                self._agx_arm.OPTIONS.EFFECTOR.REVO2
+-            )
++            self._effector = self._agx_arm.init_effector(self._agx_arm.OPTIONS.EFFECTOR.REVO2)
+             self._initialized = True
+             return True
+         except Exception as e:
+             print(f"[Revo2Wrapper] Initialization failed: {e}")
+             return False
+-    
++
+     def is_ok(self) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+         return self._effector.is_ok()
+-    
++
+     def get_fps(self) -> float:
+         if not self._initialized or self._effector is None:
+             return 0.0
+         return self._effector.get_fps()
+-    
++
+     def get_status(self) -> Optional[HandStatus]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         hs = self._effector.get_hand_status()
+         if hs is None:
+             return None
+-        
++
+         status = HandStatus(
+             left_or_right=hs.msg.left_or_right,
+             thumb_tip=hs.msg.thumb_tip,
+@@ -128,18 +133,18 @@ class Revo2Wrapper:
+             ring_finger=hs.msg.ring_finger,
+             pinky_finger=hs.msg.pinky_finger,
+             hz=hs.hz,
+-            timestamp=hs.timestamp
++            timestamp=hs.timestamp,
+         )
+         return status
+-    
++
+     def get_finger_position(self) -> Optional[FingerPosition]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         fp = self._effector.get_finger_pos()
+         if fp is None:
+             return None
+-        
++
+         position = FingerPosition(
+             thumb_tip=fp.msg.thumb_tip,
+             thumb_base=fp.msg.thumb_base,
+@@ -148,18 +153,18 @@ class Revo2Wrapper:
+             ring_finger=fp.msg.ring_finger,
+             pinky_finger=fp.msg.pinky_finger,
+             hz=fp.hz,
+-            timestamp=fp.timestamp
++            timestamp=fp.timestamp,
+         )
+         return position
+-    
++
+     def get_finger_speed(self) -> Optional[FingerSpeed]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         fs = self._effector.get_finger_spd()
+         if fs is None:
+             return None
+-        
++
+         speed = FingerSpeed(
+             thumb_tip=fs.msg.thumb_tip,
+             thumb_base=fs.msg.thumb_base,
+@@ -168,18 +173,18 @@ class Revo2Wrapper:
+             ring_finger=fs.msg.ring_finger,
+             pinky_finger=fs.msg.pinky_finger,
+             hz=fs.hz,
+-            timestamp=fs.timestamp
++            timestamp=fs.timestamp,
+         )
+         return speed
+-    
++
+     def get_finger_current(self) -> Optional[FingerCurrent]:
+         if not self._initialized or self._effector is None:
+             return None
+-        
++
+         fc = self._effector.get_finger_current()
+         if fc is None:
+             return None
+-        
++
+         current = FingerCurrent(
+             thumb_tip=fc.msg.thumb_tip,
+             thumb_base=fc.msg.thumb_base,
+@@ -188,22 +193,22 @@ class Revo2Wrapper:
+             ring_finger=fc.msg.ring_finger,
+             pinky_finger=fc.msg.pinky_finger,
+             hz=fc.hz,
+-            timestamp=fc.timestamp
++            timestamp=fc.timestamp,
+         )
+         return current
+-    
++
+     def _validate_finger_values(self, value_type: str, **fingers) -> Dict[str, Optional[int]]:
+-        """Validate finger values for specified control type"""
++        """Validate finger values for specified control type."""
+         ranges = {
+-            'position': (self.POSITION_MIN, self.POSITION_MAX),
+-            'speed': (self.SPEED_MIN, self.SPEED_MAX),
+-            'current': (self.CURRENT_MIN, self.CURRENT_MAX),
+-            'time': (self.TIME_MIN, self.TIME_MAX),
++            "position": (self.POSITION_MIN, self.POSITION_MAX),
++            "speed": (self.SPEED_MIN, self.SPEED_MAX),
++            "current": (self.CURRENT_MIN, self.CURRENT_MAX),
++            "time": (self.TIME_MIN, self.TIME_MAX),
+         }
+-        
++
+         if value_type not in ranges:
+             raise ValueError(f"Unknown value type: {value_type}")
+-        
++
+         min_val, max_val = ranges[value_type]
+         result = {}
+         for finger_name, value in fingers.items():
+@@ -219,7 +224,7 @@ class Revo2Wrapper:
+         return result
+ 
+     def _fill_with_current_position(self, **fingers) -> Dict[str, int]:
+-        """Fill None values with current finger positions"""
++        """Fill None values with current finger positions."""
+         current_pos = self.get_finger_position()
+         result = {}
+         for finger_name in self.FINGER_NAMES:
+@@ -241,35 +246,36 @@ class Revo2Wrapper:
+         index_finger: Optional[int] = None,
+         middle_finger: Optional[int] = None,
+         ring_finger: Optional[int] = None,
+-        pinky_finger: Optional[int] = None
++        pinky_finger: Optional[int] = None,
+     ) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         # Parameter validation
+-        finger_values = self._validate_finger_values('position',
++        finger_values = self._validate_finger_values(
++            "position",
+             thumb_tip=thumb_tip,
+             thumb_base=thumb_base,
+             index_finger=index_finger,
+             middle_finger=middle_finger,
+             ring_finger=ring_finger,
+-            pinky_finger=pinky_finger
++            pinky_finger=pinky_finger,
+         )
+-        
++
+         # Fill None values with current positions
+         filled = self._fill_with_current_position(**finger_values)
+-        
++
+         try:
+-            self._effector.position_time_ctrl(mode='pos', **filled)
++            self._effector.position_time_ctrl(mode="pos", **filled)
+             self._effector.position_time_ctrl(
+-                mode='time',
++                mode="time",
+                 **dict.fromkeys(self.FINGER_NAMES, self.DEFAULT_POSITION_TIME),
+             )
+             return True
+         except Exception as e:
+             print(f"[Revo2Wrapper] Position control failed: {e}")
+             return False
+-    
++
+     def speed_ctrl(
+         self,
+         thumb_tip: Optional[int] = None,
+@@ -277,33 +283,31 @@ class Revo2Wrapper:
+         index_finger: Optional[int] = None,
+         middle_finger: Optional[int] = None,
+         ring_finger: Optional[int] = None,
+-        pinky_finger: Optional[int] = None
++        pinky_finger: Optional[int] = None,
+     ) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         # Parameter validation (skips None values)
+-        finger_values = self._validate_finger_values('speed',
++        finger_values = self._validate_finger_values(
++            "speed",
+             thumb_tip=thumb_tip,
+             thumb_base=thumb_base,
+             index_finger=index_finger,
+             middle_finger=middle_finger,
+             ring_finger=ring_finger,
+-            pinky_finger=pinky_finger
++            pinky_finger=pinky_finger,
+         )
+-        
+-        filled = {
+-            k: v if v is not None else 0
+-            for k, v in finger_values.items()
+-        }
+-        
++
++        filled = {k: v if v is not None else 0 for k, v in finger_values.items()}
++
+         try:
+             self._effector.speed_ctrl(**filled)
+             return True
+         except Exception as e:
+             print(f"[Revo2Wrapper] Speed control failed: {e}")
+             return False
+-    
++
+     def current_ctrl(
+         self,
+         thumb_tip: Optional[int] = None,
+@@ -311,70 +315,66 @@ class Revo2Wrapper:
+         index_finger: Optional[int] = None,
+         middle_finger: Optional[int] = None,
+         ring_finger: Optional[int] = None,
+-        pinky_finger: Optional[int] = None
++        pinky_finger: Optional[int] = None,
+     ) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
++
+         # Parameter validation (skips None values)
+-        finger_values = self._validate_finger_values('current',
++        finger_values = self._validate_finger_values(
++            "current",
+             thumb_tip=thumb_tip,
+             thumb_base=thumb_base,
+             index_finger=index_finger,
+             middle_finger=middle_finger,
+             ring_finger=ring_finger,
+-            pinky_finger=pinky_finger
++            pinky_finger=pinky_finger,
+         )
+-        
+-        filled = {
+-            k: v if v is not None else 0
+-            for k, v in finger_values.items()
+-        }
+-        
++
++        filled = {k: v if v is not None else 0 for k, v in finger_values.items()}
++
+         try:
+             self._effector.current_ctrl(**filled)
+             return True
+         except Exception as e:
+             print(f"[Revo2Wrapper] Current control failed: {e}")
+             return False
+-    
++
+     def position_time_ctrl(
+         self,
+-        mode: Literal['pos', 'time'] = 'pos',
++        mode: Literal["pos", "time"] = "pos",
+         thumb_tip: Optional[int] = None,
+         thumb_base: Optional[int] = None,
+         index_finger: Optional[int] = None,
+         middle_finger: Optional[int] = None,
+         ring_finger: Optional[int] = None,
+-        pinky_finger: Optional[int] = None
++        pinky_finger: Optional[int] = None,
+     ) -> bool:
+         if not self._initialized or self._effector is None:
+             return False
+-        
+-        if mode not in ['pos', 'time']:
++
++        if mode not in ["pos", "time"]:
+             raise ValueError(f"mode must be 'pos' or 'time', current value: {mode}")
+-        
++
+         # Validate based on mode (skips None values)
+-        validate_type = 'position' if mode == 'pos' else 'time'
+-        finger_values = self._validate_finger_values(validate_type,
++        validate_type = "position" if mode == "pos" else "time"
++        finger_values = self._validate_finger_values(
++            validate_type,
+             thumb_tip=thumb_tip,
+             thumb_base=thumb_base,
+             index_finger=index_finger,
+             middle_finger=middle_finger,
+             ring_finger=ring_finger,
+-            pinky_finger=pinky_finger
++            pinky_finger=pinky_finger,
+         )
+-        
++
+         # Fill None values based on mode
+-        if mode == 'pos':
++        if mode == "pos":
+             # For position mode, use current positions
+             filled = self._fill_with_current_position(**finger_values)
+         else:
+             # For time mode, use 0 as default
+-            filled = {
+-                k: v if v is not None else 0
+-                for k, v in finger_values.items()
+-            }
++            filled = {k: v if v is not None else 0 for k, v in finger_values.items()}
+ 
+         try:
+             self._effector.position_time_ctrl(mode=mode, **filled)
+@@ -382,13 +382,13 @@ class Revo2Wrapper:
+         except Exception as e:
+             print(f"[Revo2Wrapper] Position/time hybrid control failed: {e}")
+             return False
+-    
++
+     def is_hand_left(self) -> bool:
+         status = self.get_status()
+         if status is None:
+             return False
+         return status.left_or_right == self.HAND_LEFT
+-    
++
+     def is_hand_right(self) -> bool:
+         status = self.get_status()
+         if status is None:
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_pro.py b/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_pro.py
+index 0e8da6b..7ed29be 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_pro.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_pro.py
+@@ -78,9 +78,12 @@ class Revo2ProWrapper:
+     IO_THREAD_NAME = "revo2-pro-io"
+ 
+     FINGER_NAMES: List[str] = [
+-        'thumb_tip', 'thumb_base',
+-        'index_finger', 'middle_finger',
+-        'ring_finger', 'pinky_finger',
++        "thumb_tip",
++        "thumb_base",
++        "index_finger",
++        "middle_finger",
++        "ring_finger",
++        "pinky_finger",
+     ]
+ 
+     POSITION_MIN: int = 0
+@@ -138,9 +141,7 @@ class Revo2ProWrapper:
+             cached = self._get_cached_finger_position()
+             if cached is not None:
+                 with self._state_lock:
+-                    self._target_positions = [
+-                        getattr(cached, name) for name in self.FINGER_NAMES
+-                    ]
++                    self._target_positions = [getattr(cached, name) for name in self.FINGER_NAMES]
+                     self._last_sent_positions = list(self._target_positions)
+ 
+             self.start_polling()
+@@ -235,10 +236,7 @@ class Revo2ProWrapper:
+ 
+     def _should_skip_send(self, target: List[int]) -> bool:
+         with self._state_lock:
+-            if (
+-                self._last_sent_positions is not None
+-                and target == self._last_sent_positions
+-            ):
++            if self._last_sent_positions is not None and target == self._last_sent_positions:
+                 return True
+         cached = self._get_cached_finger_position()
+         if cached is not None:
+@@ -296,9 +294,7 @@ class Revo2ProWrapper:
+         durations = DEFAULT_FINGER_DURATIONS_MS
+         if not bus_held:
+             with self._arbiter.write_session():
+-                self._effector.set_finger_positions_and_durations(
+-                    positions, durations
+-                )
++                self._effector.set_finger_positions_and_durations(positions, durations)
+             return
+         self._effector.set_finger_positions_and_durations(positions, durations)
+ 
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py b/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py
+index 47a117b..155db3f 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py
+@@ -7,7 +7,8 @@ def log_startup(logger):
+         from agx_studio_common.mode import load_ros_mode
+     except ImportError:
+         from rclpy.logging import LoggingSeverity
++
+         logger.set_level(LoggingSeverity.INFO)
+-        logger.error('shared mode reader unavailable; mode=production log_level=info')
++        logger.error("shared mode reader unavailable; mode=production log_level=info")
+         return
+     load_ros_mode(logger, strict=False)
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py b/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py
+index a38ef35..8ce95a3 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py
+@@ -1,71 +1,98 @@
+ """Bounds for continuous Servo output, independent of ROS and hardware."""
++
+ import math
+ 
+ 
+-def validate_servo_setpoint(names, positions, velocities, actual, limits,
+-                            velocity_ceiling=math.radians(5.1)):
++def validate_servo_setpoint(
++    names, positions, velocities, actual, limits, velocity_ceiling=math.radians(5.1)
++):
+     if len(names) != len(positions) or len(set(names)) != len(names) or set(names) != set(limits):
+-        raise ValueError('Servo 轨迹必须包含全部七个关节')
++        raise ValueError("Servo 轨迹必须包含全部七个关节")
+     if velocities and len(velocities) != len(names):
+-        raise ValueError('Servo 速度维数不匹配')
+-    target = dict(zip(names,positions))
+-    for name,value in target.items():
+-        lo,hi = limits[name]
++        raise ValueError("Servo 速度维数不匹配")
++    target = dict(zip(names, positions))
++    for name, value in target.items():
++        lo, hi = limits[name]
+         if not math.isfinite(value) or not lo <= value <= hi:
+-            raise ValueError('Servo 输出超出关节限位')
+-        if name not in actual or abs(value-actual[name]) > .02:
+-            raise ValueError('Servo 输出与实测位置偏差过大')
++            raise ValueError("Servo 输出超出关节限位")
++        if name not in actual or abs(value - actual[name]) > 0.02:
++            raise ValueError("Servo 输出与实测位置偏差过大")
+     if any(not math.isfinite(v) or abs(v) > velocity_ceiling for v in velocities):
+-        raise ValueError('Servo 关节速度超限')
++        raise ValueError("Servo 关节速度超限")
+     return [target[name] for name in limits]
+ 
+ 
+-def validate_servo_stream_setpoint(names, positions, velocities, actual, limits, horizon,
+-                                   previous=None, elapsed=None, velocity_limits=None):
++def validate_servo_stream_setpoint(
++    names,
++    positions,
++    velocities,
++    actual,
++    limits,
++    horizon,
++    previous=None,
++    elapsed=None,
++    velocity_limits=None,
++):
+     """Bound each accepted command step while retaining the feedback leash."""
+-    if not math.isfinite(horizon) or not 0 < horizon <= .1:
+-        raise ValueError('Servo 单帧时间跨度无效')
+-    if len(velocities)!=len(names):raise ValueError('直接控制需要完整速度反馈')
++    if not math.isfinite(horizon) or not 0 < horizon <= 0.1:
++        raise ValueError("Servo 单帧时间跨度无效")
++    if len(velocities) != len(names):
++        raise ValueError("直接控制需要完整速度反馈")
+     # Servo's reported velocity can briefly exceed its requested speed. The
+     # JS driver only consumes positions, so bound the transmitted position
+     # step below instead of stopping for a small velocity estimate spike.
+-    ceilings=velocity_limits or {name:math.radians(5.1) for name in limits}
+-    if set(ceilings)!=set(limits) or any(not math.isfinite(v) or v<=0 for v in ceilings.values()):
+-        raise ValueError('模型关节速度上限无效')
+-    if any(not math.isfinite(v) or abs(v)>ceilings[name]+1e-6 for name,v in zip(names,velocities)):
+-        raise ValueError('Servo 关节速度超出模型上限')
+-    target=validate_servo_setpoint(names,positions,velocities,actual,limits,max(ceilings.values()))
++    ceilings = velocity_limits or {name: math.radians(5.1) for name in limits}
++    if set(ceilings) != set(limits) or any(
++        not math.isfinite(v) or v <= 0 for v in ceilings.values()
++    ):
++        raise ValueError("模型关节速度上限无效")
++    if any(
++        not math.isfinite(v) or abs(v) > ceilings[name] + 1e-6
++        for name, v in zip(names, velocities)
++    ):
++        raise ValueError("Servo 关节速度超出模型上限")
++    target = validate_servo_setpoint(
++        names, positions, velocities, actual, limits, max(ceilings.values())
++    )
+     if previous is None:
+-        reference=actual
+-        step_seconds=min(horizon,.05)
++        reference = actual
++        step_seconds = min(horizon, 0.05)
+     else:
+-        if set(previous)!=set(limits) or elapsed is None or not math.isfinite(elapsed) or elapsed < 0:
+-            raise ValueError('连续点动上一帧状态无效')
+-        reference=previous
++        if (
++            set(previous) != set(limits)
++            or elapsed is None
++            or not math.isfinite(elapsed)
++            or elapsed < 0
++        ):
++            raise ValueError("连续点动上一帧状态无效")
++        reference = previous
+         # Servo targets may lead feedback during sustained motion. Bound the
+         # change from the last accepted target using real frame spacing;
+         # validate_servo_setpoint independently keeps it near actual joints.
+-        step_seconds=min(elapsed+.01,.2)
+-    bounded=[]
+-    for name,value in zip(limits,target):
+-        max_step=ceilings[name]*step_seconds+2*math.radians(.001)
+-        delta=value-reference[name]
+-        command=reference[name]+max(-max_step,min(max_step,delta))
+-        if abs(command-actual[name])>.02:
+-            raise ValueError('直接控制目标与实测位置偏差过大，已停止')
++        step_seconds = min(elapsed + 0.01, 0.2)
++    bounded = []
++    for name, value in zip(limits, target):
++        max_step = ceilings[name] * step_seconds + 2 * math.radians(0.001)
++        delta = value - reference[name]
++        command = reference[name] + max(-max_step, min(max_step, delta))
++        if abs(command - actual[name]) > 0.02:
++            raise ValueError("直接控制目标与实测位置偏差过大，已停止")
+         bounded.append(command)
+     return bounded
+ 
+ 
+-def intersect_position_limits(hardware, model, margin=.002):
++def intersect_position_limits(hardware, model, margin=0.002):
+     """Honor the tighter hardware/model limit with the Servo stopping margin."""
+-    if set(hardware)!=set(model) or not math.isfinite(margin) or margin<0:
+-        raise ValueError('硬件和模型关节限位不匹配')
+-    result={}
+-    for name,(a,b) in hardware.items():
+-        lo,hi=model[name]
+-        if not all(math.isfinite(v) for v in (a,b,lo,hi)):raise ValueError('关节限位无效')
+-        lower=max(a,lo)+margin;upper=min(b,hi)-margin
+-        if lower>=upper:raise ValueError('关节限位交集为空')
+-        result[name]=(lower,upper)
++    if set(hardware) != set(model) or not math.isfinite(margin) or margin < 0:
++        raise ValueError("硬件和模型关节限位不匹配")
++    result = {}
++    for name, (a, b) in hardware.items():
++        lo, hi = model[name]
++        if not all(math.isfinite(v) for v in (a, b, lo, hi)):
++            raise ValueError("关节限位无效")
++        lower = max(a, lo) + margin
++        upper = min(b, hi) - margin
++        if lower >= upper:
++            raise ValueError("关节限位交集为空")
++        result[name] = (lower, upper)
+     return result
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py b/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py
+index 45e8606..b1b84eb 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py
+@@ -1,4 +1,5 @@
+ """Read-only standstill check using fresh leader feedback during teach exit."""
++
+ import math
+ import time
+ 
+@@ -11,28 +12,32 @@ def check_leader_still(arm, count, clock=time.time, sleep=time.sleep):
+         feedback = arm.get_leader_joint_angles()
+         status = arm.get_arm_status()
+         now = clock()
+-        if (feedback is None or feedback.hz < 10
+-                or not 0 <= now-feedback.timestamp <= .5):
+-            raise ValueError('示教关节反馈缺失或过期，禁止切换模式')
++        if feedback is None or feedback.hz < 10 or not 0 <= now - feedback.timestamp <= 0.5:
++            raise ValueError("示教关节反馈缺失或过期，禁止切换模式")
+         values = list(feedback.msg)
+         if len(values) != count or not all(math.isfinite(v) for v in values):
+-            raise ValueError('示教关节反馈不完整')
+-        if (status is None or status.hz < 10 or status.msg.arm_status != 0
+-                or status.msg.motion_status != 0 or status.msg.err_status != 0
+-                or any(status.msg.communication_status_joint)):
+-            raise ValueError('机械臂状态异常，禁止切换模式')
++            raise ValueError("示教关节反馈不完整")
++        if (
++            status is None
++            or status.hz < 10
++            or status.msg.arm_status != 0
++            or status.msg.motion_status != 0
++            or status.msg.err_status != 0
++            or any(status.msg.communication_status_joint)
++        ):
++            raise ValueError("机械臂状态异常，禁止切换模式")
+         if first is None:
+             first = values
+             first_stamp = feedback.timestamp
+-        if max(abs(a-b) for a,b in zip(values,first)) > .002:
+-            raise ValueError('请托住并停稳机械臂后退出示教')
++        if max(abs(a - b) for a, b in zip(values, first)) > 0.002:
++            raise ValueError("请托住并停稳机械臂后退出示教")
+         if previous and feedback.timestamp > previous[0]:
+-            dt = feedback.timestamp-previous[0]
+-            if max(abs(a-b)/dt for a,b in zip(values,previous[1])) > .05:
+-                raise ValueError('请托住并停稳机械臂后退出示教')
++            dt = feedback.timestamp - previous[0]
++            if max(abs(a - b) / dt for a, b in zip(values, previous[1])) > 0.05:
++                raise ValueError("请托住并停稳机械臂后退出示教")
+         previous = (feedback.timestamp, values)
+-        if now-start >= .35:
+-            if feedback.timestamp-first_stamp < .2:
+-                raise ValueError('示教关节反馈未持续更新')
++        if now - start >= 0.35:
++            if feedback.timestamp - first_stamp < 0.2:
++                raise ValueError("示教关节反馈未持续更新")
+             return
+-        sleep(.03)
++        sleep(0.03)
+diff --git a/src/agx_arm_ctrl/conftest.py b/src/agx_arm_ctrl/conftest.py
+new file mode 100644
+index 0000000..e47e606
+--- /dev/null
++++ b/src/agx_arm_ctrl/conftest.py
+@@ -0,0 +1,8 @@
++"""Load the shared repository test plugin for direct pytest and colcon."""
++from pathlib import Path
++import sys
++
++ROOT = next(parent for parent in Path(__file__).resolve().parents
++            if (parent / 'test_support/agx_test_plugin.py').is_file())
++sys.path.insert(0, str(ROOT / 'test_support'))
++pytest_plugins = ('agx_test_plugin',)
+diff --git a/src/agx_arm_ctrl/launch/start_single_agx_arm.launch.py b/src/agx_arm_ctrl/launch/start_single_agx_arm.launch.py
+index a898bbe..fad7e41 100644
+--- a/src/agx_arm_ctrl/launch/start_single_agx_arm.launch.py
++++ b/src/agx_arm_ctrl/launch/start_single_agx_arm.launch.py
+@@ -6,175 +6,176 @@ import os
+ 
+ os.environ["RCUTILS_COLORIZED_OUTPUT"] = "1"
+ 
++
+ def generate_launch_description():
+ 
+     # arg
+     log_level_arg = DeclareLaunchArgument(
+-        'log_level',
+-        default_value='info',
+-        description='Logging level (debug, info, warn, error, fatal).'
++        "log_level",
++        default_value="info",
++        description="Logging level (debug, info, warn, error, fatal).",
+     )
+-    
++
+     namespace_arg = DeclareLaunchArgument(
+-        'namespace',
+-        default_value='',
+-        description='ROS namespace for this arm instance (e.g. arm1).'
++        "namespace",
++        default_value="",
++        description="ROS namespace for this arm instance (e.g. arm1).",
+     )
+ 
+     can_port_arg = DeclareLaunchArgument(
+-        'can_port',
+-        default_value='can0',
+-        description='CAN port to be used by the AGX Arm node.'
++        "can_port", default_value="can0", description="CAN port to be used by the AGX Arm node."
+     )
+ 
+     arm_type_arg = DeclareLaunchArgument(
+-        'arm_type',
+-        default_value='piper',
+-        choices=['nero', 'piper', 'piper_h', 'piper_l', 'piper_x'],
+-        description='Robotic arm type (e.g. nero, piper, piper_h, piper_l, piper_x).'
++        "arm_type",
++        default_value="piper",
++        choices=["nero", "piper", "piper_h", "piper_l", "piper_x"],
++        description="Robotic arm type (e.g. nero, piper, piper_h, piper_l, piper_x).",
+     )
+ 
+     effector_type_arg = DeclareLaunchArgument(
+-        'effector_type',
+-        default_value='none',
+-        choices=['none', 'agx_gripper', 'revo2', 'revo2_pro', 'revo2_touch'],
+-        description='End effector type (e.g. agx_gripper, revo2, revo2_pro, revo2_touch).'
++        "effector_type",
++        default_value="none",
++        choices=["none", "agx_gripper", "revo2", "revo2_pro", "revo2_touch"],
++        description="End effector type (e.g. agx_gripper, revo2, revo2_pro, revo2_touch).",
+     )
+ 
+     revo2_type_arg = DeclareLaunchArgument(
+-        'revo2_type',
+-        default_value='left',
+-        choices=['left', 'right'],
+-        description='Revo2 / Revo2 Pro / Revo2 Touch hand side (left or right).',
++        "revo2_type",
++        default_value="left",
++        choices=["left", "right"],
++        description="Revo2 / Revo2 Pro / Revo2 Touch hand side (left or right).",
+     )
+ 
+     auto_enable_arg = DeclareLaunchArgument(
+-        'auto_enable',
+-        default_value='true',
+-        choices=['true', 'false'],
+-        description='Automatically enable the AGX Arm node.'
++        "auto_enable",
++        default_value="true",
++        choices=["true", "false"],
++        description="Automatically enable the AGX Arm node.",
+     )
+ 
+     fast_mode_arg = DeclareLaunchArgument(
+-        'fast_mode',
+-        default_value='false',
+-        choices=['true', 'false'],
+-        description='Enable fast mode for the AGX Arm node.'
++        "fast_mode",
++        default_value="false",
++        choices=["true", "false"],
++        description="Enable fast mode for the AGX Arm node.",
+     )
+ 
+     speed_percent_arg = DeclareLaunchArgument(
+-        'speed_percent',
+-        default_value='0',
+-        description='Movement speed percentage; values outside 1-100 leave the SDK default unchanged.'
++        "speed_percent",
++        default_value="0",
++        description=(
++            "Movement speed percentage; values outside 1-100 " "leave the SDK default unchanged."
++        ),
+     )
+ 
+     fw_version_arg = DeclareLaunchArgument(
+-        'fw_version',
+-        default_value='',
+-        description='Firmware version in vXXX or vXXXX format; empty means auto-detect.'
++        "fw_version",
++        default_value="",
++        description="Firmware version in vXXX or vXXXX format; empty means auto-detect.",
+     )
+ 
+     pub_rate_arg = DeclareLaunchArgument(
+-        'pub_rate',
+-        default_value='200',
+-        description='Publishing rate for the AGX Arm node.'
++        "pub_rate", default_value="200", description="Publishing rate for the AGX Arm node."
+     )
+ 
+     enable_timeout_arg = DeclareLaunchArgument(
+-        'enable_timeout',
+-        default_value='5.0',
+-        description='Timeout in seconds for arm enable/disable operations.'
++        "enable_timeout",
++        default_value="5.0",
++        description="Timeout in seconds for arm enable/disable operations.",
+     )
+ 
+     tcp_offset_arg = DeclareLaunchArgument(
+-        'tcp_offset',
+-        default_value='[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]',
+-        description='TCP offset in x, y, z, roll, pitch, yaw in meters/radians.'
++        "tcp_offset",
++        default_value="[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]",
++        description="TCP offset in x, y, z, roll, pitch, yaw in meters/radians.",
+     )
+ 
+     gripper_default_effort_arg = DeclareLaunchArgument(
+-        'gripper_default_effort',
+-        default_value='1.0',
+-        description='Default effort for gripper commands (>= 0.0).'
++        "gripper_default_effort",
++        default_value="1.0",
++        description="Default effort for gripper commands (>= 0.0).",
+     )
+ 
+     control_enabled_arg = DeclareLaunchArgument(
+-        'control_enabled',
+-        default_value='true',
+-        choices=['true', 'false'],
+-        description='Whether to accept /control/* commands.',
++        "control_enabled",
++        default_value="true",
++        choices=["true", "false"],
++        description="Whether to accept /control/* commands.",
+     )
+ 
+     # node
+     agx_arm_node = Node(
+-        package='agx_arm_ctrl',
+-        executable='agx_arm_ctrl_single',
+-        name='agx_arm_ctrl_single_node',
+-        namespace=LaunchConfiguration('namespace'),
+-        output='screen',
+-        ros_arguments=['--log-level', LaunchConfiguration('log_level')],
+-        parameters=[{
+-            'can_port': LaunchConfiguration('can_port'),
+-            'pub_rate': LaunchConfiguration('pub_rate'),
+-            'auto_enable': LaunchConfiguration('auto_enable'),
+-            'fast_mode': LaunchConfiguration('fast_mode'),
+-            'arm_type': LaunchConfiguration('arm_type'),
+-            'speed_percent': LaunchConfiguration('speed_percent'),
+-            'fw_version': LaunchConfiguration('fw_version'),
+-            'enable_timeout': LaunchConfiguration('enable_timeout'),
+-            'effector_type': LaunchConfiguration('effector_type'),
+-            'revo2_type': LaunchConfiguration('revo2_type'),
+-            'tcp_offset': LaunchConfiguration('tcp_offset'),
+-            'gripper_default_effort': LaunchConfiguration('gripper_default_effort'),
+-            'control_enabled': LaunchConfiguration('control_enabled'),
+-        }],
++        package="agx_arm_ctrl",
++        executable="agx_arm_ctrl_single",
++        name="agx_arm_ctrl_single_node",
++        namespace=LaunchConfiguration("namespace"),
++        output="screen",
++        ros_arguments=["--log-level", LaunchConfiguration("log_level")],
++        parameters=[
++            {
++                "can_port": LaunchConfiguration("can_port"),
++                "pub_rate": LaunchConfiguration("pub_rate"),
++                "auto_enable": LaunchConfiguration("auto_enable"),
++                "fast_mode": LaunchConfiguration("fast_mode"),
++                "arm_type": LaunchConfiguration("arm_type"),
++                "speed_percent": LaunchConfiguration("speed_percent"),
++                "fw_version": LaunchConfiguration("fw_version"),
++                "enable_timeout": LaunchConfiguration("enable_timeout"),
++                "effector_type": LaunchConfiguration("effector_type"),
++                "revo2_type": LaunchConfiguration("revo2_type"),
++                "tcp_offset": LaunchConfiguration("tcp_offset"),
++                "gripper_default_effort": LaunchConfiguration("gripper_default_effort"),
++                "control_enabled": LaunchConfiguration("control_enabled"),
++            }
++        ],
+         remappings=[
+             # feedback topics
+-            ('feedback/joint_states', 'feedback/joint_states'),
+-            ('feedback/tcp_pose', 'feedback/tcp_pose'),
+-            ('feedback/arm_status', 'feedback/arm_status'),
+-            ('feedback/leader_joint_states', 'feedback/leader_joint_states'),
+-            ('feedback/gripper_status', 'feedback/gripper_status'),
+-            ('feedback/hand_status', 'feedback/hand_status'),
+-
++            ("feedback/joint_states", "feedback/joint_states"),
++            ("feedback/tcp_pose", "feedback/tcp_pose"),
++            ("feedback/arm_status", "feedback/arm_status"),
++            ("feedback/leader_joint_states", "feedback/leader_joint_states"),
++            ("feedback/gripper_status", "feedback/gripper_status"),
++            ("feedback/hand_status", "feedback/hand_status"),
+             # control topics
+-            ('control/joint_states', 'control/joint_states'),
+-            ('control/move_j', 'control/move_j'),
+-            ('control/move_p', 'control/move_p'),
+-            ('control/move_l', 'control/move_l'),
+-            ('control/move_c', 'control/move_c'),
+-            ('control/move_js', 'control/move_js'),
+-            ('control/move_mit', 'control/move_mit'),
+-            ('control/move_cpv', 'control/move_cpv'),
+-            ('control/hand', 'control/hand'),
+-            ('control/hand_position_time', 'control/hand_position_time'),
+-
++            ("control/joint_states", "control/joint_states"),
++            ("control/move_j", "control/move_j"),
++            ("control/move_p", "control/move_p"),
++            ("control/move_l", "control/move_l"),
++            ("control/move_c", "control/move_c"),
++            ("control/move_js", "control/move_js"),
++            ("control/move_mit", "control/move_mit"),
++            ("control/move_cpv", "control/move_cpv"),
++            ("control/hand", "control/hand"),
++            ("control/hand_position_time", "control/hand_position_time"),
+             # services
+-            ('enable_agx_arm', 'enable_agx_arm'),
+-            ('control_enable', 'control_enable'),
+-            ('move_home', 'move_home'),
+-            ('emergency_stop', 'emergency_stop'),
+-            ('exit_teach_mode', 'exit_teach_mode'),
++            ("enable_agx_arm", "enable_agx_arm"),
++            ("control_enable", "control_enable"),
++            ("move_home", "move_home"),
++            ("emergency_stop", "emergency_stop"),
++            ("exit_teach_mode", "exit_teach_mode"),
+         ],
+     )
+ 
+-    return LaunchDescription([
+-        # arguments
+-        log_level_arg,
+-        namespace_arg,
+-        can_port_arg,
+-        arm_type_arg,
+-        effector_type_arg,
+-        revo2_type_arg,
+-        auto_enable_arg,
+-        fast_mode_arg,
+-        speed_percent_arg,
+-        fw_version_arg,
+-        pub_rate_arg,
+-        enable_timeout_arg,
+-        tcp_offset_arg,
+-        gripper_default_effort_arg,
+-        control_enabled_arg,
+-        # node
+-        agx_arm_node,
+-    ])
++    return LaunchDescription(
++        [
++            # arguments
++            log_level_arg,
++            namespace_arg,
++            can_port_arg,
++            arm_type_arg,
++            effector_type_arg,
++            revo2_type_arg,
++            auto_enable_arg,
++            fast_mode_arg,
++            speed_percent_arg,
++            fw_version_arg,
++            pub_rate_arg,
++            enable_timeout_arg,
++            tcp_offset_arg,
++            gripper_default_effort_arg,
++            control_enabled_arg,
++            # node
++            agx_arm_node,
++        ]
++    )
+diff --git a/src/agx_arm_ctrl/launch/start_single_agx_arm_moveit.launch.py b/src/agx_arm_ctrl/launch/start_single_agx_arm_moveit.launch.py
+index 05aa05e..9783583 100644
+--- a/src/agx_arm_ctrl/launch/start_single_agx_arm_moveit.launch.py
++++ b/src/agx_arm_ctrl/launch/start_single_agx_arm_moveit.launch.py
+@@ -1,6 +1,7 @@
+ from launch import LaunchDescription
+ from launch.actions import (
+-    DeclareLaunchArgument, IncludeLaunchDescription,
++    DeclareLaunchArgument,
++    IncludeLaunchDescription,
+ )
+ from launch.substitutions import LaunchConfiguration, IfElseSubstitution, PythonExpression
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
+@@ -9,163 +10,166 @@ from ament_index_python.packages import get_package_share_directory
+ 
+ os.environ["RCUTILS_COLORIZED_OUTPUT"] = "1"
+ 
++
+ def generate_launch_description():
+ 
+     # ── arguments ────────────────────────────────────────────────────
+     log_level_arg = DeclareLaunchArgument(
+-        'log_level',
+-        default_value='info',
+-        description='Logging level (debug, info, warn, error, fatal).'
++        "log_level",
++        default_value="info",
++        description="Logging level (debug, info, warn, error, fatal).",
+     )
+     namespace_arg = DeclareLaunchArgument(
+-        'namespace',
+-        default_value='',
+-        description='ROS namespace for this arm instance (e.g. arm1).'
++        "namespace",
++        default_value="",
++        description="ROS namespace for this arm instance (e.g. arm1).",
+     )
+ 
+     can_port_arg = DeclareLaunchArgument(
+-        'can_port',
+-        default_value='can0',
+-        description='CAN port to be used by the AGX Arm node.'
++        "can_port", default_value="can0", description="CAN port to be used by the AGX Arm node."
+     )
+ 
+     arm_type_arg = DeclareLaunchArgument(
+-        'arm_type',
+-        default_value='piper',
+-        choices=['nero', 'piper', 'piper_h', 'piper_l', 'piper_x'],
+-        description='Robotic arm type (e.g. nero, piper, piper_h, piper_l, piper_x).'
++        "arm_type",
++        default_value="piper",
++        choices=["nero", "piper", "piper_h", "piper_l", "piper_x"],
++        description="Robotic arm type (e.g. nero, piper, piper_h, piper_l, piper_x).",
+     )
+ 
+     effector_type_arg = DeclareLaunchArgument(
+-        'effector_type',
+-        default_value='none',
+-        choices=['none', 'agx_gripper', 'revo2', 'revo2_pro', 'revo2_touch'],
+-        description='End effector type (e.g. agx_gripper, revo2, revo2_pro, revo2_touch).'
++        "effector_type",
++        default_value="none",
++        choices=["none", "agx_gripper", "revo2", "revo2_pro", "revo2_touch"],
++        description="End effector type (e.g. agx_gripper, revo2, revo2_pro, revo2_touch).",
+     )
+ 
+     revo2_type_arg = DeclareLaunchArgument(
+-       'revo2_type',
+-        default_value='left',
+-        choices=['left', 'right'],
+-        description='Revo2 / Revo2 Pro / Revo2 Touch hand side (left or right).',
++        "revo2_type",
++        default_value="left",
++        choices=["left", "right"],
++        description="Revo2 / Revo2 Pro / Revo2 Touch hand side (left or right).",
+     )
+ 
+     auto_enable_arg = DeclareLaunchArgument(
+-        'auto_enable',
+-        default_value='true',
+-        choices=['true', 'false'],
+-        description='Automatically enable the AGX Arm node.'
++        "auto_enable",
++        default_value="true",
++        choices=["true", "false"],
++        description="Automatically enable the AGX Arm node.",
+     )
+ 
+     fast_mode_arg = DeclareLaunchArgument(
+-        'fast_mode',
+-        default_value='false',
+-        choices=['true', 'false'],
+-        description='Enable fast mode for the AGX Arm node.'
++        "fast_mode",
++        default_value="false",
++        choices=["true", "false"],
++        description="Enable fast mode for the AGX Arm node.",
+     )
+ 
+     speed_percent_arg = DeclareLaunchArgument(
+-        'speed_percent',
+-        default_value='0',
+-        description='Movement speed percentage; values outside 1-100 leave the SDK default unchanged.'
++        "speed_percent",
++        default_value="0",
++        description=(
++            "Movement speed percentage; values outside 1-100 " "leave the SDK default unchanged."
++        ),
+     )
+ 
+     fw_version_arg = DeclareLaunchArgument(
+-        'fw_version',
+-        default_value='',
+-        description='Firmware version in vXXX or vXXXX format; empty means auto-detect.'
++        "fw_version",
++        default_value="",
++        description="Firmware version in vXXX or vXXXX format; empty means auto-detect.",
+     )
+ 
+     pub_rate_arg = DeclareLaunchArgument(
+-        'pub_rate',
+-        default_value='200',
+-        description='Publishing rate for the AGX Arm node.'
++        "pub_rate", default_value="200", description="Publishing rate for the AGX Arm node."
+     )
+ 
+     enable_timeout_arg = DeclareLaunchArgument(
+-        'enable_timeout',
+-        default_value='5.0',
+-        description='Timeout in seconds for arm enable/disable operations.'
++        "enable_timeout",
++        default_value="5.0",
++        description="Timeout in seconds for arm enable/disable operations.",
+     )
+ 
+     tcp_offset_arg = DeclareLaunchArgument(
+-        'tcp_offset',
+-        default_value='[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]',
+-        description='TCP offset in x, y, z, roll, pitch, yaw in meters/radians.'
++        "tcp_offset",
++        default_value="[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]",
++        description="TCP offset in x, y, z, roll, pitch, yaw in meters/radians.",
+     )
+ 
+     gripper_default_effort_arg = DeclareLaunchArgument(
+-        'gripper_default_effort',
+-        default_value='1.0',
+-        description='Default effort for gripper commands (>= 0.0).'
++        "gripper_default_effort",
++        default_value="1.0",
++        description="Default effort for gripper commands (>= 0.0).",
+     )
+ 
+     follow_arg = DeclareLaunchArgument(
+-        'follow',
+-        default_value='true',
+-        choices=['true', 'false'],
+-        description='Follow real arm state.',
++        "follow",
++        default_value="true",
++        choices=["true", "false"],
++        description="Follow real arm state.",
+     )
+ 
+     feedback_topic_arg = DeclareLaunchArgument(
+-        'feedback_topic',
+-        default_value='feedback/joint_states',
+-        description='Joint states feedback topic for MoveIt (follow:=true).',
++        "feedback_topic",
++        default_value="feedback/joint_states",
++        description="Joint states feedback topic for MoveIt (follow:=true).",
+     )
+ 
+     control_topic_arg = DeclareLaunchArgument(
+-        'control_topic',
+-        default_value='control/joint_states',
+-        description='Joint states control topic for MoveIt (follow:=false, ros2_control remap).',
++        "control_topic",
++        default_value="control/joint_states",
++        description="Joint states control topic for MoveIt (follow:=false, ros2_control remap).",
+     )
+ 
+     auto_control_gate_arg = DeclareLaunchArgument(
+-        'auto_control_gate',
+-        default_value='false',
+-        choices=['true', 'false'],
+-        description='Open control gate only during MoveIt execute stage.',
++        "auto_control_gate",
++        default_value="false",
++        choices=["true", "false"],
++        description="Open control gate only during MoveIt execute stage.",
+     )
+ 
+     control_gate_service_arg = DeclareLaunchArgument(
+-        'control_gate_service',
+-        default_value='control_enable',
+-        description='SetBool gate service for agx_arm_control_gate when auto_control_gate:=true.',
++        "control_gate_service",
++        default_value="control_enable",
++        description="SetBool gate service for agx_arm_control_gate when auto_control_gate:=true.",
+     )
+ 
+-    moveit_effector_type = PythonExpression([
+-        "'revo2' if '", LaunchConfiguration('effector_type'),
+-        "' in ('revo2_pro', 'revo2_touch') else '",
+-        LaunchConfiguration('effector_type'), "'",
+-    ])
++    moveit_effector_type = PythonExpression(
++        [
++            "'revo2' if '",
++            LaunchConfiguration("effector_type"),
++            "' in ('revo2_pro', 'revo2_touch') else '",
++            LaunchConfiguration("effector_type"),
++            "'",
++        ]
++    )
+ 
+     # ── agx_arm_ctrl ─────────────────────────────────────────────────
+     agx_arm_launch = IncludeLaunchDescription(
+         PythonLaunchDescriptionSource(
+             os.path.join(
+-                get_package_share_directory('agx_arm_ctrl'),
+-                'launch',
+-                'start_single_agx_arm.launch.py',
++                get_package_share_directory("agx_arm_ctrl"),
++                "launch",
++                "start_single_agx_arm.launch.py",
+             )
+         ),
+         launch_arguments={
+-            'log_level': LaunchConfiguration('log_level'),
+-            'namespace': LaunchConfiguration('namespace'),
+-            'can_port': LaunchConfiguration('can_port'),
+-            'pub_rate': LaunchConfiguration('pub_rate'),
+-            'auto_enable': LaunchConfiguration('auto_enable'),
+-            'fast_mode': LaunchConfiguration('fast_mode'),
+-            'arm_type': LaunchConfiguration('arm_type'),
+-            'speed_percent': LaunchConfiguration('speed_percent'),
+-            'fw_version': LaunchConfiguration('fw_version'),
+-            'enable_timeout': LaunchConfiguration('enable_timeout'),
+-            'effector_type': LaunchConfiguration('effector_type'),
+-            'revo2_type': LaunchConfiguration('revo2_type'),
+-            'tcp_offset': LaunchConfiguration('tcp_offset'),
+-            'gripper_default_effort': LaunchConfiguration('gripper_default_effort'),
+-            'control_enabled': IfElseSubstitution(
+-                LaunchConfiguration('auto_control_gate'),
+-                if_value='false',
+-                else_value='true',
++            "log_level": LaunchConfiguration("log_level"),
++            "namespace": LaunchConfiguration("namespace"),
++            "can_port": LaunchConfiguration("can_port"),
++            "pub_rate": LaunchConfiguration("pub_rate"),
++            "auto_enable": LaunchConfiguration("auto_enable"),
++            "fast_mode": LaunchConfiguration("fast_mode"),
++            "arm_type": LaunchConfiguration("arm_type"),
++            "speed_percent": LaunchConfiguration("speed_percent"),
++            "fw_version": LaunchConfiguration("fw_version"),
++            "enable_timeout": LaunchConfiguration("enable_timeout"),
++            "effector_type": LaunchConfiguration("effector_type"),
++            "revo2_type": LaunchConfiguration("revo2_type"),
++            "tcp_offset": LaunchConfiguration("tcp_offset"),
++            "gripper_default_effort": LaunchConfiguration("gripper_default_effort"),
++            "control_enabled": IfElseSubstitution(
++                LaunchConfiguration("auto_control_gate"),
++                if_value="false",
++                else_value="true",
+             ),
+         }.items(),
+     )
+@@ -174,47 +178,49 @@ def generate_launch_description():
+     moveit_launch = IncludeLaunchDescription(
+         PythonLaunchDescriptionSource(
+             os.path.join(
+-                get_package_share_directory('agx_arm_moveit'),
+-                'launch',
+-                'demo.launch.py',
++                get_package_share_directory("agx_arm_moveit"),
++                "launch",
++                "demo.launch.py",
+             )
+         ),
+         launch_arguments={
+-            'namespace': LaunchConfiguration('namespace'),
+-            'arm_type': LaunchConfiguration('arm_type'),
+-            'effector_type': moveit_effector_type,
+-            'revo2_type': LaunchConfiguration('revo2_type'),
+-            'tcp_offset': LaunchConfiguration('tcp_offset'),
+-            'follow': LaunchConfiguration('follow'),
+-            'feedback_topic': LaunchConfiguration('feedback_topic'),
+-            'control_topic': LaunchConfiguration('control_topic'),
+-            'auto_control_gate': LaunchConfiguration('auto_control_gate'),
+-            'control_gate_service': LaunchConfiguration('control_gate_service'),
++            "namespace": LaunchConfiguration("namespace"),
++            "arm_type": LaunchConfiguration("arm_type"),
++            "effector_type": moveit_effector_type,
++            "revo2_type": LaunchConfiguration("revo2_type"),
++            "tcp_offset": LaunchConfiguration("tcp_offset"),
++            "follow": LaunchConfiguration("follow"),
++            "feedback_topic": LaunchConfiguration("feedback_topic"),
++            "control_topic": LaunchConfiguration("control_topic"),
++            "auto_control_gate": LaunchConfiguration("auto_control_gate"),
++            "control_gate_service": LaunchConfiguration("control_gate_service"),
+         }.items(),
+     )
+ 
+-    return LaunchDescription([
+-        # arguments
+-        log_level_arg,
+-        namespace_arg,
+-        can_port_arg,
+-        arm_type_arg,
+-        effector_type_arg,
+-        revo2_type_arg,
+-        auto_enable_arg,
+-        fast_mode_arg,
+-        speed_percent_arg,
+-        fw_version_arg,
+-        pub_rate_arg,
+-        enable_timeout_arg,
+-        tcp_offset_arg,
+-        gripper_default_effort_arg,
+-        follow_arg,
+-        feedback_topic_arg,
+-        control_topic_arg,
+-        auto_control_gate_arg,
+-        control_gate_service_arg,
+-        # launches
+-        agx_arm_launch,
+-        moveit_launch,
+-    ])
++    return LaunchDescription(
++        [
++            # arguments
++            log_level_arg,
++            namespace_arg,
++            can_port_arg,
++            arm_type_arg,
++            effector_type_arg,
++            revo2_type_arg,
++            auto_enable_arg,
++            fast_mode_arg,
++            speed_percent_arg,
++            fw_version_arg,
++            pub_rate_arg,
++            enable_timeout_arg,
++            tcp_offset_arg,
++            gripper_default_effort_arg,
++            follow_arg,
++            feedback_topic_arg,
++            control_topic_arg,
++            auto_control_gate_arg,
++            control_gate_service_arg,
++            # launches
++            agx_arm_launch,
++            moveit_launch,
++        ]
++    )
+diff --git a/src/agx_arm_ctrl/launch/start_single_agx_arm_rviz.launch.py b/src/agx_arm_ctrl/launch/start_single_agx_arm_rviz.launch.py
+index f078bc4..f47b475 100644
+--- a/src/agx_arm_ctrl/launch/start_single_agx_arm_rviz.launch.py
++++ b/src/agx_arm_ctrl/launch/start_single_agx_arm_rviz.launch.py
+@@ -1,7 +1,7 @@
+ from launch import LaunchDescription
+-from launch_ros.actions import Node
+ from launch.actions import (
+-    DeclareLaunchArgument, IncludeLaunchDescription,
++    DeclareLaunchArgument,
++    IncludeLaunchDescription,
+ )
+ from launch.substitutions import LaunchConfiguration, PythonExpression
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
+@@ -10,150 +10,156 @@ from ament_index_python.packages import get_package_share_directory
+ 
+ os.environ["RCUTILS_COLORIZED_OUTPUT"] = "1"
+ 
++
+ def generate_launch_description():
+ 
+     # arg
+     log_level_arg = DeclareLaunchArgument(
+-        'log_level',
+-        default_value='info',
+-        description='Logging level (debug, info, warn, error, fatal).'
++        "log_level",
++        default_value="info",
++        description="Logging level (debug, info, warn, error, fatal).",
+     )
+-    
++
+     namespace_arg = DeclareLaunchArgument(
+-        'namespace',
+-        default_value='',
+-        description='ROS namespace for this arm instance (e.g. arm1).'
++        "namespace",
++        default_value="",
++        description="ROS namespace for this arm instance (e.g. arm1).",
+     )
+ 
+     can_port_arg = DeclareLaunchArgument(
+-        'can_port',
+-        default_value='can0',
+-        description='CAN port to be used by the AGX Arm node.'
++        "can_port", default_value="can0", description="CAN port to be used by the AGX Arm node."
+     )
+ 
+     arm_type_arg = DeclareLaunchArgument(
+-        'arm_type',
+-        default_value='piper',
+-        choices=['nero', 'piper', 'piper_h', 'piper_l', 'piper_x'],
+-        description='Robotic arm type (e.g. nero, piper, piper_h, piper_l, piper_x).'
++        "arm_type",
++        default_value="piper",
++        choices=["nero", "piper", "piper_h", "piper_l", "piper_x"],
++        description="Robotic arm type (e.g. nero, piper, piper_h, piper_l, piper_x).",
+     )
+ 
+     effector_type_arg = DeclareLaunchArgument(
+-        'effector_type',
+-        default_value='none',
+-        choices=['none', 'agx_gripper', 'revo2', 'revo2_pro', 'revo2_touch'],
+-        description='End effector type (e.g. agx_gripper, revo2, revo2_pro, revo2_touch).'
++        "effector_type",
++        default_value="none",
++        choices=["none", "agx_gripper", "revo2", "revo2_pro", "revo2_touch"],
++        description="End effector type (e.g. agx_gripper, revo2, revo2_pro, revo2_touch).",
+     )
+ 
+     revo2_type_arg = DeclareLaunchArgument(
+-       'revo2_type',
+-        default_value='left',
+-        choices=['left', 'right'],
+-        description='Revo2 / Revo2 Pro / Revo2 Touch hand side (left or right).',
++        "revo2_type",
++        default_value="left",
++        choices=["left", "right"],
++        description="Revo2 / Revo2 Pro / Revo2 Touch hand side (left or right).",
+     )
+ 
+     auto_enable_arg = DeclareLaunchArgument(
+-        'auto_enable',
+-        default_value='true',
+-        choices=['true', 'false'],
+-        description='Automatically enable the AGX Arm node.'
++        "auto_enable",
++        default_value="true",
++        choices=["true", "false"],
++        description="Automatically enable the AGX Arm node.",
+     )
+ 
+     fast_mode_arg = DeclareLaunchArgument(
+-        'fast_mode',
+-        default_value='false',
+-        choices=['true', 'false'],
+-        description='Enable fast mode for the AGX Arm node.'
++        "fast_mode",
++        default_value="false",
++        choices=["true", "false"],
++        description="Enable fast mode for the AGX Arm node.",
+     )
+ 
+     speed_percent_arg = DeclareLaunchArgument(
+-        'speed_percent',
+-        default_value='0',
+-        description='Movement speed percentage; values outside 1-100 leave the SDK default unchanged.'
++        "speed_percent",
++        default_value="0",
++        description=(
++            "Movement speed percentage; values outside 1-100 " "leave the SDK default unchanged."
++        ),
+     )
+ 
+     fw_version_arg = DeclareLaunchArgument(
+-        'fw_version',
+-        default_value='',
+-        description='Firmware version in vXXX or vXXXX format; empty means auto-detect.'
++        "fw_version",
++        default_value="",
++        description="Firmware version in vXXX or vXXXX format; empty means auto-detect.",
+     )
+ 
+     pub_rate_arg = DeclareLaunchArgument(
+-        'pub_rate',
+-        default_value='200',
+-        description='Publishing rate for the AGX Arm node.'
++        "pub_rate", default_value="200", description="Publishing rate for the AGX Arm node."
+     )
+ 
+     enable_timeout_arg = DeclareLaunchArgument(
+-        'enable_timeout',
+-        default_value='5.0',
+-        description='Timeout in seconds for arm enable/disable operations.'
++        "enable_timeout",
++        default_value="5.0",
++        description="Timeout in seconds for arm enable/disable operations.",
+     )
+ 
+     follow_arg = DeclareLaunchArgument(
+-        'follow',
+-        default_value='true',
+-        choices=['true', 'false'],
+-        description='Follow real arm state.',
++        "follow",
++        default_value="true",
++        choices=["true", "false"],
++        description="Follow real arm state.",
+     )
+ 
+     feedback_topic_arg = DeclareLaunchArgument(
+-        'feedback_topic',
+-        default_value='feedback/joint_states',
+-        description='Feedback joint states topic for display.launch (follow:=true).',
++        "feedback_topic",
++        default_value="feedback/joint_states",
++        description="Feedback joint states topic for display.launch (follow:=true).",
+     )
+ 
+     control_topic_arg = DeclareLaunchArgument(
+-        'control_topic',
+-        default_value='control/joint_states',
+-        description='Control joint states topic for display.launch (follow:=false / joint_state_publisher).',
++        "control_topic",
++        default_value="control/joint_states",
++        description=(
++            "Control joint states topic for display.launch "
++            "(follow:=false / joint_state_publisher)."
++        ),
+     )
+ 
+     control_arg = DeclareLaunchArgument(
+-        'control',
+-        default_value='false',
+-        choices=['true', 'false'],
+-        description='Whether to publish control topics from the RViz-side joint state publisher.',
++        "control",
++        default_value="false",
++        choices=["true", "false"],
++        description="Whether to publish control topics from the RViz-side joint state publisher.",
+     )
+ 
+     tcp_offset_arg = DeclareLaunchArgument(
+-        'tcp_offset',
+-        default_value='[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]',
+-        description='TCP offset in x, y, z, roll, pitch, yaw in meters/radians.'
++        "tcp_offset",
++        default_value="[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]",
++        description="TCP offset in x, y, z, roll, pitch, yaw in meters/radians.",
+     )
+ 
+     gripper_default_effort_arg = DeclareLaunchArgument(
+-        'gripper_default_effort',
+-        default_value='1.0',
+-        description='Default effort for gripper commands (>= 0.0).'
++        "gripper_default_effort",
++        default_value="1.0",
++        description="Default effort for gripper commands (>= 0.0).",
+     )
+ 
+-    urdf_effector_type = PythonExpression([
+-        "'revo2' if '", LaunchConfiguration('effector_type'),
+-        "' in ('revo2_pro', 'revo2_touch') else '",
+-        LaunchConfiguration('effector_type'), "'",
+-    ])
++    urdf_effector_type = PythonExpression(
++        [
++            "'revo2' if '",
++            LaunchConfiguration("effector_type"),
++            "' in ('revo2_pro', 'revo2_touch') else '",
++            LaunchConfiguration("effector_type"),
++            "'",
++        ]
++    )
+ 
+     # description:统一使用 agx_arm_description/launch/display.launch.py
+     description_launch = IncludeLaunchDescription(
+         PythonLaunchDescriptionSource(
+             os.path.join(
+-                get_package_share_directory('agx_arm_description'),
+-                'launch',
+-                'display.launch.py',
++                get_package_share_directory("agx_arm_description"),
++                "launch",
++                "display.launch.py",
+             )
+         ),
+         launch_arguments={
+-            'namespace': LaunchConfiguration('namespace'),
+-            'arm_type': LaunchConfiguration('arm_type'),
+-            'effector_type': urdf_effector_type,
+-            'revo2_type': LaunchConfiguration('revo2_type'),
+-            'pub_rate': LaunchConfiguration('pub_rate'),
+-            'follow': LaunchConfiguration('follow'),
+-            'tcp_offset': LaunchConfiguration('tcp_offset'),
+-            'control': LaunchConfiguration('control'),
+-            'feedback_topic': LaunchConfiguration('feedback_topic'),
+-            'control_topic': LaunchConfiguration('control_topic'),
++            "namespace": LaunchConfiguration("namespace"),
++            "arm_type": LaunchConfiguration("arm_type"),
++            "effector_type": urdf_effector_type,
++            "revo2_type": LaunchConfiguration("revo2_type"),
++            "pub_rate": LaunchConfiguration("pub_rate"),
++            "follow": LaunchConfiguration("follow"),
++            "tcp_offset": LaunchConfiguration("tcp_offset"),
++            "control": LaunchConfiguration("control"),
++            "feedback_topic": LaunchConfiguration("feedback_topic"),
++            "control_topic": LaunchConfiguration("control_topic"),
+         }.items(),
+     )
+ 
+@@ -161,50 +167,52 @@ def generate_launch_description():
+     agx_arm_launch = IncludeLaunchDescription(
+         PythonLaunchDescriptionSource(
+             os.path.join(
+-                get_package_share_directory('agx_arm_ctrl'),
+-                'launch',
+-                'start_single_agx_arm.launch.py',
++                get_package_share_directory("agx_arm_ctrl"),
++                "launch",
++                "start_single_agx_arm.launch.py",
+             )
+         ),
+         launch_arguments={
+-            'namespace': LaunchConfiguration('namespace'),
+-            'can_port': LaunchConfiguration('can_port'),
+-            'pub_rate': LaunchConfiguration('pub_rate'),
+-            'auto_enable': LaunchConfiguration('auto_enable'),
+-            'fast_mode': LaunchConfiguration('fast_mode'),
+-            'arm_type': LaunchConfiguration('arm_type'),
+-            'speed_percent': LaunchConfiguration('speed_percent'),
+-            'fw_version': LaunchConfiguration('fw_version'),
+-            'enable_timeout': LaunchConfiguration('enable_timeout'),
+-            'effector_type': LaunchConfiguration('effector_type'),
+-            'revo2_type': LaunchConfiguration('revo2_type'),
+-            'tcp_offset': LaunchConfiguration('tcp_offset'),
+-            'gripper_default_effort': LaunchConfiguration('gripper_default_effort'),
++            "namespace": LaunchConfiguration("namespace"),
++            "can_port": LaunchConfiguration("can_port"),
++            "pub_rate": LaunchConfiguration("pub_rate"),
++            "auto_enable": LaunchConfiguration("auto_enable"),
++            "fast_mode": LaunchConfiguration("fast_mode"),
++            "arm_type": LaunchConfiguration("arm_type"),
++            "speed_percent": LaunchConfiguration("speed_percent"),
++            "fw_version": LaunchConfiguration("fw_version"),
++            "enable_timeout": LaunchConfiguration("enable_timeout"),
++            "effector_type": LaunchConfiguration("effector_type"),
++            "revo2_type": LaunchConfiguration("revo2_type"),
++            "tcp_offset": LaunchConfiguration("tcp_offset"),
++            "gripper_default_effort": LaunchConfiguration("gripper_default_effort"),
+         }.items(),
+     )
+ 
+-    return LaunchDescription([
+-        # arguments
+-        log_level_arg,
+-        namespace_arg,
+-        can_port_arg,
+-        arm_type_arg,
+-        effector_type_arg,
+-        revo2_type_arg,
+-        auto_enable_arg,
+-        fast_mode_arg,
+-        speed_percent_arg,
+-        fw_version_arg,
+-        pub_rate_arg,
+-        enable_timeout_arg,
+-        tcp_offset_arg,
+-        gripper_default_effort_arg,
+-        follow_arg,
+-        feedback_topic_arg,
+-        control_topic_arg,
+-        control_arg,
+-        # agx_arm
+-        agx_arm_launch,
+-        # description
+-        description_launch,
+-    ])
++    return LaunchDescription(
++        [
++            # arguments
++            log_level_arg,
++            namespace_arg,
++            can_port_arg,
++            arm_type_arg,
++            effector_type_arg,
++            revo2_type_arg,
++            auto_enable_arg,
++            fast_mode_arg,
++            speed_percent_arg,
++            fw_version_arg,
++            pub_rate_arg,
++            enable_timeout_arg,
++            tcp_offset_arg,
++            gripper_default_effort_arg,
++            follow_arg,
++            feedback_topic_arg,
++            control_topic_arg,
++            control_arg,
++            # agx_arm
++            agx_arm_launch,
++            # description
++            description_launch,
++        ]
++    )
+diff --git a/src/agx_arm_ctrl/package.xml b/src/agx_arm_ctrl/package.xml
+index 4228863..8b7ba10 100644
+--- a/src/agx_arm_ctrl/package.xml
++++ b/src/agx_arm_ctrl/package.xml
+@@ -24,6 +24,7 @@
+   <test_depend>ament_flake8</test_depend>
+   <test_depend>ament_pep257</test_depend>
+   <test_depend>python3-pytest</test_depend>
++  <test_depend>python3-pytest-cov</test_depend>
+ 
+   <exec_depend>python3-yaml</exec_depend>
+ 
+diff --git a/src/agx_arm_ctrl/setup.cfg b/src/agx_arm_ctrl/setup.cfg
+index 6af3f34..81c49e0 100644
+--- a/src/agx_arm_ctrl/setup.cfg
++++ b/src/agx_arm_ctrl/setup.cfg
+@@ -4,3 +4,7 @@ script_dir=$base/lib/agx_arm_ctrl
+ [install]
+ install_scripts=$base/lib/agx_arm_ctrl
+ 
++
++[tool:pytest]
++testpaths = test
++junit_family = xunit2
+diff --git a/src/agx_arm_ctrl/setup.py b/src/agx_arm_ctrl/setup.py
+index 46974cd..2d1ac35 100644
+--- a/src/agx_arm_ctrl/setup.py
++++ b/src/agx_arm_ctrl/setup.py
+@@ -1,32 +1,31 @@
+ from setuptools import find_packages, setup
+-import glob
+ import sys
+ import os
+ from glob import glob
+ 
+-package_name = 'agx_arm_ctrl'
++package_name = "agx_arm_ctrl"
+ 
+-python_version = f'{sys.version_info.major}.{sys.version_info.minor}'
++python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+ 
+ setup(
+     name=package_name,
+-    version='0.0.0',
+-    packages=find_packages(exclude=['test']),
++    version="0.0.0",
++    packages=find_packages(exclude=["test"]),
+     data_files=[
+-        ('share/ament_index/resource_index/packages',
+-            ['resource/' + package_name]),
+-        ('share/' + package_name, ['package.xml']),
+-        (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
++        ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
++        ("share/" + package_name, ["package.xml"]),
++        (os.path.join("share", package_name, "launch"), glob("launch/*.py")),
+     ],
+-    install_requires=['setuptools'],
++    install_requires=["setuptools"],
++    tests_require=["pytest", "pytest-cov"],
+     zip_safe=True,
+-    maintainer='root',
+-    maintainer_email='root@todo.todo',
+-    description='AgileX Robotic Arm ROS Package',
+-    license='Apache-2.0',
++    maintainer="root",
++    maintainer_email="root@todo.todo",
++    description="AgileX Robotic Arm ROS Package",
++    license="Apache-2.0",
+     entry_points={
+-        'console_scripts': [
+-            'agx_arm_ctrl_single = agx_arm_ctrl.agx_arm_ctrl_single_node:main',
++        "console_scripts": [
++            "agx_arm_ctrl_single = agx_arm_ctrl.agx_arm_ctrl_single_node:main",
+         ],
+     },
+ )
+diff --git a/src/agx_arm_ctrl/test/test_copyright.py b/src/agx_arm_ctrl/test/test_copyright.py
+index 97a3919..95f0381 100644
+--- a/src/agx_arm_ctrl/test/test_copyright.py
++++ b/src/agx_arm_ctrl/test/test_copyright.py
+@@ -17,9 +17,9 @@ import pytest
+ 
+ 
+ # Remove the `skip` decorator once the source file(s) have a copyright header
+-@pytest.mark.skip(reason='No copyright header has been placed in the generated source file.')
++@pytest.mark.skip(reason="No copyright header has been placed in the generated source file.")
+ @pytest.mark.copyright
+ @pytest.mark.linter
+ def test_copyright():
+-    rc = main(argv=['.', 'test'])
+-    assert rc == 0, 'Found errors'
++    rc = main(argv=[".", "test"])
++    assert rc == 0, "Found errors"
+diff --git a/src/agx_arm_ctrl/test/test_flake8.py b/src/agx_arm_ctrl/test/test_flake8.py
+index 27ee107..49c1644 100644
+--- a/src/agx_arm_ctrl/test/test_flake8.py
++++ b/src/agx_arm_ctrl/test/test_flake8.py
+@@ -20,6 +20,4 @@ import pytest
+ @pytest.mark.linter
+ def test_flake8():
+     rc, errors = main_with_errors(argv=[])
+-    assert rc == 0, \
+-        'Found %d code style errors / warnings:\n' % len(errors) + \
+-        '\n'.join(errors)
++    assert rc == 0, "Found %d code style errors / warnings:\n" % len(errors) + "\n".join(errors)
+diff --git a/src/agx_arm_ctrl/test/test_mode_logging.py b/src/agx_arm_ctrl/test/test_mode_logging.py
+index b67a5a7..bd41de4 100644
+--- a/src/agx_arm_ctrl/test/test_mode_logging.py
++++ b/src/agx_arm_ctrl/test/test_mode_logging.py
+@@ -1,4 +1,5 @@
+ """Startup logging tests never construct a ROS node or driver."""
++
+ import sys
+ from types import SimpleNamespace
+ from unittest.mock import Mock
+@@ -11,15 +12,16 @@ def test_shared_logging_without_driver(monkeypatch):
+     """Delegate logging to the one shared reader."""
+     shared = Mock()
+     logger = Mock()
+-    monkeypatch.setitem(sys.modules, 'agx_studio_common.mode',
+-                        SimpleNamespace(load_ros_mode=shared))
++    monkeypatch.setitem(
++        sys.modules, "agx_studio_common.mode", SimpleNamespace(load_ros_mode=shared)
++    )
+     log_startup(logger)
+     shared.assert_called_once_with(logger, strict=False)
+ 
+ 
+ def test_missing_reader_keeps_production_logging(monkeypatch):
+     """Import failure affects logging only."""
+-    monkeypatch.setitem(sys.modules, 'agx_studio_common.mode', None)
++    monkeypatch.setitem(sys.modules, "agx_studio_common.mode", None)
+     logger = Mock()
+     log_startup(logger)
+     logger.set_level.assert_called_once_with(LoggingSeverity.INFO)
+diff --git a/src/agx_arm_ctrl/test/test_pep257.py b/src/agx_arm_ctrl/test/test_pep257.py
+index b234a38..a2c3deb 100644
+--- a/src/agx_arm_ctrl/test/test_pep257.py
++++ b/src/agx_arm_ctrl/test/test_pep257.py
+@@ -19,5 +19,5 @@ import pytest
+ @pytest.mark.linter
+ @pytest.mark.pep257
+ def test_pep257():
+-    rc = main(argv=['.', 'test'])
+-    assert rc == 0, 'Found code style errors / warnings'
++    rc = main(argv=[".", "test"])
++    assert rc == 0, "Found code style errors / warnings"
+diff --git a/src/agx_arm_ctrl/test/test_servo_guard.py b/src/agx_arm_ctrl/test/test_servo_guard.py
+index a13b0e6..f8c1009 100644
+--- a/src/agx_arm_ctrl/test/test_servo_guard.py
++++ b/src/agx_arm_ctrl/test/test_servo_guard.py
+@@ -1,4 +1,5 @@
+ """Pure safety characterization; no ROS node, SDK, socket or service is used."""
++
+ import ast
+ from pathlib import Path
+ import pytest
+@@ -8,19 +9,19 @@ from agx_arm_ctrl.servo_guard import (
+     intersect_position_limits as intersect,
+ )
+ 
+-NAMES = tuple('joint' + str(i) for i in range(1, 8))
+-LIMITS = dict.fromkeys(NAMES, (-1., 1.))
+-ZERO = dict.fromkeys(NAMES, 0.)
+-CEILINGS = dict.fromkeys(NAMES, .1)
++NAMES = tuple("joint" + str(i) for i in range(1, 8))
++LIMITS = dict.fromkeys(NAMES, (-1.0, 1.0))
++ZERO = dict.fromkeys(NAMES, 0.0)
++CEILINGS = dict.fromkeys(NAMES, 0.1)
+ 
+ 
+-@pytest.fixture(autouse=True, params=['production', 'debug'])
++@pytest.fixture(autouse=True, params=["production", "debug"])
+ def startup_mode(request, monkeypatch):
+     """Run every case in both modes with mode readers unavailable."""
+-    monkeypatch.setenv('AGX_MODE', request.param)
++    monkeypatch.setenv("AGX_MODE", request.param)
+     # Guards must not load mode/configuration, even if the shared reader is absent.
+-    monkeypatch.setitem(__import__('sys').modules, 'agx_studio_common.mode', None)
+-    monkeypatch.setitem(__import__('sys').modules, 'valve_detector.mode', None)
++    monkeypatch.setitem(__import__("sys").modules, "agx_studio_common.mode", None)
++    monkeypatch.setitem(__import__("sys").modules, "valve_detector.mode", None)
+ 
+ 
+ def test_setpoint_returns_limit_order_without_mutation():
+@@ -29,121 +30,148 @@ def test_setpoint_returns_limit_order_without_mutation():
+     actual = dict(zip(NAMES, values))
+     assert setpoint(NAMES[::-1], values[::-1], [], actual, LIMITS) == values
+     assert actual == dict(zip(NAMES, values))
+-    assert LIMITS == dict.fromkeys(NAMES, (-1., 1.))
+-
+-
+-@pytest.mark.parametrize('names,positions,velocities', [
+-    (NAMES[:-1], [0.] * 6, []),
+-    (NAMES, [0.] * 6, []),
+-    ((NAMES[0],) * 7, [0.] * 7, []),
+-    (('unknown',) + NAMES[1:], [0.] * 7, []),
+-    (NAMES, [0.] * 7, [0.] * 6),
+-])
++    assert LIMITS == dict.fromkeys(NAMES, (-1.0, 1.0))
++
++
++@pytest.mark.parametrize(
++    "names,positions,velocities",
++    [
++        (NAMES[:-1], [0.0] * 6, []),
++        (NAMES, [0.0] * 6, []),
++        ((NAMES[0],) * 7, [0.0] * 7, []),
++        (("unknown",) + NAMES[1:], [0.0] * 7, []),
++        (NAMES, [0.0] * 7, [0.0] * 6),
++    ],
++)
+ def test_bad_dimensions_and_names_rejected(names, positions, velocities):
+     """Verify bad dimensions and names rejected."""
+     with pytest.raises(ValueError):
+         setpoint(names, positions, velocities, ZERO, LIMITS)
+ 
+ 
+-@pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf'), -1.001, 1.001])
++@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf"), -1.001, 1.001])
+ def test_invalid_position_rejected(value):
+     """Verify invalid position rejected."""
+     with pytest.raises(ValueError):
+-        setpoint(NAMES, [value] + [0.] * 6, [], ZERO, LIMITS)
++        setpoint(NAMES, [value] + [0.0] * 6, [], ZERO, LIMITS)
+ 
+ 
+-@pytest.mark.parametrize('value', [float('nan'), float('inf'), -.09, .09])
++@pytest.mark.parametrize("value", [float("nan"), float("inf"), -0.09, 0.09])
+ def test_invalid_velocity_rejected(value):
+     """Verify invalid velocity rejected."""
+     with pytest.raises(ValueError):
+-        setpoint(NAMES, [0.] * 7, [value] + [0.] * 6, ZERO, LIMITS)
++        setpoint(NAMES, [0.0] * 7, [value] + [0.0] * 6, ZERO, LIMITS)
+ 
+ 
+ def test_feedback_leash_and_missing_joint_rejected():
+     """Verify feedback leash and missing joint rejected."""
+-    for actual in [{}, dict.fromkeys(NAMES, .020001)]:
++    for actual in [{}, dict.fromkeys(NAMES, 0.020001)]:
+         with pytest.raises(ValueError):
+-            setpoint(NAMES, [0.] * 7, [], actual, LIMITS)
+-    assert setpoint(NAMES, [.02] * 7, [], ZERO, LIMITS) == [.02] * 7
+-    assert setpoint(NAMES, [1.] * 7, [], dict.fromkeys(NAMES, 1.), LIMITS) == [1.] * 7
++            setpoint(NAMES, [0.0] * 7, [], actual, LIMITS)
++    assert setpoint(NAMES, [0.02] * 7, [], ZERO, LIMITS) == [0.02] * 7
++    assert setpoint(NAMES, [1.0] * 7, [], dict.fromkeys(NAMES, 1.0), LIMITS) == [1.0] * 7
+ 
+ 
+-@pytest.mark.parametrize('horizon', [0., -.01, .100001, float('nan'), float('inf')])
++@pytest.mark.parametrize("horizon", [0.0, -0.01, 0.100001, float("nan"), float("inf")])
+ def test_stream_bad_horizon_rejected(horizon):
+     """Verify stream bad horizon rejected."""
+     with pytest.raises(ValueError):
+-        stream(NAMES, [0.] * 7, [0.] * 7, ZERO, LIMITS, horizon)
++        stream(NAMES, [0.0] * 7, [0.0] * 7, ZERO, LIMITS, horizon)
+ 
+ 
+-@pytest.mark.parametrize('velocities', [[], [0.] * 6, [float('nan')] * 7, [.10001] * 7])
++@pytest.mark.parametrize("velocities", [[], [0.0] * 6, [float("nan")] * 7, [0.10001] * 7])
+ def test_stream_requires_complete_bounded_velocities(velocities):
+     """Verify stream requires complete bounded velocities."""
+     with pytest.raises(ValueError):
+-        stream(NAMES, [0.] * 7, velocities, ZERO, LIMITS, .05, velocity_limits=CEILINGS)
+-
+-
+-@pytest.mark.parametrize('ceilings', [
+-    {'unknown': .1}, dict.fromkeys(NAMES, 0.), dict.fromkeys(NAMES, -.1),
+-    dict.fromkeys(NAMES, float('nan')), dict.fromkeys(NAMES, float('inf')),
+-])
++        stream(NAMES, [0.0] * 7, velocities, ZERO, LIMITS, 0.05, velocity_limits=CEILINGS)
++
++
++@pytest.mark.parametrize(
++    "ceilings",
++    [
++        {"unknown": 0.1},
++        dict.fromkeys(NAMES, 0.0),
++        dict.fromkeys(NAMES, -0.1),
++        dict.fromkeys(NAMES, float("nan")),
++        dict.fromkeys(NAMES, float("inf")),
++    ],
++)
+ def test_stream_bad_model_ceiling_rejected(ceilings):
+     """Verify stream bad model ceiling rejected."""
+     with pytest.raises(ValueError):
+-        stream(NAMES, [0.] * 7, [0.] * 7, ZERO, LIMITS, .05, velocity_limits=ceilings)
++        stream(NAMES, [0.0] * 7, [0.0] * 7, ZERO, LIMITS, 0.05, velocity_limits=ceilings)
+ 
+ 
+-@pytest.mark.parametrize('horizon,expected', [
+-    (.02, .0020349065850398866), (.1, .005034906585039887)])
++@pytest.mark.parametrize(
++    "horizon,expected", [(0.02, 0.0020349065850398866), (0.1, 0.005034906585039887)]
++)
+ def test_first_stream_frame_is_rate_bounded(horizon, expected):
+     """Verify first stream frame is rate bounded."""
+-    out = stream(NAMES, [.019] * 7, [.1] * 7, ZERO, LIMITS, horizon, velocity_limits=CEILINGS)
++    out = stream(NAMES, [0.019] * 7, [0.1] * 7, ZERO, LIMITS, horizon, velocity_limits=CEILINGS)
+     assert out == pytest.approx([expected] * 7)
+-    reverse = stream(NAMES, [-.019] * 7, [-.1] * 7, ZERO, LIMITS, horizon,
+-                     velocity_limits=CEILINGS)
++    reverse = stream(
++        NAMES, [-0.019] * 7, [-0.1] * 7, ZERO, LIMITS, horizon, velocity_limits=CEILINGS
++    )
+     assert reverse == pytest.approx([-expected] * 7)
+ 
+ 
+ def test_stream_previous_command_and_elapsed_cap():
+     """Verify stream previous command and elapsed cap."""
+-    previous = dict.fromkeys(NAMES, .005)
+-    assert stream(NAMES, [.019] * 7, [.1] * 7, ZERO, LIMITS, .05,
+-                  previous, .03, CEILINGS) == pytest.approx([.009034906585039887] * 7)
+-    previous = dict.fromkeys(NAMES, -.019)
+-    assert stream(NAMES, [.019] * 7, [.1] * 7, ZERO, LIMITS, .05,
+-                  previous, 10., CEILINGS) == pytest.approx([.00103490658503989] * 7)
+-
+-
+-@pytest.mark.parametrize('previous,elapsed', [
+-    ({}, .01), (ZERO, None), (ZERO, -.01),
+-    (ZERO, float('nan')), (ZERO, float('inf'))])
++    previous = dict.fromkeys(NAMES, 0.005)
++    assert stream(
++        NAMES, [0.019] * 7, [0.1] * 7, ZERO, LIMITS, 0.05, previous, 0.03, CEILINGS
++    ) == pytest.approx([0.009034906585039887] * 7)
++    previous = dict.fromkeys(NAMES, -0.019)
++    assert stream(
++        NAMES, [0.019] * 7, [0.1] * 7, ZERO, LIMITS, 0.05, previous, 10.0, CEILINGS
++    ) == pytest.approx([0.00103490658503989] * 7)
++
++
++@pytest.mark.parametrize(
++    "previous,elapsed",
++    [({}, 0.01), (ZERO, None), (ZERO, -0.01), (ZERO, float("nan")), (ZERO, float("inf"))],
++)
+ def test_stream_bad_previous_state_rejected(previous, elapsed):
+     """Verify stream bad previous state rejected."""
+     with pytest.raises(ValueError):
+-        stream(NAMES, [0.] * 7, [0.] * 7, ZERO, LIMITS, .05, previous, elapsed, CEILINGS)
++        stream(NAMES, [0.0] * 7, [0.0] * 7, ZERO, LIMITS, 0.05, previous, elapsed, CEILINGS)
+ 
+ 
+ def test_stream_keeps_feedback_leash_after_bounding():
+     """Verify stream keeps feedback leash after bounding."""
+     with pytest.raises(ValueError):
+-        stream(NAMES, [.01] * 7, [0.] * 7, ZERO, LIMITS, .05,
+-               dict.fromkeys(NAMES, .03), 0., CEILINGS)
++        stream(
++            NAMES,
++            [0.01] * 7,
++            [0.0] * 7,
++            ZERO,
++            LIMITS,
++            0.05,
++            dict.fromkeys(NAMES, 0.03),
++            0.0,
++            CEILINGS,
++        )
+ 
+ 
+ def test_intersection_uses_tighter_bounds_and_margin():
+     """Verify intersection uses tighter bounds and margin."""
+-    hardware = {'a': (-2., 2.), 'b': (-.5, .5)}
+-    model = {'a': (-1., 1.), 'b': (-1., 1.)}
+-    assert intersect(hardware, model) == {'a': (-.998, .998), 'b': (-.498, .498)}
+-    assert intersect(hardware, model, 0.) == {'a': (-1., 1.), 'b': (-.5, .5)}
+-
+-
+-@pytest.mark.parametrize('hardware,model,margin', [
+-    ({'a': (-1., 1.)}, {}, .002), ({'a': (-1., 1.)}, {'a': (-1., 1.)}, -.001),
+-    ({'a': (-1., 1.)}, {'a': (-1., 1.)}, float('nan')),
+-    ({'a': (-float('inf'), 1.)}, {'a': (-1., 1.)}, .002),
+-    ({'a': (-1., 0.)}, {'a': (0., 1.)}, 0.),
+-    ({'a': (0., .003)}, {'a': (0., .003)}, .002),
+-])
++    hardware = {"a": (-2.0, 2.0), "b": (-0.5, 0.5)}
++    model = {"a": (-1.0, 1.0), "b": (-1.0, 1.0)}
++    assert intersect(hardware, model) == {"a": (-0.998, 0.998), "b": (-0.498, 0.498)}
++    assert intersect(hardware, model, 0.0) == {"a": (-1.0, 1.0), "b": (-0.5, 0.5)}
++
++
++@pytest.mark.parametrize(
++    "hardware,model,margin",
++    [
++        ({"a": (-1.0, 1.0)}, {}, 0.002),
++        ({"a": (-1.0, 1.0)}, {"a": (-1.0, 1.0)}, -0.001),
++        ({"a": (-1.0, 1.0)}, {"a": (-1.0, 1.0)}, float("nan")),
++        ({"a": (-float("inf"), 1.0)}, {"a": (-1.0, 1.0)}, 0.002),
++        ({"a": (-1.0, 0.0)}, {"a": (0.0, 1.0)}, 0.0),
++        ({"a": (0.0, 0.003)}, {"a": (0.0, 0.003)}, 0.002),
++    ],
++)
+ def test_invalid_or_empty_intersection_rejected(hardware, model, margin):
+     """Verify invalid or empty intersection rejected."""
+     with pytest.raises(ValueError):
+@@ -152,10 +180,14 @@ def test_invalid_or_empty_intersection_rejected(hardware, model, margin):
+ 
+ def test_guards_import_only_pure_standard_library_modules():
+     """Verify guards import only pure standard library modules."""
+-    root = Path(__file__).resolve().parents[1] / 'agx_arm_ctrl'
+-    for name in ['servo_guard.py', 'teach_guard.py']:
++    root = Path(__file__).resolve().parents[1] / "agx_arm_ctrl"
++    for name in ["servo_guard.py", "teach_guard.py"]:
+         tree = ast.parse((root / name).read_bytes())
+-        imported = {item.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+-                    for item in node.names}
+-        assert imported <= {'math', 'time'}
++        imported = {
++            item.name
++            for node in ast.walk(tree)
++            if isinstance(node, ast.Import)
++            for item in node.names
++        }
++        assert imported <= {"math", "time"}
+         assert not any(isinstance(node, ast.ImportFrom) for node in ast.walk(tree))
+diff --git a/src/agx_arm_ctrl/test/test_teach_guard.py b/src/agx_arm_ctrl/test/test_teach_guard.py
+index 9c56e68..0ca1e8a 100644
+--- a/src/agx_arm_ctrl/test/test_teach_guard.py
++++ b/src/agx_arm_ctrl/test/test_teach_guard.py
+@@ -1,16 +1,17 @@
+ """Read-only teach-exit checks with a simulated clock and feedback source."""
++
+ from types import SimpleNamespace as NS
+ from unittest.mock import Mock
+ import pytest
+ from agx_arm_ctrl.teach_guard import check_leader_still
+ 
+ 
+-@pytest.fixture(autouse=True, params=['production', 'debug'])
++@pytest.fixture(autouse=True, params=["production", "debug"])
+ def startup_mode(request, monkeypatch):
+     """Run every case in both modes with mode readers unavailable."""
+-    monkeypatch.setenv('AGX_MODE', request.param)
+-    monkeypatch.setitem(__import__('sys').modules, 'agx_studio_common.mode', None)
+-    monkeypatch.setitem(__import__('sys').modules, 'valve_detector.mode', None)
++    monkeypatch.setenv("AGX_MODE", request.param)
++    monkeypatch.setitem(__import__("sys").modules, "agx_studio_common.mode", None)
++    monkeypatch.setitem(__import__("sys").modules, "valve_detector.mode", None)
+ 
+ 
+ class Clock:
+@@ -18,7 +19,7 @@ class Clock:
+ 
+     def __init__(self):
+         """Start the simulated feedback timeline."""
+-        self.now = 100.
++        self.now = 100.0
+         self.sleeps = []
+ 
+     def read(self):
+@@ -31,15 +32,20 @@ class Clock:
+         self.now += seconds
+ 
+ 
+-def leader(clock, *, hz=10., age=0., values=None, frozen=False):
++def leader(clock, *, hz=10.0, age=0.0, values=None, frozen=False):
+     """Expose only the two read-only feedback methods."""
+-    arm = Mock(spec_set=['get_leader_joint_angles', 'get_arm_status'])
++    arm = Mock(spec_set=["get_leader_joint_angles", "get_arm_status"])
+     arm.get_leader_joint_angles.side_effect = lambda: NS(
+-        hz=hz, timestamp=(100. if frozen else clock.now)-age,
+-        msg=[0.] * 7 if values is None else values())
+-    arm.get_arm_status.return_value = NS(hz=10., msg=NS(
+-        arm_status=0, motion_status=0, err_status=0,
+-        communication_status_joint=[False] * 7))
++        hz=hz,
++        timestamp=(100.0 if frozen else clock.now) - age,
++        msg=[0.0] * 7 if values is None else values(),
++    )
++    arm.get_arm_status.return_value = NS(
++        hz=10.0,
++        msg=NS(
++            arm_status=0, motion_status=0, err_status=0, communication_status_joint=[False] * 7
++        ),
++    )
+     return arm
+ 
+ 
+@@ -48,21 +54,19 @@ def test_stationary_exit_needs_fresh_continuous_feedback():
+     clock = Clock()
+     arm = leader(clock)
+     check_leader_still(arm, 7, clock=clock.read, sleep=clock.sleep)
+-    assert .35 <= clock.now - 100. < .4
+-    assert all(value == .03 for value in clock.sleeps)
++    assert 0.35 <= clock.now - 100.0 < 0.4
++    assert all(value == 0.03 for value in clock.sleeps)
+     assert arm.get_leader_joint_angles.call_count >= 12
+     assert arm.get_arm_status.call_count == arm.get_leader_joint_angles.call_count
+-    assert {call[0] for call in arm.mock_calls} == {
+-        'get_leader_joint_angles', 'get_arm_status'}
++    assert {call[0] for call in arm.mock_calls} == {"get_leader_joint_angles", "get_arm_status"}
+ 
+ 
+-@pytest.mark.parametrize('hz,age', [(9.9, 0.), (10., .500001), (10., -.001)])
++@pytest.mark.parametrize("hz,age", [(9.9, 0.0), (10.0, 0.500001), (10.0, -0.001)])
+ def test_bad_feedback_rate_or_age_rejected(hz, age):
+     """Verify bad feedback rate or age rejected."""
+     clock = Clock()
+-    with pytest.raises(ValueError, match='反馈缺失或过期'):
+-        check_leader_still(leader(clock, hz=hz, age=age), 7,
+-                           clock=clock.read, sleep=clock.sleep)
++    with pytest.raises(ValueError, match="反馈缺失或过期"):
++        check_leader_still(leader(clock, hz=hz, age=age), 7, clock=clock.read, sleep=clock.sleep)
+     assert clock.sleeps == []
+ 
+ 
+@@ -76,36 +80,38 @@ def test_missing_feedback_rejected():
+         check_leader_still(arm, 7, clock=clock.read, sleep=clock.sleep)
+ 
+ 
+-@pytest.mark.parametrize('values', [[0.] * 6, [float('nan')] * 7, [float('inf')] * 7])
++@pytest.mark.parametrize("values", [[0.0] * 6, [float("nan")] * 7, [float("inf")] * 7])
+ def test_bad_joint_feedback_rejected(values):
+     """Verify bad joint feedback rejected."""
+     clock = Clock()
+-    with pytest.raises(ValueError, match='反馈不完整'):
+-        check_leader_still(leader(clock, values=lambda: values), 7,
+-                           clock=clock.read, sleep=clock.sleep)
++    with pytest.raises(ValueError, match="反馈不完整"):
++        check_leader_still(
++            leader(clock, values=lambda: values), 7, clock=clock.read, sleep=clock.sleep
++        )
+ 
+ 
+-@pytest.mark.parametrize('fault', [
+-    'missing', 'rate', 'arm_status', 'motion_status', 'err_status', 'communication'])
++@pytest.mark.parametrize(
++    "fault", ["missing", "rate", "arm_status", "motion_status", "err_status", "communication"]
++)
+ def test_abnormal_arm_status_rejected(fault):
+     """Verify abnormal arm status rejected."""
+     clock = Clock()
+     arm = leader(clock)
+     status = arm.get_arm_status.return_value
+-    if fault == 'missing':
++    if fault == "missing":
+         arm.get_arm_status.return_value = None
+-    elif fault == 'rate':
++    elif fault == "rate":
+         status.hz = 9.9
+-    elif fault == 'communication':
++    elif fault == "communication":
+         status.msg.communication_status_joint[3] = True
+     else:
+         setattr(status.msg, fault, 1)
+-    with pytest.raises(ValueError, match='状态异常'):
++    with pytest.raises(ValueError, match="状态异常"):
+         check_leader_still(arm, 7, clock=clock.read, sleep=clock.sleep)
+     assert clock.sleeps == []
+ 
+ 
+-@pytest.mark.parametrize('movement', ['displacement', 'velocity', 'drift'])
++@pytest.mark.parametrize("movement", ["displacement", "velocity", "drift"])
+ def test_moving_leader_cannot_exit_teach(movement):
+     """Verify moving leader cannot exit teach."""
+     clock = Clock()
+@@ -115,22 +121,22 @@ def test_moving_leader_cannot_exit_teach(movement):
+         """Produce deterministic moving joint feedback."""
+         index = frames[0]
+         frames[0] += 1
+-        if movement == 'displacement':
+-            value = 0. if index == 0 else .003
+-        elif movement == 'velocity':
+-            value = 0. if index == 0 else .0016
++        if movement == "displacement":
++            value = 0.0 if index == 0 else 0.003
++        elif movement == "velocity":
++            value = 0.0 if index == 0 else 0.0016
+         else:
+-            value = index * .0002
+-        return [value] + [0.] * 6
++            value = index * 0.0002
++        return [value] + [0.0] * 6
++
+     arm = leader(clock, values=values)
+-    with pytest.raises(ValueError, match='停稳机械臂'):
++    with pytest.raises(ValueError, match="停稳机械臂"):
+         check_leader_still(arm, 7, clock=clock.read, sleep=clock.sleep)
+-    assert clock.now - 100. < .4
++    assert clock.now - 100.0 < 0.4
+ 
+ 
+ def test_frozen_timestamps_cannot_be_mistaken_for_stillness():
+     """Verify frozen timestamps cannot be mistaken for stillness."""
+     clock = Clock()
+-    with pytest.raises(ValueError, match='未持续更新'):
+-        check_leader_still(leader(clock, frozen=True), 7,
+-                           clock=clock.read, sleep=clock.sleep)
++    with pytest.raises(ValueError, match="未持续更新"):
++        check_leader_still(leader(clock, frozen=True), 7, clock=clock.read, sleep=clock.sleep)
+diff --git a/test_support/agx_test_guard.py b/test_support/agx_test_guard.py
+new file mode 100644
+index 0000000..cbc7e92
+--- /dev/null
++++ b/test_support/agx_test_guard.py
+@@ -0,0 +1,62 @@
++"""Offline test boundaries: no CAN, live endpoints, processes or runtime writes."""
++import json
++import os
++from pathlib import Path
++import socket
++import sys
++
++_INSTALLED = False
++_REAL_HOME = Path.home().resolve()
++LIVE_PORTS = {8082, 8083, 8094}
++LOOPBACK = {'127.0.0.1', '::1', 'localhost'}
++
++
++class IsolationError(RuntimeError):
++    """An offline test attempted a live operation."""
++
++
++def enforce(event, args, reject):
++    """Validate one Python audit event without performing the attempted action."""
++    if event == 'socket.__new__' and len(args) > 1 and args[1] == getattr(socket, 'AF_CAN', 29):
++        reject(event, 'CAN sockets are forbidden')
++    if event in {'subprocess.Popen', 'os.system', 'os.posix_spawn', 'os.posix_spawnp'}:
++        reject(event, 'process creation is forbidden inside tests')
++    if event in {'socket.connect', 'socket.sendto', 'socket.bind'}:
++        address = args[-1]
++        if isinstance(address, tuple):
++            if str(address[0]) not in LOOPBACK or (len(address) > 1 and address[1] in LIVE_PORTS):
++                reject(event, 'non-loopback or live control endpoint')
++    if event == 'open' and isinstance(args[0], (str, bytes)):
++        path = os.path.realpath(os.fsdecode(args[0]))
++        mode = args[1] if len(args) > 1 else None
++        flags = args[2] if len(args) > 2 else 0
++        writing = ((isinstance(mode, str) and any(c in mode for c in 'wax+')) or
++                   (isinstance(flags, int) and bool(flags & (
++                       os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC))))
++        private = str(_REAL_HOME / '.config/agx-studio')
++        runtime = str(_REAL_HOME / 'agx_arm_ws')
++        def inside(root):
++            return path == root or path.startswith(root + os.sep)
++        if inside(private):
++            reject(event, 'live private configuration is forbidden')
++        if writing and any(inside(root) for root in [runtime, '/etc', '/sys']):
++            reject(event, 'live runtime/system writes are forbidden')
++
++
++def install(log_path):
++    """Install once per pytest process; parent colcon/build processes remain usable."""
++    global _INSTALLED
++    if _INSTALLED:
++        return
++    log_path = Path(log_path).resolve()
++    if not str(log_path).startswith('/tmp/'):
++        raise ValueError('isolation log must be under /tmp')
++    log_path.parent.mkdir(parents=True, exist_ok=True)
++
++    def reject(event, detail):
++        with log_path.open('a') as stream:
++            stream.write(json.dumps({'event': event, 'detail': detail}) + '\n')
++        raise IsolationError('AGX offline test blocked: ' + detail)
++
++    sys.addaudithook(lambda event, args: enforce(event, args, reject))
++    _INSTALLED = True
+diff --git a/test_support/agx_test_plugin.py b/test_support/agx_test_plugin.py
+new file mode 100644
+index 0000000..6abbdc2
+--- /dev/null
++++ b/test_support/agx_test_plugin.py
+@@ -0,0 +1,52 @@
++"""Shared pytest mode fixture and mandatory offline isolation."""
++import os
++from pathlib import Path
++import tempfile
++import unittest
++import pytest
++from agx_test_guard import install
++
++
++def pytest_addoption(parser):
++    """Select a matrix leg or parameterize ordinary pytest functions by default."""
++    parser.addoption('--agx-startup-mode', choices=['production', 'debug'], default=None)
++    parser.addoption('--agx-isolation-log', default='/tmp/agx-test-isolation.jsonl')
++
++
++def pytest_configure(config):
++    """Install isolation before importing test modules and register markers."""
++    install(config.getoption('--agx-isolation-log'))
++    home = Path(tempfile.mkdtemp(prefix='agx-pytest-home-', dir='/tmp'))
++    os.environ.update(HOME=str(home), XDG_CONFIG_HOME=str(home / '.config'),
++                      XDG_STATE_HOME=str(home / '.local/state'))
++    for marker in ['hardware: manual operator-only verification, excluded offline',
++                   'copyright: license check', 'linter: static quality check',
++                   'flake8: Python style check', 'pep257: docstring check']:
++        config.addinivalue_line('markers', marker)
++
++
++def pytest_generate_tests(metafunc):
++    """Parameterize pytest functions; unittest cases use separate process matrix legs."""
++    if 'agx_startup_mode' not in metafunc.fixturenames:
++        return
++    if metafunc.cls is not None and issubclass(metafunc.cls, unittest.TestCase):
++        return
++    selected = metafunc.config.getoption('--agx-startup-mode')
++    modes = [selected] if selected else ['production', 'debug']
++    metafunc.parametrize('agx_startup_mode', modes, indirect=True)
++
++
++@pytest.fixture(autouse=True)
++def agx_startup_mode(request, monkeypatch):
++    """Start every case in the selected mode, including unittest autouse fixtures."""
++    mode = getattr(request, 'param', None) or request.config.getoption('--agx-startup-mode')
++    mode = mode or 'production'
++    monkeypatch.setenv('AGX_MODE', mode)
++    return mode
++
++
++def pytest_collection_modifyitems(items):
++    """Never execute physical operator procedures in the offline suite."""
++    for item in items:
++        if item.get_closest_marker('hardware'):
++            item.add_marker(pytest.mark.skip(reason='manual hardware procedure; never run offline'))
+-- 
+2.34.1
+

@@ -1,0 +1,24 @@
+<div id="customPoseManager" style="margin:12px 0"><div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>位置名称 <input id="customPoseName" maxlength="40" placeholder="例如 阀门一 观察位" style="width:200px;padding:8px"></label><button type="button" id="customPoseSave">记录当前位置并保存</button><button type="button" id="customPoseRefresh" class="secondary">刷新列表</button><button type="button" id="customPoseStop" class="stop">停止运动</button></div><p id="customPoseMessage" class="hint" role="status">等待当前关节反馈</p><div id="customPoseList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px"></div></div>
+<script>
+(()=>{
+ function init(){
+ const by=id=>document.getElementById(id),box=by('customPoseList'),message=by('customPoseMessage');let rows=[],pending=false;
+ const say=text=>message.textContent=text;
+ async function request(body){const r=await fetch('/api/arm/poses',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)}:{cache:'no-store',signal:AbortSignal.timeout(5000)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'位置操作失败');return d;}
+ function busy(){return typeof armData==='undefined'||!armData?.telemetry?.fresh||Boolean(armData?.telemetry?.busy||armData?.telemetry?.holding||armData?.telemetry?.controller_active||armData?.saved_pose?.active||sharedRecovery?.active||savedPosePending);}
+ function render(){box.replaceChildren();if(!rows.length){const p=document.createElement('p');p.textContent='尚无自定义位置。填写名称后记录当前七关节角。';box.append(p);}
+ for(const row of rows){const card=document.createElement('div');card.style.cssText='padding:10px;border:1px solid #dfe3e7;border-radius:8px;background:white';const title=document.createElement('strong');title.textContent=row.name;const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看七关节角';const data=document.createElement('p');data.style.cssText='overflow-wrap:anywhere;font-size:12px';data.textContent=row.joint_names.map((n,i)=>'J'+(i+1)+' '+(row.joint_rad[i]*180/Math.PI).toFixed(3)+'?').join(' ? ');detail.append(summary,data);
+ const go=document.createElement('button');go.type='button';go.textContent='一键到达';go.dataset.customGo='1';go.style.marginRight='8px';go.onclick=()=>move(row);
+ const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='删除';del.dataset.customEdit='1';del.onclick=async()=>{if(pending||busy())return say('请检查当前控制状态并稍后重试');if(!confirm('删除位置“'+row.name+'”？'))return;pending=true;try{await request({action:'delete',id:row.id});await refresh();say('请检查当前控制状态并稍后重试');}catch(e){say(e.message);}finally{pending=false;}};card.append(title,detail,go,del);box.append(card);}}
+ async function refresh(){try{const d=await request();rows=d.data.poses;render();say('已保存 '+rows.length+' 个位置。保存不会移动机械臂，重启后仍保留。');}catch(e){say(e.message);}}
+ async function move(row){if(pending||busy())return say('请检查当前控制状态并稍后重试');const reason=returnBlockReason();if(reason)return say(reason);const speed=Number(by('recognitionSpeedDeg').value);if(!Number.isFinite(speed)||speed<=0)return say('请检查当前控制状态并稍后重试');if(!confirm('规划到达“'+row.name+'”。请确认底盘停稳、空间无人、急停可用。'))return;
+ pending=true;savedPosePending=true;sharedRecoverySeq=++armSeq;savedPoseSequence=sharedRecoverySeq;sharedRecoveryError=null;say('请检查当前控制状态并稍后重试');
+ try{sharedRecovery=await recoveryApi('return',{pose_id:row.id,seq:sharedRecoverySeq,speed_deg_s:speed,site_safe:true});say(sharedRecovery.message||'已提交，请观察真实反馈');}catch(e){if(e.serverRejected)sharedRecoverySeq=null;say(e.message);}finally{savedPosePending=false;pending=false;}}
+ by('customPoseSave').onclick=async()=>{if(pending||busy())return say('请检查当前控制状态并稍后重试');const name=by('customPoseName').value.trim();if(!name)return say('请检查当前控制状态并稍后重试');pending=true;try{const d=await request({action:'save',name});by('customPoseName').value='';await refresh();say('已保存当前位置“'+d.data.name+'”');}catch(e){say(e.message);}finally{pending=false;}};
+ by('customPoseRefresh').onclick=refresh;by('customPoseStop').onclick=()=>{stopSharedRecovery();armAction('stop');say('请检查当前控制状态并稍后重试');};
+ setInterval(()=>{const blocked=pending||busy();by('customPoseSave').disabled=blocked;for(const b of box.querySelectorAll('[data-customGo],[data-customEdit]'))b.disabled=blocked;if(sharedRecovery?.active&&sharedRecovery.pose_id?.startsWith('custom-'))say(sharedRecovery.message||'请检查设备状态');},500);
+ refresh();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>

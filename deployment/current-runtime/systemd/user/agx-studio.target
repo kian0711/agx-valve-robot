@@ -1,0 +1,6 @@
+[Unit]
+Description=AGX Studio camera, valve detection, arm feedback and web
+Wants=agx-web.service agx-camera.service agx-valve-detector.service agx-arm-driver.service agx-arm-planning.service agx-arm-servo.service
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+index bc728cc..2ad1ae9 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+@@ -577,7 +577,7 @@ class AgxArmRosNode(Node):
+             # Joint position mode is selected once; each bounded sample follows it.
+             self.agx_arm.move_j(target)
+             from agx_studio_common.stop_trace import stamp_target
+-            stamp_target(self.servo_diagnostics)
++            stamp_target(self.servo_diagnostics, node=self)
+             self.servo_diagnostics["command_mode"] = "J bounded Servo stream"
+             self.servo_diagnostics["sdk_frames"] = self.servo_diagnostics.get("sdk_frames", 0) + 1
+             self.servo_diagnostics["last_command_q"] = list(target)

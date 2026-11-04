@@ -20,18 +20,18 @@ from .revo2_touch import Revo2TouchWrapper
 
 __all__ = [
     # AgxGripper
-    'AgxGripperWrapper',
-    'GripperStatus',
-    'GripperCtrlStatus',
-    'GripperTeachingParam',
+    "AgxGripperWrapper",
+    "GripperStatus",
+    "GripperCtrlStatus",
+    "GripperTeachingParam",
     # Revo2
-    'Revo2Wrapper',
-    'HandStatus',
-    'FingerPosition',
-    'FingerSpeed',
-    'FingerCurrent',
+    "Revo2Wrapper",
+    "HandStatus",
+    "FingerPosition",
+    "FingerSpeed",
+    "FingerCurrent",
     # Revo2 Pro
-    'Revo2ProWrapper',
+    "Revo2ProWrapper",
     # Revo2 Touch
-    'Revo2TouchWrapper',
+    "Revo2TouchWrapper",
 ]

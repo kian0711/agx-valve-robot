@@ -1,7 +1,8 @@
+from source_layout import source_file, implementation_sources
 import ast,math,time,types
 from pathlib import Path
 import pytest
-P=Path(__file__).parents[1]/'valve_detector/arm_bridge.py'
+P=source_file('arm_bridge')
 NS=types.SimpleNamespace
 @pytest.mark.parametrize('status,error,communication,expected',[(0,0,[],True),(1,0,[],False),(6,0,[],False),(0,1,[],False),(0,0,[True],False)])
 def test_real_health_checks_drive_status(status,error,communication,expected):

@@ -1,0 +1,33 @@
+From cbc4214e909ca9ed02d07f1a2906dd0242a9e391 Mon Sep 17 00:00:00 2001
+From: kian <pengyu9711@163.com>
+Date: Mon, 19 Oct 2026 17:08:35 +0800
+Subject: [PATCH 3/3] Declare safety trajectory and shared-mode runtime
+ dependencies
+
+---
+ src/agx_arm_ctrl/package.xml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/agx_arm_ctrl/package.xml b/src/agx_arm_ctrl/package.xml
+index d73d268..4228863 100644
+--- a/src/agx_arm_ctrl/package.xml
++++ b/src/agx_arm_ctrl/package.xml
+@@ -11,6 +11,8 @@
+   <depend>sensor_msgs</depend>
+   <depend>geometry_msgs</depend>
+   <depend>std_srvs</depend>
++  <depend>std_msgs</depend>
++  <depend>trajectory_msgs</depend>
+   <depend>builtin_interfaces</depend>
+   <depend>agx_arm_msgs</depend>
+   <depend>launch</depend>
+@@ -23,6 +25,9 @@
+   <test_depend>ament_pep257</test_depend>
+   <test_depend>python3-pytest</test_depend>
+ 
++  <exec_depend>python3-yaml</exec_depend>
++
++  <exec_depend>agx_studio_common</exec_depend>
+   <export>
+     <build_type>ament_python</build_type>
+   </export>

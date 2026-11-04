@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*-coding:utf8-*-
+from typing import TYPE_CHECKING
 import time
 import rclpy
 import math
@@ -7,6 +8,7 @@ import yaml
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 import re
+from .mode_logging import log_startup
 import threading
 import json
 from typing import Optional
@@ -23,15 +25,23 @@ from builtin_interfaces.msg import Time
 from std_srvs.srv import SetBool, Empty
 from std_msgs.msg import Bool, String
 from trajectory_msgs.msg import JointTrajectory
-from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint, intersect_position_limits
+from agx_arm_ctrl.servo_guard import (
+    CONTINUOUS_FEEDBACK_LEASH_RAD, validate_servo_stream_setpoint,
+    intersect_position_limits, anchored_servo_stream_target,
+)
 from agx_arm_ctrl.teach_guard import check_leader_still
+from agx_arm_ctrl.rolling_segment import RollingSegment
+from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
 from geometry_msgs.msg import Pose, PoseStamped, PoseArray
 from scipy.spatial.transform import Rotation as R
 
 from agx_arm_msgs.msg import (
-    AgxArmStatus, GripperStatus,
-    HandStatus, HandCmd, HandPositionTimeCmd,
-    MoveMITMsg
+    AgxArmStatus,
+    GripperStatus,
+    HandStatus,
+    HandCmd,
+    HandPositionTimeCmd,
+    MoveMITMsg,
 )
 from agx_arm_ctrl.effector import (
     AgxGripperWrapper,
@@ -73,48 +83,49 @@ REVO2_FINGER_POSITION_MAX = {
 
 REVO2_BRIDGE_FINGER_POSITION_MAX = {
     "thumb_base": 889,
-    "thumb_tip": 478, # 599
+    "thumb_tip": 478,  # 599
     "index_finger": 809,
     "middle_finger": 809,
     "ring_finger": 809,
     "pinky_finger": 809,
 }
 
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from pyAgxArm.api.agx_arm_factory import PiperCanDefaultConfig
+
 
 class AgxArmRosNode(Node):
 
     def __init__(self):
         super().__init__("agx_arm_ctrl_single_node")
+        log_startup(self.get_logger())
 
-        ### ros parameters
+        # ros parameters
         self._declare_parameters()
         self._load_parameters()
         self._log_parameters()
 
-        ### AgxArmFactory
+        # AgxArmFactory
         self._init_agx_arm()
 
-        ### effector
+        # effector
         self._init_effector()
 
-        ### publishers
+        # publishers
         self._setup_publishers()
 
-        ### subscribers
+        # subscribers
         self._setup_subscribers()
 
-        ### services
+        # services
         self._setup_services()
 
-        ### publisher thread
+        # publisher thread
         self.publisher_thread = threading.Thread(target=self._publish_thread)
         self.publisher_thread.start()
 
-    ### initialization methods
+    # initialization methods
     def _declare_parameters(self):
         self.declare_parameter("can_port", "can0")
         self.declare_parameter("arm_type", "piper")
@@ -147,14 +158,14 @@ class AgxArmRosNode(Node):
 
         if self.arm_type not in ArmModel.__dict__.values():
             self.get_logger().error(
-                f"Unsupported arm_type '{self.arm_type}', expected one of {list(ArmModel.__dict__.values())}."
+                f"Unsupported arm_type '{self.arm_type}', "
+                f"expected one of {list(ArmModel.__dict__.values())}."
             )
             exit(1)
 
         if self.fw_version and not re.fullmatch(r"v\d{3,4}", self.fw_version):
             self.get_logger().error(
-                "fw_version must use v followed by 3 or 4 digits, "
-                "for example v190 or v1891"
+                "fw_version must use v followed by 3 or 4 digits, " "for example v190 or v1891"
             )
             exit(1)
 
@@ -162,18 +173,17 @@ class AgxArmRosNode(Node):
         self.firmware_profile = None
         if self.fw_version:
             self.firmware_version = self._expand_fw_version(self.fw_version)
-            self.firmware_profile = self._resolve_firmware_profile(
-                self.firmware_version
-            )
+            self.firmware_profile = self._resolve_firmware_profile(self.firmware_version)
 
         if self.gripper_default_effort < 0:
             self.get_logger().warn(
-                f"gripper_default_effort should be greater than 0, but got {self.gripper_default_effort}. "
+                "gripper_default_effort should be greater than 0, "
+                f"but got {self.gripper_default_effort}. "
                 "Setting it to default value 1.0"
             )
             self.gripper_default_effort = 1.0
 
-        ### variables
+        # variables
         self.is_piper = "piper" in self.arm_type
         self.is_nero = "nero" in self.arm_type
         self.is_switch_seamlessly = True
@@ -182,9 +192,11 @@ class AgxArmRosNode(Node):
         self.control_ready = False
         self.drag_teach_active = False
         self.servo_active = False
-        self.servo_error = ''
+        self.servo_segment = None
+        self.servo_velocity_filter = None
+        self.servo_error = ""
         self.servo_diagnostics = {}
-        self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.
+        self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.0
         self._control_ready_logged = False
         self.cpv_cv_configured_joints = set()
         self.arm_joint_names = list()
@@ -199,7 +211,9 @@ class AgxArmRosNode(Node):
         if 0 < self.speed_percent <= 100:
             self.get_logger().info(f"speed_percent: {self.speed_percent}")
         if self.fw_version:
-            self.get_logger().info(f"fw_version: {self.fw_version}, {self.firmware_version}, {self.firmware_profile}")
+            self.get_logger().info(
+                f"fw_version: {self.fw_version}, {self.firmware_version}, {self.firmware_profile}"
+            )
         self.get_logger().info(f"pub_rate: {self.pub_rate}")
         self.get_logger().info(f"enable_timeout: {self.enable_timeout}")
         self.get_logger().info(f"effector_type: {self.effector_type}")
@@ -223,20 +237,36 @@ class AgxArmRosNode(Node):
         self.agx_arm.connect()
 
         self.arm_joint_names = list(config["joint_limits"].keys())
-        self.arm_limits = dict(config['joint_limits'])
+        self.arm_limits = dict(config["joint_limits"])
         if self.is_nero:
             import xml.etree.ElementTree as ET
-            model_path=Path(get_package_share_directory('agx_arm_description'))/'agx_arm_urdf/nero/urdf/nero_description.urdf'
-            position_limits={j.attrib['name']:(float(j.find('limit').attrib['lower']),float(j.find('limit').attrib['upper']))
-                             for j in ET.parse(model_path).findall('joint') if j.attrib['type']=='revolute'}
-            self.arm_limits=intersect_position_limits(self.arm_limits,position_limits)
 
-        model_path=Path(get_package_share_directory('agx_arm_moveit'))/'config/joint_limits.yaml'
-        model_limits=yaml.safe_load(model_path.read_text())['joint_limits']
-        self.arm_velocity_limits={name:float(model_limits[name]['max_velocity']) for name in self.arm_limits}
-        if any(not model_limits[name].get('has_velocity_limits') or not math.isfinite(v) or v<=0
-               for name,v in self.arm_velocity_limits.items()):
-            raise ValueError('模型关节速度上限无效')
+            model_path = (
+                Path(get_package_share_directory("agx_arm_description"))
+                / "agx_arm_urdf/nero/urdf/nero_description.urdf"
+            )
+            position_limits = {
+                j.attrib["name"]: (
+                    float(j.find("limit").attrib["lower"]),
+                    float(j.find("limit").attrib["upper"]),
+                )
+                for j in ET.parse(model_path).findall("joint")
+                if j.attrib["type"] == "revolute"
+            }
+            self.arm_limits = intersect_position_limits(self.arm_limits, position_limits)
+
+        model_path = (
+            Path(get_package_share_directory("agx_arm_moveit")) / "config/joint_limits.yaml"
+        )
+        model_limits = yaml.safe_load(model_path.read_text())["joint_limits"]
+        self.arm_velocity_limits = {
+            name: float(model_limits[name]["max_velocity"]) for name in self.arm_limits
+        }
+        if any(
+            not model_limits[name].get("has_velocity_limits") or not math.isfinite(v) or v <= 0
+            for name, v in self.arm_velocity_limits.items()
+        ):
+            raise ValueError("模型关节速度上限无效")
         self.arm_joint_count = self.agx_arm.joint_nums
 
         if self.auto_enable:
@@ -260,10 +290,11 @@ class AgxArmRosNode(Node):
                 exit(1)
 
             self.firmware_version = firmware["software_version"]
-            self.firmware_profile = self._resolve_firmware_profile(
-                self.firmware_version
+            self.firmware_profile = self._resolve_firmware_profile(self.firmware_version)
+            self.get_logger().info(
+                f"fw_version: {self.firmware_profile}, {self.firmware_version}, "
+                f"{self.firmware_profile}"
             )
-            self.get_logger().info(f"fw_version: {self.firmware_profile}, {self.firmware_version}, {self.firmware_profile}")
 
         if self.is_piper:
             self.is_switch_seamlessly = not (
@@ -277,8 +308,10 @@ class AgxArmRosNode(Node):
         if not self.fw_version and self.firmware_profile != PiperFW.DEFAULT:
             self.agx_arm.disconnect()
             config = create_agx_arm_config(
-                robot=self.arm_type, comm="can", channel=self.can_port,
-                firmeware_version=self.firmware_profile
+                robot=self.arm_type,
+                comm="can",
+                channel=self.can_port,
+                firmeware_version=self.firmware_profile,
             )
             self.agx_arm = AgxArmFactory.create_arm(config)
             self.agx_arm.connect()
@@ -297,10 +330,7 @@ class AgxArmRosNode(Node):
     def _expand_fw_version(self, firmware_version):
         compact_version = firmware_version[1:]
         if "piper" in self.arm_type:
-            return (
-                f"S-V{compact_version[0]}.{compact_version[1]}-"
-                f"{compact_version[2]}"
-            )
+            return f"S-V{compact_version[0]}.{compact_version[1]}-" f"{compact_version[2]}"
         return f"{compact_version[0]}.{compact_version[1:]}"
 
     def _init_effector(self):
@@ -323,9 +353,7 @@ class AgxArmRosNode(Node):
                 self.hand = None
         elif self.effector_type in ("revo2_pro", "revo2_touch"):
             wrapper_class = (
-                Revo2ProWrapper
-                if self.effector_type == "revo2_pro"
-                else Revo2TouchWrapper
+                Revo2ProWrapper if self.effector_type == "revo2_pro" else Revo2TouchWrapper
             )
             hand_name = "Revo2 Pro" if self.effector_type == "revo2_pro" else "Revo2 Touch"
             self.hand = wrapper_class(self.agx_arm, hand_side=self.revo2_type)
@@ -352,27 +380,27 @@ class AgxArmRosNode(Node):
         return REVO2_RIGHT_HAND_JOINT_NAMES
 
     def _setup_publishers(self):
-        self.servo_active_pub = self.create_publisher(Bool,'feedback/servo_jog_active',1)
-        self.servo_error_pub = self.create_publisher(String,'feedback/servo_jog_status',1)
-        self.servo_diag_pub = self.create_publisher(String,'feedback/servo_jog_diagnostics',1)
-        self.create_timer(.2,lambda:self.servo_diag_pub.publish(String(data=json.dumps(self.servo_diagnostics))))
-        self.create_timer(.1, lambda: self.servo_active_pub.publish(Bool(data=self.servo_active)))
-        self.create_timer(.1, lambda: self.servo_error_pub.publish(String(data=self.servo_error)))
-        self.create_timer(.02, self._servo_watchdog)
-        self.drag_teach_pub = self.create_publisher(Bool, 'feedback/drag_teach_active', 10)
-        self.create_timer(.5, lambda: self.drag_teach_pub.publish(Bool(data=self.drag_teach_active)))
-        self.joint_states_pub = self.create_publisher(
-            JointState, "feedback/joint_states", 1
+        self.servo_active_pub = self.create_publisher(Bool, "feedback/servo_jog_active", 1)
+        self.servo_error_pub = self.create_publisher(String, "feedback/servo_jog_status", 1)
+        self.servo_diag_pub = self.create_publisher(String, "feedback/servo_jog_diagnostics", 1)
+        self.create_timer(
+            0.2,
+            lambda: self.servo_diag_pub.publish(String(data=json.dumps(self.servo_diagnostics))),
         )
+        self.create_timer(0.1, lambda: self.servo_active_pub.publish(Bool(data=self.servo_active)))
+        self.create_timer(0.1, lambda: self.servo_error_pub.publish(String(data=self.servo_error)))
+        self.create_timer(0.02, self._servo_watchdog)
+        self.create_timer(0.01, self._servo_sample)
+        self.drag_teach_pub = self.create_publisher(Bool, "feedback/drag_teach_active", 10)
+        self.create_timer(
+            0.5, lambda: self.drag_teach_pub.publish(Bool(data=self.drag_teach_active))
+        )
+        self.joint_states_pub = self.create_publisher(JointState, "feedback/joint_states", 1)
         # self.flange_pose_pub = self.create_publisher(
         #     PoseStamped, "feedback/flange_pose", 1
         # )
-        self.tcp_pose_pub = self.create_publisher(
-            PoseStamped, "feedback/tcp_pose", 1
-        )
-        self.arm_status_pub = self.create_publisher(
-            AgxArmStatus, "feedback/arm_status", 1
-        )
+        self.tcp_pose_pub = self.create_publisher(PoseStamped, "feedback/tcp_pose", 1)
+        self.arm_status_pub = self.create_publisher(AgxArmStatus, "feedback/arm_status", 1)
         self.leader_joint_states_pub = self.create_publisher(
             JointState, "feedback/leader_joint_states", 1
         )
@@ -381,50 +409,36 @@ class AgxArmRosNode(Node):
                 GripperStatus, "feedback/gripper_status", 1
             )
         if self.hand is not None and self.effector_type == "revo2":
-            self.hand_status_pub = self.create_publisher(
-                HandStatus, "feedback/hand_status", 1
-            )
+            self.hand_status_pub = self.create_publisher(HandStatus, "feedback/hand_status", 1)
 
     def _setup_subscribers(self):
-        self.create_subscription(JointTrajectory, '/agx_servo/trajectory', self._servo_trajectory, 1)
-        self.create_subscription(Bool, '/agx_servo/driver_lease', self._servo_lease, 1)
+        self.create_subscription(
+            JointTrajectory, "/agx_servo/trajectory", self._servo_trajectory, 1
+        )
+        self.create_subscription(Bool, "/agx_servo/driver_lease", self._servo_lease, 1)
         self.create_subscription(
             JointState, "control/joint_states", self._joint_states_callback, 1
         )
-        self.create_subscription(
-            JointState, "control/move_j", self._move_j_callback, 1
-        )
-        self.create_subscription(
-            PoseStamped, "control/move_p", self._move_p_callback, 1
-        )
-        self.create_subscription(
-            PoseStamped, "control/move_l", self._move_l_callback, 1
-        )
-        self.create_subscription(
-            PoseArray, "control/move_c", self._move_c_callback, 1
-        )
-        self.create_subscription(
-            JointState, "control/move_js", self._move_js_callback, 1
-        )
+        self.create_subscription(JointState, "control/move_j", self._move_j_callback, 1)
+        self.create_subscription(PoseStamped, "control/move_p", self._move_p_callback, 1)
+        self.create_subscription(PoseStamped, "control/move_l", self._move_l_callback, 1)
+        self.create_subscription(PoseArray, "control/move_c", self._move_c_callback, 1)
+        self.create_subscription(JointState, "control/move_js", self._move_js_callback, 1)
         if hasattr(self.agx_arm, "move_cpv_pos"):
-            self.create_subscription(
-                JointState, "control/move_cpv", self._move_cpv_callback, 1
-            )
-        self.create_subscription(
-            MoveMITMsg, "control/move_mit", self._move_mit_callback, 1
-        )
+            self.create_subscription(JointState, "control/move_cpv", self._move_cpv_callback, 1)
+        self.create_subscription(MoveMITMsg, "control/move_mit", self._move_mit_callback, 1)
         if self.hand is not None and self.effector_type == "revo2":
+            self.create_subscription(HandCmd, "control/hand", self._hand_cmd_callback, 1)
             self.create_subscription(
-                HandCmd, "control/hand", self._hand_cmd_callback, 1
-            )
-            self.create_subscription(
-                HandPositionTimeCmd, "control/hand_position_time", 
-                self._hand_position_time_cmd_callback, 1
+                HandPositionTimeCmd,
+                "control/hand_position_time",
+                self._hand_position_time_cmd_callback,
+                1,
             )
 
     def _setup_services(self):
-        self.create_service(SetBool, 'servo_jog_enable', self._servo_gate)
-        self.create_service(SetBool, 'drag_teach', self._drag_teach_callback)
+        self.create_service(SetBool, "servo_jog_enable", self._servo_gate)
+        self.create_service(SetBool, "drag_teach", self._drag_teach_callback)
         self.create_service(SetBool, "enable_agx_arm", self._enable_callback)
         self.create_service(SetBool, "control_enable", self._control_gate_callback)
         self.create_service(Empty, "move_home", self._move_home_callback)
@@ -432,45 +446,71 @@ class AgxArmRosNode(Node):
         if not self.is_switch_seamlessly:
             self.create_service(Empty, "exit_teach_mode", self._exit_teach_mode_callback)
 
-    ### utility methods
+    # utility methods
     def _servo_gate(self, request, response):
         try:
             if request.data:
                 if self.drag_teach_active or not self._check_arm_ready():
-                    raise ValueError('请退出示教并等待正常关节反馈')
+                    raise ValueError("请退出示教并等待正常关节反馈")
                 if not self.agx_arm.get_joint_enable_status(255):
-                    raise ValueError('请先使能机械臂')
+                    raise ValueError("请先使能机械臂")
                 status = self.agx_arm.get_arm_status()
                 if status is None or status.hz < 10 or status.msg.arm_status != 0:
-                    raise ValueError('机械臂状态异常')
+                    raise ValueError("机械臂状态异常")
                 self.agx_arm.set_speed_percent(self.speed_percent or 100)
                 self.control_enabled = False
-                self.servo_started_at = self.servo_lease_at = self.servo_packet_at = time.monotonic()
-                self.servo_error = ''
+                self.servo_started_at = self.servo_lease_at = self.servo_packet_at = (
+                    time.monotonic()
+                )
+                self.servo_error = ""
                 q = self.agx_arm.get_joint_angles()
-                self.servo_diagnostics = {'sdk_frames':0,'start_q':list(q.msg) if q else [],'started_at':time.time()}
+                if q is None or q.hz < 10:
+                    raise ValueError("正常关节反馈不可用")
+                self.servo_diagnostics = {
+                    "sdk_frames": 0,
+                    "start_q": list(q.msg) if q else [],
+                    "started_at": time.time(),
+                }
+                self.servo_segment = None
+                self.servo_velocity_filter = ServoVelocityFilter(len(self.arm_joint_names))
+                self.servo_sample_at = time.monotonic()
+                self.agx_arm.set_motion_mode('j')
+                self.agx_arm.set_auto_set_motion_mode_enabled(False)
                 self.servo_active = True
             else:
-                self._halt_servo('连续点动已停止')
+                self._halt_servo("连续点动已停止")
             response.success = True
-            response.message = '连续点动入口已开启' if request.data else '连续点动入口已关闭'
+            response.message = "连续点动入口已开启" if request.data else "连续点动入口已关闭"
         except Exception as exc:
             response.success = False
             response.message = str(exc)
         return response
 
     def _halt_servo(self, reason):
+        from agx_studio_common.stop_trace import trace_stop
         was_active = self.servo_active
+        self.servo_segment = None
+        self.servo_velocity_filter = None
         self.servo_active = False
         self.control_enabled = False
         if was_active:
+            trace_stop(self, 'driver_gate_closed',
+                       session_started_at=self.servo_diagnostics.get('started_at'),
+                       sdk_frames=self.servo_diagnostics.get('sdk_frames'),
+                       last_sdk_target_wall_ns=self.servo_diagnostics.get(
+                           'last_sdk_target_wall_ns'),
+                       last_sdk_target_monotonic_ns=self.servo_diagnostics.get(
+                           'last_sdk_target_monotonic_ns'))
+            self.agx_arm.set_auto_set_motion_mode_enabled(True)
             self.servo_error = reason
             q = self.agx_arm.get_joint_angles()
-            self.servo_diagnostics['stop_reason'] = reason
+            self.servo_diagnostics["stop_reason"] = reason
             if q is not None:
-                self.servo_diagnostics['final_q'] = list(q.msg)
+                self.servo_diagnostics["final_q"] = list(q.msg)
             if q is not None and q.hz >= 10 and self.agx_arm.is_ok():
                 self.agx_arm.move_j(list(q.msg))
+                trace_stop(self, 'driver_hold_submitted')
+            trace_stop(self, 'driver_halt_complete')
             self.get_logger().info(reason)
 
     def _servo_lease(self, msg):
@@ -478,77 +518,169 @@ class AgxArmRosNode(Node):
             if msg.data:
                 self.servo_lease_at = time.monotonic()
             else:
-                self._halt_servo('按键松开，连续点动停止')
+                self._halt_servo("按键松开，连续点动停止")
 
     def _servo_watchdog(self):
         if self.servo_active:
             now = time.monotonic()
-            if now-self.servo_lease_at > .2 or (now-self.servo_started_at > .5 and now-self.servo_packet_at > .2):
-                self._halt_servo('连续点动指令超时，已停止')
+            if now - self.servo_lease_at > 0.2 or (
+                now - self.servo_started_at > 0.5 and now - self.servo_packet_at > 0.2
+            ):
+                self._halt_servo("连续点动指令超时，已停止")
 
     def _servo_trajectory(self, msg):
         if not self.servo_active:
             return
         try:
-            if self.drag_teach_active or time.monotonic()-self.servo_lease_at > .2:
-                raise ValueError('连续点动会话已失效')
+            if self.drag_teach_active or time.monotonic() - self.servo_lease_at > 0.2:
+                raise ValueError("连续点动会话已失效")
             if len(msg.points) != 1:
-                raise ValueError('连续点动只接受单帧 Servo 轨迹')
-            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec/1e9
+                raise ValueError("连续点动只接受单帧 Servo 轨迹")
+            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
             # Humble Servo intentionally stamps outgoing trajectories with
             # zero: execute immediately. Freshness is enforced by the short
             # output horizon, queue depth 1, and independent driver lease.
-            if stamp != 0. and abs(self.get_clock().now().nanoseconds/1e9-stamp) > .2:
-                raise ValueError('Servo 轨迹时间已过期')
-            horizon = msg.points[0].time_from_start.sec + msg.points[0].time_from_start.nanosec/1e9
-            if not 0. < horizon <= .1:
-                raise ValueError('Servo 单帧时间跨度无效')
+            if stamp != 0.0 and abs(self.get_clock().now().nanoseconds / 1e9 - stamp) > 0.2:
+                raise ValueError("Servo 轨迹时间已过期")
+            horizon = (
+                msg.points[0].time_from_start.sec + msg.points[0].time_from_start.nanosec / 1e9
+            )
+            if not 0.0 < horizon <= 0.1:
+                raise ValueError("Servo 单帧时间跨度无效")
             q = self.agx_arm.get_joint_angles()
             status = self.agx_arm.get_arm_status()
-            if q is None or q.hz < 10 or status is None or status.hz < 10 or status.msg.arm_status != 0:
-                raise ValueError('正常关节反馈不可用')
+            if (
+                q is None
+                or q.hz < 10
+                or status is None
+                or status.hz < 10
+                or status.msg.arm_status != 0
+            ):
+                raise ValueError("正常关节反馈不可用")
             point = msg.points[0]
-            actual = dict(zip(self.arm_joint_names,q.msg))
-            previous_q = self.servo_diagnostics.get('last_command_q')
-            previous = dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
-            elapsed = time.monotonic()-self.servo_packet_at if previous is not None else None
-            target = validate_servo_stream_setpoint(list(msg.joint_names),list(point.positions),list(point.velocities),actual,self.arm_limits,horizon,previous,elapsed,velocity_limits=self.arm_velocity_limits)
-            if any(abs(a-b)>1e-9 for a,b in zip(target,point.positions)):
-                self.servo_diagnostics['bounded_frames'] = self.servo_diagnostics.get('bounded_frames',0)+1
-            self.servo_diagnostics['peak_servo_velocity_rad_s'] = max(
-                self.servo_diagnostics.get('peak_servo_velocity_rad_s',0.),
-                max((abs(v) for v in point.velocities),default=0.))
-            # Servo already supplies checked, short position samples. The J
-            # planner restarts on each sample; JS is the SDK streaming path.
-            self.agx_arm.move_js(target)
-            self.servo_diagnostics['command_mode'] = 'JS bounded Servo stream' 
+            actual = dict(zip(self.arm_joint_names, q.msg))
+            previous_q = self.servo_diagnostics.get("last_segment_target_q")
+            previous = (
+                dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
+            )
+            elapsed = time.monotonic() - self.servo_packet_at if previous is not None else None
+            names, velocities = list(msg.joint_names), list(point.velocities)
+            validate_servo_stream_setpoint(
+                names, list(point.positions), velocities, actual, self.arm_limits,
+                horizon, previous, elapsed, velocity_limits=self.arm_velocity_limits,
+                feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD,
+            )
+            # Validate raw inputs above before updating filter state. Keep state
+            # in canonical joint order even if Servo changes message ordering.
+            raw_by_name = dict(zip(names, velocities))
+            dt = min(horizon, .05) if elapsed is None else elapsed
+            filtered = self.servo_velocity_filter.update(
+                [raw_by_name[n] for n in self.arm_joint_names], dt)
+            filtered_by_name = dict(zip(self.arm_joint_names, filtered))
+            velocities = [filtered_by_name[n] for n in names]
+            self.servo_diagnostics['raw_velocity'] = [raw_by_name[n] for n in self.arm_joint_names]
+            self.servo_diagnostics['filtered_velocity'] = filtered
+            self.servo_diagnostics['velocity_filter_tau_ms'] = round(self.servo_velocity_filter.tau * 1000)
+            start = dict(zip(self.arm_joint_names, self.servo_diagnostics['start_q']))
+            integrated = anchored_servo_stream_target(
+                names, velocities, start, previous, elapsed, horizon,
+            )
+            target = validate_servo_stream_setpoint(
+                names, integrated, velocities, actual, self.arm_limits,
+                horizon, previous, elapsed, velocity_limits=self.arm_velocity_limits,
+                feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD,
+            )
+            if any(abs(a - b) > 1e-9 for a, b in zip(target, integrated)):
+                self.servo_diagnostics["bounded_frames"] = (
+                    self.servo_diagnostics.get("bounded_frames", 0) + 1
+                )
+            self.servo_diagnostics["peak_servo_velocity_rad_s"] = max(
+                self.servo_diagnostics.get("peak_servo_velocity_rad_s", 0.0),
+                max((abs(v) for v in point.velocities), default=0.0),
+            )
+            now = time.monotonic()
+            if self.servo_segment is None:
+                self.servo_segment = RollingSegment(self.servo_diagnostics['start_q'], now)
+                self.servo_sample_at = now
+            self.servo_segment.replace(
+                target, now, list(q.msg),
+                [self.arm_limits[n] for n in self.arm_joint_names],
+                [self.arm_velocity_limits[n] for n in self.arm_joint_names],
+                feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD)
+            self.servo_diagnostics['last_segment_target_q'] = list(target)
+            self.servo_diagnostics['segment_frames'] = self.servo_diagnostics.get('segment_frames', 0)+1
+            self.servo_diagnostics['segment_duration_ms'] = round(self.servo_segment.duration*1000)
+            self.servo_diagnostics['command_mode'] = 'J rolling C2 filtered 100Hz'
+            self.servo_packet_at = now
+        except Exception as exc:
+            self._halt_servo(str(exc))
+
+    def _servo_sample(self):
+        # Only this timer writes jog samples. Lease loss discards the segment;
+        # no pending trajectory can reopen the gate or resume after release.
+        if not self.servo_active or self.servo_segment is None:
+            return
+        try:
+            now = time.monotonic()
+            if (self.drag_teach_active or now-self.servo_lease_at > .2
+                    or now-self.servo_packet_at > .2):
+                raise ValueError('连续点动指令超时，已停止')
+            elapsed = now-self.servo_sample_at
+            if not 0 < elapsed <= .05:
+                raise ValueError('连续轨迹输出周期异常，已停止')
+            q = self.agx_arm.get_joint_angles()
+            status = self.agx_arm.get_arm_status()
+            if (q is None or q.hz < 10 or status is None or status.hz < 10
+                    or status.msg.arm_status != 0):
+                raise ValueError('正常关节反馈不可用')
+            target, velocity, acceleration = self.servo_segment.state(now)
+            actual = dict(zip(self.arm_joint_names, q.msg))
+            last = self.servo_diagnostics.get('last_command_q', self.servo_diagnostics['start_q'])
+            checked = validate_servo_stream_setpoint(
+                self.arm_joint_names, target, velocity, actual, self.arm_limits,
+                .01, dict(zip(self.arm_joint_names,last)), elapsed,
+                velocity_limits=self.arm_velocity_limits,
+                feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD)
+            if any(abs(a-b)>1e-9 for a,b in zip(target,checked)):
+                raise ValueError('连续轨迹采样超过单帧保护，已停止')
+            self.agx_arm.move_j(checked)
+            from agx_studio_common.stop_trace import stamp_target
+            stamp_target(self.servo_diagnostics, node=self)
             self.servo_diagnostics['sdk_frames'] = self.servo_diagnostics.get('sdk_frames',0)+1
-            self.servo_diagnostics['last_command_q'] = list(target)
+            self.servo_diagnostics['last_command_q'] = list(checked)
             self.servo_diagnostics['last_feedback_q'] = list(q.msg)
-            self.servo_diagnostics['feedback_mode'] = str(status.msg.ctrl_mode)
-            self.servo_packet_at = time.monotonic()
+            self.servo_diagnostics['sample_velocity'] = velocity
+            self.servo_diagnostics['sample_acceleration'] = acceleration
+            self.servo_diagnostics['max_sample_gap_ms'] = max(
+                self.servo_diagnostics.get('max_sample_gap_ms',0),round(elapsed*1000,2))
+            self.servo_sample_at = now
         except Exception as exc:
             self._halt_servo(str(exc))
 
     def _drag_teach_callback(self, request, response):
         try:
             if self.servo_active:
-                raise ValueError('请先松开连续点动按钮')
+                raise ValueError("请先松开连续点动按钮")
             if not self.is_nero or not self.agx_arm.is_ok():
-                raise ValueError('Nero 驱动未连接')
+                raise ValueError("Nero 驱动未连接")
             joints = self.agx_arm.get_joint_angles()
             if joints is None or joints.hz < 10:
                 if request.data:
-                    raise ValueError('正常关节反馈未就绪，禁止进入示教')
+                    raise ValueError("正常关节反馈未就绪，禁止进入示教")
                 check_leader_still(self.agx_arm, self.arm_joint_count)
             else:
-                for index in range(1, self.arm_joint_count+1):
+                for index in range(1, self.arm_joint_count + 1):
                     motor = self.agx_arm.get_motor_states(index)
-                    if motor is None or abs(motor.msg.velocity) > .05:
-                        raise ValueError('请停稳机械臂后切换示教／控制模式')
+                    if motor is None or abs(motor.msg.velocity) > 0.05:
+                        raise ValueError("请停稳机械臂后切换示教／控制模式")
             status = self.agx_arm.get_arm_status()
-            if status is None or status.hz < 10 or status.msg.arm_status != 0 or status.msg.motion_status != 0:
-                raise ValueError('机械臂状态异常')
+            if (
+                status is None
+                or status.hz < 10
+                or status.msg.arm_status != 0
+                or status.msg.motion_status != 0
+            ):
+                raise ValueError("机械臂状态异常")
             self.control_enabled = False
             if request.data:
                 self.agx_arm.set_leader_mode()
@@ -556,32 +688,41 @@ class AgxArmRosNode(Node):
                 # This is a standalone arm, not a linked follower. Normal mode
                 # restores active feedback; follower mode explicitly disables it.
                 self.agx_arm.set_normal_mode()
-                self.agx_arm.set_motion_mode('j')
+                self.agx_arm.set_motion_mode("j")
                 mode_deadline = time.monotonic() + 1.5
                 mode_confirmed = False
                 while time.monotonic() < mode_deadline:
                     mode_status = self.agx_arm.get_arm_status()
                     normal = self.agx_arm.get_joint_angles()
-                    if (mode_status is not None and mode_status.hz >= 10
-                            and mode_status.msg.ctrl_mode == 1 and mode_status.msg.arm_status == 0
-                            and normal is not None and normal.hz >= 10
-                            and 0 <= time.time()-normal.timestamp <= .5):
+                    if (
+                        mode_status is not None
+                        and mode_status.hz >= 10
+                        and mode_status.msg.ctrl_mode == 1
+                        and mode_status.msg.arm_status == 0
+                        and normal is not None
+                        and normal.hz >= 10
+                        and 0 <= time.time() - normal.timestamp <= 0.5
+                    ):
                         mode_confirmed = True
                         break
-                    time.sleep(.03)
+                    time.sleep(0.03)
                 if not mode_confirmed:
-                    raise ValueError('已请求普通控制模式，但正常关节反馈未恢复；控制门仍关闭')
+                    raise ValueError("已请求普通控制模式，但正常关节反馈未恢复；控制门仍关闭")
             self.drag_teach_active = bool(request.data)
             self.drag_teach_pub.publish(Bool(data=self.drag_teach_active))
             response.success = True
-            response.message = '已发送进入拖动示教命令' if request.data else '已发送退出示教命令，等待正常反馈恢复'
+            response.message = (
+                "已发送进入拖动示教命令"
+                if request.data
+                else "已发送退出示教命令，等待正常反馈恢复"
+            )
         except Exception as exc:
             response.success = False
             response.message = str(exc)
         return response
 
     def _float_to_ros_time(self, timestamp: float) -> Time:
-        """Convert float timestamp to ROS Time message """
+        """Convert float timestamp to ROS Time message."""
         ros_time = Time()
         ros_time.sec = int(timestamp)
         ros_time.nanosec = int((timestamp - ros_time.sec) * 1e9)
@@ -614,9 +755,7 @@ class AgxArmRosNode(Node):
             return False
         if not self.control_enabled:
             if not self._control_gate_block_logged:
-                self.get_logger().info(
-                    "External control gate is closed, ignore control commands"
-                )
+                self.get_logger().info("External control gate is closed, ignore control commands")
                 self._control_gate_block_logged = True
             return False
         self._control_gate_block_logged = False
@@ -644,9 +783,13 @@ class AgxArmRosNode(Node):
 
         while True:
             status = self.agx_arm.get_arm_status()
-            if status is not None and status.msg.motion_status == self.agx_arm.ARM_STATUS.MotionStatus.REACH_TARGET_POS_SUCCESSFULLY:
+            if (
+                status is not None
+                and status.msg.motion_status
+                == self.agx_arm.ARM_STATUS.MotionStatus.REACH_TARGET_POS_SUCCESSFULLY
+            ):
                 return True
-            
+
             if time.time() - start_time > timeout:
                 self.get_logger().error(
                     f"Timeout waiting for arm to motion done after {timeout} seconds"
@@ -665,9 +808,7 @@ class AgxArmRosNode(Node):
                     break
                 time.sleep(0.2)
             else:
-                self.get_logger().warn(
-                    "Timed out waiting for low-speed feedback before enabling"
-                )
+                self.get_logger().warn("Timed out waiting for low-speed feedback before enabling")
         start_time = time.time()
 
         while not (self.agx_arm.enable() if enable else self.agx_arm.disable()):
@@ -677,7 +818,7 @@ class AgxArmRosNode(Node):
                 )
                 return False
             time.sleep(1)
-        
+
         joints_status = self.agx_arm.get_joint_enable_status(255)
         all_joints_in_target_status = joints_status if enable else not joints_status
 
@@ -688,10 +829,10 @@ class AgxArmRosNode(Node):
             self.get_logger().warn(
                 f"Not all joints are {action_name}d after {action_name}ing the arm"
             )
-        
+
         return True
 
-    ### publisher thread
+    # publisher thread
     def _publish_thread(self):
         rate = self.create_rate(self.pub_rate)
         feedback_alive = True
@@ -730,7 +871,7 @@ class AgxArmRosNode(Node):
                     self.control_ready = False
             rate.sleep()
 
-    ### publish methods
+    # publish methods
     def _get_gripper_joint_data(self):
         if self.gripper is None or not self.gripper.is_ok():
             return []
@@ -756,7 +897,7 @@ class AgxArmRosNode(Node):
         if finger_pos is None:
             return []
         joint_names = self._get_hand_joint_names()
-        
+
         result = []
         for joint_name in joint_names:
             attr = REVO2_HAND_JOINT_TO_FINGER_ATTR[joint_name][0]
@@ -767,7 +908,7 @@ class AgxArmRosNode(Node):
                 min(max_angle, getattr(finger_pos, attr, 0) * max_angle / finger_max),
             )
             result.append((joint_name, joint_value, 0.0, 0.0))
-        
+
         return result
 
     def _publish_joint_states(self):
@@ -777,7 +918,7 @@ class AgxArmRosNode(Node):
 
         velocitys = []
         efforts = []
-        for joint_index in range(1, self.arm_joint_count+1):
+        for joint_index in range(1, self.arm_joint_count + 1):
             ms = self.agx_arm.get_motor_states(joint_index)
             if ms is None:
                 return
@@ -786,39 +927,43 @@ class AgxArmRosNode(Node):
 
         msg = JointState()
         msg.header.stamp = self._float_to_ros_time(joint_states.timestamp)
-        
+
         joints_data = []
         # arm
         joints_data.extend(
             (joint_name, joint_state, velocity, effort)
-            for joint_name, joint_state, velocity, effort in zip(self.arm_joint_names, joint_states.msg, velocitys, efforts)
+            for joint_name, joint_state, velocity, effort in zip(
+                self.arm_joint_names, joint_states.msg, velocitys, efforts
+            )
         )
         # gripper
         joints_data.extend(self._get_gripper_joint_data())
         # hand
         joints_data.extend(self._get_hand_joint_data())
         if joints_data:
-            msg.name, msg.position, msg.velocity, msg.effort =map(list, zip(*joints_data))
+            msg.name, msg.position, msg.velocity, msg.effort = map(list, zip(*joints_data))
             self.joint_states_pub.publish(msg)
 
     def _publish_pose(self):
         flange_pose = self.agx_arm.get_flange_pose()
         if flange_pose is None or flange_pose.hz <= 0:
             return
-        
+
         tcp_pose = self.agx_arm.get_flange2tcp_pose(flange_pose.msg)
 
         # pose1 = Pose()
         # pose1.position.x, pose1.position.y, pose1.position.z = flange_pose.msg[0:3]
         # roll, pitch, yaw = flange_pose.msg[3:6]
         # quaternion = R.from_euler("xyz", [roll, pitch, yaw]).as_quat()
-        # pose1.orientation.x, pose1.orientation.y, pose1.orientation.z, pose1.orientation.w = quaternion
+        # The first pose uses the previously computed quaternion.
 
         pose2 = Pose()
         pose2.position.x, pose2.position.y, pose2.position.z = tcp_pose[0:3]
         roll, pitch, yaw = tcp_pose[3:6]
         quaternion = R.from_euler("xyz", [roll, pitch, yaw]).as_quat()
-        pose2.orientation.x, pose2.orientation.y, pose2.orientation.z, pose2.orientation.w = quaternion
+        pose2.orientation.x, pose2.orientation.y, pose2.orientation.z, pose2.orientation.w = (
+            quaternion
+        )
 
         msg = PoseStamped()
         msg.header.stamp = self._float_to_ros_time(flange_pose.timestamp)
@@ -920,12 +1065,10 @@ class AgxArmRosNode(Node):
         if self.hand is not None and self.hand.is_ok() and self.effector_type == "revo2":
             self._publish_hand_status()
 
-    ### arm control callbacks
+    # arm control callbacks
     def _control_arm_joints(self, joint_pos):
         arm_joints = {
-            name : value
-            for name, value in joint_pos.items()
-            if name in self.arm_joint_names
+            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
         }
         if arm_joints:
             joints = [arm_joints.get(name, 0) for name in self.arm_joint_names]
@@ -944,7 +1087,10 @@ class AgxArmRosNode(Node):
             return
 
         width = abs(joint_pos[GRIPPER_JOINT_NAME])
-        force = joint_effort.get(GRIPPER_JOINT_NAME, self.gripper_default_effort) or self.gripper_default_effort
+        force = (
+            joint_effort.get(GRIPPER_JOINT_NAME, self.gripper_default_effort)
+            or self.gripper_default_effort
+        )
 
         try:
             self.gripper.move(width=width, force=force)
@@ -961,12 +1107,12 @@ class AgxArmRosNode(Node):
             hand_joints[name] = max(0, int(value / max_angle * finger_max))
         if not hand_joints:
             return
-    
+
         if self.hand is None:
             self.get_logger().warn("revo2 hand not initialized")
             return
         finger_kwargs = {
-            REVO2_HAND_JOINT_TO_FINGER_ATTR[name][0] : value
+            REVO2_HAND_JOINT_TO_FINGER_ATTR[name][0]: value
             for name, value in hand_joints.items()
             if name in REVO2_HAND_JOINT_TO_FINGER_ATTR
         }
@@ -981,12 +1127,10 @@ class AgxArmRosNode(Node):
             return
 
         joint_pos = {
-            name: self._safe_get_value(msg.position, idx)
-            for idx, name in enumerate(msg.name)
+            name: self._safe_get_value(msg.position, idx) for idx, name in enumerate(msg.name)
         }
         joint_effort = {
-            name: self._safe_get_value(msg.effort, idx)
-            for idx, name in enumerate(msg.name)
+            name: self._safe_get_value(msg.effort, idx) for idx, name in enumerate(msg.name)
         }
         self._control_arm_joints(joint_pos)
         self._control_gripper_joint(joint_pos, joint_effort)
@@ -1003,9 +1147,7 @@ class AgxArmRosNode(Node):
             joint_effort[joint_name] = self._safe_get_value(msg.effort, idx)
 
         arm_joints = {
-            name: value
-            for name, value in joint_pos.items()
-            if name in self.arm_joint_names
+            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
         }
         if arm_joints:
             joints = [arm_joints.get(name, 0) for name in self.arm_joint_names]
@@ -1034,9 +1176,7 @@ class AgxArmRosNode(Node):
         if not self._check_can_control():
             return
         if len(msg.poses) < 3:
-            self.get_logger().error(
-                f"move_c requires at least 3 poses, but got {len(msg.poses)}"
-            )
+            self.get_logger().error(f"move_c requires at least 3 poses, but got {len(msg.poses)}")
             return
 
         pose_start = self._create_pose_cmd(msg.poses[0])
@@ -1056,9 +1196,7 @@ class AgxArmRosNode(Node):
             joint_effort[joint_name] = self._safe_get_value(msg.effort, idx)
 
         arm_joints = {
-            name: value
-            for name, value in joint_pos.items()
-            if name in self.arm_joint_names
+            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
         }
         if arm_joints:
             joints = [arm_joints.get(name, 0) for name in self.arm_joint_names]
@@ -1084,13 +1222,11 @@ class AgxArmRosNode(Node):
             if max_speed:
                 if not self.agx_arm.set_cpv_cv(joint_index, max_speed):
                     self.get_logger().warn(
-                        f"Failed to set CPV contour velocity for joint "
-                        f"{joint_index}"
+                        f"Failed to set CPV contour velocity for joint " f"{joint_index}"
                     )
         except Exception as e:
             self.get_logger().error(
-                f"Failed to configure CPV contour velocity for joint "
-                f"{joint_index}: {e}"
+                f"Failed to configure CPV contour velocity for joint " f"{joint_index}: {e}"
             )
         self.cpv_cv_configured_joints.add(joint_index)
         return True
@@ -1106,9 +1242,7 @@ class AgxArmRosNode(Node):
             joint_effort[joint_name] = self._safe_get_value(msg.effort, idx)
 
         arm_joints = {
-            name: value
-            for name, value in joint_pos.items()
-            if name in self.arm_joint_names
+            name: value for name, value in joint_pos.items() if name in self.arm_joint_names
         }
         for joint_index, name in enumerate(self.arm_joint_names, start=1):
             if name not in arm_joints:
@@ -1124,16 +1258,16 @@ class AgxArmRosNode(Node):
     def _move_mit_callback(self, msg: MoveMITMsg):
         if not self._check_can_control():
             return
-        
+
         arrays = [msg.joint_index, msg.p_des, msg.v_des, msg.kp, msg.kd, msg.torque]
         if len(set(len(arr) for arr in arrays)) > 1:
             self.get_logger().error("MoveMITMsg arrays have inconsistent lengths")
             return
-        
+
         if not arrays[0]:
             self.get_logger().warn("Received empty MoveMITMsg")
             return
-        
+
         for i in range(len(msg.joint_index)):
             params = {
                 "joint_index": msg.joint_index[i],
@@ -1143,16 +1277,16 @@ class AgxArmRosNode(Node):
                 "kd": msg.kd[i],
                 "t_ff": msg.torque[i],
             }
-            
+
             self.agx_arm.move_mit(**params)
         self.is_mit_mode = True
 
-    ### effector control callbacks
+    # effector control callbacks
     def _hand_position_time_cmd_callback(self, msg: HandPositionTimeCmd):
         if self.hand is None:
             self.get_logger().warn("revo2 hand not initialized")
             return
-        
+
         try:
             self.hand.position_time_ctrl(
                 mode="pos",
@@ -1179,14 +1313,14 @@ class AgxArmRosNode(Node):
         if self.hand is None:
             self.get_logger().warn("revo2 hand not initialized")
             return
-        
+
         mode_to_method = {
             "position": self.hand.position_ctrl,
             "speed": self.hand.speed_ctrl,
             "current": self.hand.current_ctrl,
         }
 
-        mode = msg.mode.lower()        
+        mode = msg.mode.lower()
         if mode not in mode_to_method:
             self.get_logger().warn(f"unknown hand control mode: {mode}")
             return
@@ -1203,7 +1337,7 @@ class AgxArmRosNode(Node):
         except ValueError as e:
             self.get_logger().error(f"hand control param error: {e}")
 
-    ### service callbacks
+    # service callbacks
     def _enable_callback(self, request, response):
         try:
             if not self._check_arm_ready():
@@ -1212,11 +1346,15 @@ class AgxArmRosNode(Node):
                 self.get_logger().warn("Agx_arm is not connected, cannot set enable state")
             elif request.data:
                 response.success = True if self._enable_arm(True) else False
-                response.message = "Agx_arm enabled" if response.success else "Failed to enable Agx_arm"
+                response.message = (
+                    "Agx_arm enabled" if response.success else "Failed to enable Agx_arm"
+                )
             else:
                 response.success = True if self._enable_arm(False) else False
-                response.message = "Agx_arm disabled" if response.success else "Failed to disable Agx_arm"
-            
+                response.message = (
+                    "Agx_arm disabled" if response.success else "Failed to disable Agx_arm"
+                )
+
         except Exception as e:
             response.success = False
             response.message = f"Exception occurred: {str(e)}"
@@ -1243,15 +1381,16 @@ class AgxArmRosNode(Node):
     def _control_gate_callback(self, request, response):
         if request.data and (self.drag_teach_active or self.servo_active):
             response.success = False
-            response.message = '拖动示教期间禁止打开控制门'
+            response.message = "拖动示教期间禁止打开控制门"
             return response
         if request.data:
             try:
                 # Recovery may have changed the firmware setting after driver startup.
                 self.agx_arm.set_speed_percent(self.speed_percent or 100)
             except Exception as exc:
-                self.control_enabled=False
-                response.success=False;response.message=str(exc)
+                self.control_enabled = False
+                response.success = False
+                response.message = str(exc)
                 return response
         self.control_enabled = request.data
         self._control_gate_block_logged = False
@@ -1297,8 +1436,7 @@ class AgxArmRosNode(Node):
 
             if self.is_mit_mode or (
                 arm_status is not None
-                and arm_status.msg.ctrl_mode
-                == self.agx_arm.ARM_STATUS.CtrlMode.TEACHING_MODE
+                and arm_status.msg.ctrl_mode == self.agx_arm.ARM_STATUS.CtrlMode.TEACHING_MODE
             ):
                 self.agx_arm.move_js([0] * self.arm_joint_count)
                 time.sleep(2)

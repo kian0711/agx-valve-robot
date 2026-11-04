@@ -1,0 +1,49 @@
+name: ROS Humble offline checks
+on:
+  pull_request:
+    branches: [main, productize]
+  push:
+    branches: [productize]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: offline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline:
+    runs-on: ubuntu-22.04
+    container: ros:humble
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [production, debug]
+    env:
+      CI: 'true'
+      DEBIAN_FRONTEND: noninteractive
+      ROS_LOCALHOST_ONLY: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Install dependencies in the CI container
+        shell: bash
+        run: bash ci/bootstrap-container.sh
+      - name: Build and test without hardware
+        shell: bash
+        run: bash ci/run-offline.sh "${{ matrix.mode }}" /tmp/agx-ci
+      - name: Preserve tests, coverage and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: offline-${{ matrix.mode }}
+          path: |
+            /tmp/agx-ci/reports
+            /tmp/agx-ci/results-*
+            /tmp/agx-ci/log-*
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

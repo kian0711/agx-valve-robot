@@ -150,7 +150,7 @@
 ```json
 {
   "ssid": "Office-WiFi",
-  "password": ""
+  "password": "12345678"
 }
 ```
 

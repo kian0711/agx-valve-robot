@@ -1,0 +1,17 @@
+# Current site values; modes never override site or hardware identity.
+chassis:
+  host: 192.168.123.100
+  port: 8888
+arm:
+  can_port: can0
+  arm_type: nero
+  effector_type: none  # Site hardware: gripper removed; use agx_gripper when reinstalled.
+  fw_version: v120
+hm:
+  can_channel: can2
+  usb_vid: '0c72'
+  usb_pid: '0011'
+  dev_id: 1
+camera:
+  serial_number: CC1N16203VW
+  product_id: '0x0657'

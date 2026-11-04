@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 from valve_detector import boot_home as m
+from agx_studio_common import boot_gate as gate
 
 
 class BootHomeTests(unittest.TestCase):
@@ -13,9 +14,10 @@ class BootHomeTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
         for name in ('CONFIG','STATE','BOOT_ID'):
-            p = patch.object(m,name,root/name)
-            p.start(); self.addCleanup(p.stop)
-        m.CONFIG.write_text(json.dumps({'enabled':True,'username':'user','password':__import__('os').environ.get('AGX_PASSWORD', '')}))
+            for module in (m, gate):
+                p = patch.object(module,name,root/name)
+                p.start(); self.addCleanup(p.stop)
+        m.CONFIG.write_text(json.dumps({'enabled':True,'username':'user','password':'secret'}))
         m.BOOT_ID.write_text('boot-1')
         self.arm = {'telemetry':{'fresh':True,'moveit':True,'arm_jog_ready':True},
                     'travel_ready':False,'execution_ready':True}

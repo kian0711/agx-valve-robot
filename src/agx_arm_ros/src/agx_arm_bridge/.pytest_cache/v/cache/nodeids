@@ -1,0 +1,6 @@
+[
+  "test/test_limit_recovery_retry.py::test_interlocks_prevent_automatic_motion",
+  "test/test_limit_recovery_retry.py::test_large_excess_reports_manual_recovery",
+  "test/test_limit_recovery_retry.py::test_stale_feedback_recovers_after_cooldown_and_stability",
+  "test/test_limit_recovery_retry.py::test_submitted_failure_does_not_auto_retry"
+]

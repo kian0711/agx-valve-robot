@@ -1,0 +1,8 @@
+# Recorded from the robot on 2026-10-19; no installation performed.
+# pyAgxArm has no standard rosdep key; the remaining pins preserve the tested environment.
+# New websockets.asyncio APIs require the pinned package, not Ubuntu 22.04's older apt version.
+pyAgxArm==1.0.0
+python-can==4.6.1
+scipy==1.8.0
+websocket-client==1.9.0
+websockets==16.1

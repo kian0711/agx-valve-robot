@@ -66,6 +66,29 @@ class ControllerTests(unittest.TestCase):
         self.c.ingest(0,bytes.fromhex('010033510000803f'))
         self.assertEqual(self.c.feedback,before)
     def test_connect_never_transmits(self):self.assertEqual(self.connected().sent,[])
+    def test_repeated_connect_keeps_existing_session_without_transmitting(self):
+        bus=self.connected()
+        self.c.action(dict(cmd='connect',motor_id=1,master_id=0))
+        self.assertIs(self.c.bus,bus)
+        self.assertEqual(bus.sent,[])
+        with self.assertRaises(ValueError):
+            self.c.action(dict(cmd='connect',motor_id=2,master_id=0))
+        self.assertIs(self.c.bus,bus)
+    def test_reconnect_replaces_listener_without_motor_command(self):
+        old=self.ready()
+        self.c.action(dict(cmd='reconnect',motor_id=1,master_id=0))
+        self.assertTrue(old.closed)
+        self.assertIsNot(self.c.bus,old)
+        self.assertEqual(self.c.bus.sent,[])
+        self.assertEqual(self.c.registers,{})
+        self.assertIsNone(self.c.feedback)
+    def test_reconnect_refuses_enabled_motor_without_changing_session(self):
+        old=self.ready();self.enable();sent=list(old.sent)
+        with self.assertRaisesRegex(ValueError,'禁止重连'):
+            self.c.action(dict(cmd='reconnect'))
+        self.assertIs(self.c.bus,old)
+        self.assertFalse(old.closed)
+        self.assertEqual(old.sent,sent)
     def test_can0_is_forbidden(self):
         with self.assertRaises(ValueError):self.c.action(dict(cmd='connect',channel='can0'))
     def test_motor_mapping_is_required(self):

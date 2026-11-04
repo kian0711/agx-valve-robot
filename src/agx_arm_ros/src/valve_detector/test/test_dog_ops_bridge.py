@@ -17,6 +17,10 @@ class BridgeTests(unittest.TestCase):
         gate_config = patch('valve_detector.boot_home.CONFIG',Path(self.boot_tmp.name)/'disabled.json')
         gate_config.start()
         self.addCleanup(gate_config.stop)
+        pose = patch('valve_detector.saved_pose.load_initial_target',
+            return_value={f'joint{i}': 0. for i in range(1, 8)})
+        pose.start()
+        self.addCleanup(pose.stop)
         self.client = Mock()
         self.client.tasks.return_value = {'code': 0, 'data': {'tasks': []}}
         self.client.tasks_current_run.return_value = {'code': 0, 'data': {'active': False}}
@@ -31,13 +35,13 @@ class BridgeTests(unittest.TestCase):
             command=Mock(return_value={'ok': True, 'result': {'code': 0, 'data': {'run_id': 3}}}),
             login=Mock(return_value={'ok': True}),
         )
-        self.arm = SimpleNamespace(snapshot=Mock(return_value={
+        self.arm = SimpleNamespace(assert_limits_ready=Mock(),snapshot=Mock(return_value={
             'telemetry': {'fresh': True, 'error': 0, 'busy': None}, 'execution_ready': True,
             'saved_pose': {'phase': 'idle', 'active': False},
         }), at_initial_position=Mock(return_value=True), submit=Mock())
         self.node = SimpleNamespace(chassis=self.chassis, arm=self.arm,
             workflow=SimpleNamespace(navigation_guard=Mock()), _start=Mock(return_value=(True, 'ok')),
-            _status=Mock(return_value={'camera': True}))
+            _status=Mock(return_value={'camera': True}), motion_units=Mock())
         self.bridge = DogOpsBridge(self.node)
         self.bridge._battery = lambda: 36.
 
@@ -85,6 +89,44 @@ class BridgeTests(unittest.TestCase):
             self.bridge.recover_arm()
         self.assertFalse(self.bridge.recovery['active'])
 
+    def test_manual_recovery_reconnects_with_private_fallback(self):
+        import json
+        config = Path(self.boot_tmp.name)/'boot-home.json'
+        config.write_text(json.dumps({'username':'fixture','password':'fixture-secret'}))
+        config.chmod(0o600)
+        connected = self.chassis.state.return_value
+        self.chassis.state.side_effect = [{'connected':False}, connected]
+        with patch('agx_studio_common.credentials.os.environ', {k:v for k,v in __import__('os').environ.items() if k != 'CREDENTIALS_DIRECTORY'}), \
+             patch('agx_task_workflow.boot_home.CONFIG', config), \
+             patch('agx_task_workflow.dog_ops_bridge.threading.Thread'):
+            self.bridge.recover_arm()
+        self.chassis.login.assert_called_once_with('fixture','fixture-secret')
+
+    def test_manual_recovery_systemd_credentials_still_checks_estop(self):
+        import json
+        root = Path(self.boot_tmp.name)
+        (root/'agx-chassis').write_text(json.dumps({'username':'fixture','password':'fixture-secret'}))
+        (root/'agx-chassis').chmod(0o400)
+        connected = self.chassis.state.return_value
+        connected['state']['estop']['active'] = True
+        self.chassis.state.side_effect = [{'connected':False},connected]
+        with patch.dict('os.environ', {'CREDENTIALS_DIRECTORY':str(root)}), \
+             self.assertRaisesRegex(ValueError, '急停已触发'):
+            self.bridge.recover_arm()
+        self.chassis.login.assert_called_once_with('fixture','fixture-secret')
+        self.assertFalse(self.bridge.recovery['active'])
+
+    def test_manual_recovery_rejects_insecure_credentials(self):
+        config = Path(self.boot_tmp.name)/'boot-home.json'
+        config.write_text('{"username":"fixture","password":"fixture-secret"}')
+        config.chmod(0o644)
+        self.chassis.state.return_value = {'connected':False}
+        with patch('agx_studio_common.credentials.os.environ', {k:v for k,v in __import__('os').environ.items() if k != 'CREDENTIALS_DIRECTORY'}), \
+             patch('agx_task_workflow.boot_home.CONFIG', config), \
+             self.assertRaisesRegex(ValueError, '底盘自动连接失败'):
+            self.bridge.recover_arm()
+        self.chassis.login.assert_not_called()
+
     def test_recovery_alarm_does_not_claim_ready(self):
         self.arm.at_initial_position.return_value = False
         self.arm.snapshot.return_value['execution_ready'] = False
@@ -105,13 +147,12 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(thread.call_args.kwargs['args'], (False,))
 
     def test_return_uses_web_ros_domain(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with patch('valve_detector.dog_ops_bridge.Path.is_file', return_value=True), \
-                 patch('valve_detector.dog_ops_bridge.subprocess.Popen') as process, \
-                 patch.dict('valve_detector.dog_ops_bridge.os.environ', {'ROS_DOMAIN_ID':'0'}):
-                self.bridge._launch_return(Path(tmp)/'return.log')
-            self.assertEqual(process.call_args.kwargs['env']['ROS_DOMAIN_ID'], '0')
-            self.assertNotIn('ROS_DOMAIN_ID=6', process.call_args.args[0][2])
+        with patch('valve_detector.saved_pose.select_pose'):
+            self.bridge._launch_return(Path('/tmp/unused-return.log'), 7.5, 'initial')
+        self.node.motion_units.start_return.assert_called_once_with('initial', 7.5)
+        root = Path(__file__).resolve().parents[5]
+        self.assertIn('/env.sh', (root/'deploy/boot/run-oneshot.sh').read_text())
+        self.assertIn('export ROS_DOMAIN_ID=0', (root/'deploy/boot/env.sh').read_text())
 
     def test_planned_recovery_does_not_stop_driver_services(self):
         self.bridge._recover_arm_planned = Mock()
@@ -120,27 +161,34 @@ class BridgeTests(unittest.TestCase):
         self.bridge._recover_arm_planned.assert_called_once()
         run.assert_not_called()
 
+    def test_recovery_already_at_target_uses_stable_feedback_without_trajectory(self):
+        target = {f'joint{i}': 0.0 for i in range(1,8)}
+        self.bridge._recovery_target = target
+        self.bridge.recovery.update(active=True, name='初始位置')
+        self.arm.snapshot.return_value['telemetry']['joints'] = target
+        self.bridge._launch_return = Mock()
+        with patch.object(self.bridge._recovery_cancel, 'wait', return_value=False):
+            self.bridge._recover_arm_planned()
+        self.bridge._launch_return.assert_not_called()
+        self.assertEqual(self.bridge.recovery['phase'], 'done')
+        self.assertFalse(self.bridge.recovery['active'])
+
+
     def test_unready_recovery_aligns_then_plans_full_home(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            process = Mock(returncode=0)
-            process.poll.return_value = 0
-            ready = {'telemetry':{'fresh':True,'moveit':True,'arm_jog_ready':True},
-                     'joint_ready':True,'fault_code':0}
-            self.bridge.arm_status = Mock(return_value=ready)
-            self.bridge.ensure_arm_ready = Mock()
-            self.bridge._recover_arm_planned = Mock()
-            fake_bridge = SimpleNamespace(JOINT_LIMITS={f'joint{i}':(-1.74,2.14) for i in range(1,8)})
-            import valve_detector
-            with patch('valve_detector.dog_ops_bridge.Path', return_value=Path(tmp)/'recovery.log'), \
-                 patch('valve_detector.dog_ops_bridge.subprocess.run'), \
-                 patch('valve_detector.dog_ops_bridge.subprocess.Popen',return_value=process) as popen, \
-                 patch.dict(sys.modules,{'valve_detector.arm_bridge':fake_bridge}), \
-                 patch.object(valve_detector,'arm_bridge',fake_bridge,create=True):
-                self.bridge._recover_arm(planned=False)
-            self.assertIn('--prepare-planning',popen.call_args.args[0])
-            self.assertNotIn('--home',popen.call_args.args[0])
-            self.bridge.ensure_arm_ready.assert_called_once_with(_recovery=True)
-            self.bridge._recover_arm_planned.assert_called_once()
+        process = Mock(returncode=0)
+        process.poll.return_value = 0
+        self.node.motion_units.start_prepare.return_value = process
+        ready = {'telemetry':{'fresh':True,'moveit':True,'arm_jog_ready':True},
+                 'joint_ready':True,'fault_code':0}
+        self.bridge.arm_status = Mock(return_value=ready)
+        self.bridge.ensure_arm_ready = Mock()
+        self.bridge._recover_arm_planned = Mock()
+        with patch('valve_detector.dog_ops_bridge.subprocess.run') as run:
+            self.bridge._recover_arm(planned=False)
+        self.node.motion_units.start_prepare.assert_called_once_with()
+        run.assert_not_called()
+        self.bridge.ensure_arm_ready.assert_called_once_with(_recovery=True)
+        self.bridge._recover_arm_planned.assert_called_once()
 
     def test_recovery_api_requires_site_confirmation(self):
         with tempfile.TemporaryDirectory() as tmp:

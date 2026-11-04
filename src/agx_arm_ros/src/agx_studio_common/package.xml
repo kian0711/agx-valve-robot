@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>agx_studio_common</name><version>0.1.0</version>
+  <description>AGX Studio agx_studio_common extracted implementation.</description>
+  <maintainer email="pengyu9711@163.com">kian</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

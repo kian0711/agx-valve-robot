@@ -1,9 +1,10 @@
-import ast,types,subprocess
+from source_layout import source_file, implementation_sources
+import ast,types,subprocess,logging
 from pathlib import Path
 import pytest
 BASE=Path(__file__).parents[1]/'valve_detector'
 def function(file,name):
- tree=ast.parse((BASE/file).read_text())
+ tree=ast.parse(source_file(file).read_text())
  return next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
 
 def test_service_timeout_is_reported_not_a_process_crash():
@@ -31,9 +32,12 @@ def test_jog_lifecycle(starting,active,origin,age,expected):
  if expected:assert expected in stops[0]
  else:assert not stops
 
-def test_misaligned_snapshot_rejects_readiness_before_servo_check():
+def test_misaligned_moveit_does_not_block_direct_servo():
  method=function('web_arm.py','snapshot')
  block=next(n for n in method.body if isinstance(n,ast.Try))
- scope={'self':types.SimpleNamespace(stop_verifying=False,teach_active=False,teach_pending=False,_healthy=lambda:None,reseed_required=False,_arm_jog_alignment=lambda:(False,'alignment missing')),'reason':''}
+ scope={'self':types.SimpleNamespace(stop_verifying=False,teach_active=False,teach_pending=False,_healthy=lambda:None,reseed_required=False,continuous_ready=lambda:True),'reason':''}
+ scope.update(_safety_logger=logging.getLogger('valve_detector.safety.test'),_exception_logger=logging.getLogger(__name__))
  exec(compile(ast.Module(body=[block],type_ignores=[]),'snapshot','exec'),scope)
- assert scope['reason']=='alignment missing'
+ assert scope['reason']==''
+ assert '_arm_jog_alignment' not in ast.unparse(block)
+ assert 'alignment_reason if not aligned' in ast.unparse(method)

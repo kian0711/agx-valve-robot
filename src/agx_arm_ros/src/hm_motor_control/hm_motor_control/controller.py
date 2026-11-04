@@ -13,20 +13,25 @@ from .protocol import (REGISTERS,number,integer,mapping,pack_control,special,
 
 
 from .rotation import RotationJob
+from .site_config import load_hm_site
 
 
 class SocketCAN:
-    def __init__(self,channel,master_id):
-        if channel!='can2':raise ValueError('HM 包仅允许 can2，禁止占用机械臂 can0')
-        device=(Path('/sys/class/net/can2')/'device').resolve()
-        if ((device.parent/'idVendor').read_text().strip()!='0c72'
-                or (device.parent/'idProduct').read_text().strip()!='0011'
-                or int((Path('/sys/class/net/can2')/'dev_id').read_text().strip(),0)!=1):
-            raise ValueError('can2 不是已核对的 PCAN 通道 B；可能 USB 编号漂移，禁止连接')
+    def __init__(self,channel,master_id,*,policy=None):
+        policy = (policy or load_hm_site()).validate()
+        if channel != policy.channel:
+            raise ValueError('HM only permits the configured independent channel')
+        net = Path('/sys/class/net') / channel
+        device = (net / 'device').resolve()
+        if ((device.parent/'idVendor').read_text().strip() != policy.usb_vid
+                or (device.parent/'idProduct').read_text().strip() != policy.usb_pid
+                or int((net/'dev_id').read_text().strip(), 0) != policy.dev_id):
+            raise ValueError('mandatory HM USB identity mismatch; connection refused')
         self.socket=socket.socket(socket.PF_CAN,socket.SOCK_RAW,socket.CAN_RAW)
         try:
             self.socket.setsockopt(socket.SOL_CAN_RAW,socket.CAN_RAW_FILTER,struct.pack('=II',master_id,0xC00007FF))
             self.socket.settimeout(.01);self.socket.bind((channel,))
+            self.interface_index=socket.if_nametoindex(channel)
         except Exception:self.socket.close();raise
     def send(self,arbitration_id,data):
         self.socket.send(struct.pack('=IB3x8s',arbitration_id,len(data),data))
@@ -39,15 +44,22 @@ class SocketCAN:
     def close(self):self.socket.close()
 
 
-class MotorController:
-    def __init__(self,transport_factory=SocketCAN):
-        self.factory=transport_factory;self.lock=threading.RLock();self.bus=None
+from .session_recovery import SessionRecovery
+
+
+class MotorController(SessionRecovery):
+    def __init__(self,transport_factory=SocketCAN,*,site=None):
+        self.site = (site or load_hm_site()).validate()
+        self.channel = self.site.channel
+        self.factory = (lambda channel, master: SocketCAN(channel, master, policy=self.site)) if transport_factory is SocketCAN else transport_factory
+        self.lock=threading.RLock();self.bus=None
         self.motor_id=1;self.master_id=0;self.registers={};self.pending={}
         self.feedback=None;self.feedback_at=0.;self.enabled_requested=False
         self.parameter_queue=deque();self.parameter_sent_at=0.
         self.command=None;self.owner=None;self.heartbeat_at=0.;self.last_send=0.;self.last_query=0.
         self.operation=None;self.last_stop_reason=None
         self.events=deque(maxlen=100);self.alive=True
+        self._recovery_init()
         self.worker=threading.Thread(target=self._loop,daemon=True);self.worker.start()
 
     def event(self,message):self.events.append({'time':time.time(),'message':str(message)})
@@ -69,11 +81,18 @@ class MotorController:
         self.last_stop_reason=reason
         if self.operation and self.operation.running:self.operation.finish(reason,time.monotonic())
         self.command=None
+        # Disarm locally before attempting CAN standby. If CAN is bus-off, the
+        # stop frame may fail; a later bus recovery must never resume motion.
+        was_enabled=self.enabled_requested
+        self.enabled_requested=False
+        if not was_enabled and not self.bus:
+            self.event('本地控制状态已清除：'+reason)
+            return
         try:
-            self._send(self.motor_id,special(0xFD));self.enabled_requested=False
+            self._send(self.motor_id,special(0xFD))
             self.event('已请求待机/释放力矩：'+reason)
         except Exception as exc:
-            self.event('停止请求发送失败，请使用实体急停：'+str(exc))
+            self.event('待机帧发送失败；本地已解除使能，请使用实体急停：'+str(exc))
             raise
 
     def _fresh(self):
@@ -87,17 +106,48 @@ class MotorController:
         cmd=data.get('cmd')
         with self.lock:
             if cmd=='connect':
-                if self.bus:raise ValueError('已有连接，请先停止并断开后修改 ID')
                 mid=integer(data.get('motor_id',1),1,15);master=integer(data.get('master_id',0),0,2047)
                 if master in (mid,0x7FF):raise ValueError('主机 ID 不得与电机 ID 或 0x7FF 冲突')
-                if data.get('channel','can2')!='can2':raise ValueError('仅允许 can2')
+                if data.get('channel',self.channel)!=self.channel:raise ValueError('仅允许 can2')
+                if self.bus:
+                    if (mid,master)==(self.motor_id,self.master_id):return
+                    raise ValueError('已有连接，请先停止并断开后修改 ID')
                 link=self.link_state()
-                if not link.get('up'):raise ValueError('can2 未启用；请先按手册配置 1 Mbps 后连接')
-                if link.get('bitrate')!=1000000:raise ValueError('当前版本只支持手册规定的经典 CAN 1 Mbps')
-                self.bus=self.factory('can2',master);self.motor_id=mid;self.master_id=master
+                if not link.get('link_ok', link.get('up') and link.get('bitrate')==1000000):
+                    if link.get('can_state')=='BUS-OFF':raise ValueError('can2 处于 BUS-OFF，请恢复总线后再连接')
+                    if not link.get('up'):raise ValueError('can2 未启用；请先按手册配置 1 Mbps 后连接')
+                    if link.get('bitrate')!=1000000:raise ValueError('当前版本只支持手册规定的经典 CAN 1 Mbps')
+                    raise ValueError('can2 链路未就绪')
+                # ERROR-ACTIVE is normal; do not block connect/enable on can_state
+                self.bus=self.factory(self.channel,master);self.motor_id=mid;self.master_id=master
                 self.registers={};self.pending={};self.feedback=None;self.feedback_at=0.
+                self._recovery_connected()
                 self.event('已打开 can2 监听；未使能、未发送运动指令');return
+            if cmd=='reconnect':
+                if self.enabled_requested or self.command:
+                    raise ValueError('电机仍在使能或运行，禁止重连；请先停止并确认停稳')
+                mid=integer(data.get('motor_id',self.motor_id),1,15)
+                master=integer(data.get('master_id',self.master_id),0,2047)
+                if master in (mid,0x7FF):raise ValueError('主机 ID 不得与电机 ID 或 0x7FF 冲突')
+                if data.get('channel',self.channel)!=self.channel:raise ValueError('仅允许 can2')
+                link=self.link_state()
+                if not link.get('link_ok', link.get('up') and link.get('bitrate')==1000000):
+                    if link.get('can_state')=='BUS-OFF':raise ValueError('can2 处于 BUS-OFF，请恢复总线后再重连')
+                    raise ValueError('can2 未启用或不是经典 CAN 1 Mbps')
+                # ERROR-ACTIVE is normal; do not block reconnect/enable on can_state
+                new_bus=self.factory(self.channel,master)
+                old_bus=self.bus
+                self.bus=new_bus;self.motor_id=mid;self.master_id=master
+                self.parameter_queue.clear();self.pending.clear();self.registers={}
+                self.feedback=None;self.feedback_at=0.;self.last_query=0.;self.owner=None
+                if old_bus:
+                    try:old_bus.close()
+                    except Exception as exc:self.event('旧监听关闭失败：'+str(exc))
+                self._recovery_connected()
+                self.event('已重新打开 can2 监听；未使能、未发送运动指令');return
             if cmd=='disconnect':
+                self._recover_wanted=False
+                self.recovery.update(phase='idle',reason='人工断开')
                 if self.bus:
                     if self.enabled_requested or self.command:self._stop('断开调试连接')
                     self.bus.close();self.bus=None
@@ -121,6 +171,7 @@ class MotorController:
                 self._send(self.motor_id,special(0xFB if cmd=='clear_error' else 0xFE))
                 self.feedback=None;self.feedback_at=0.;return
             if cmd in ('enable','start','run_operation'):
+                if self._recover_stop:raise ValueError('通信恢复后尚未确认电机待机，禁止使能或续跑')
                 if self.parameter_queue or self.pending:raise ValueError('请等待参数读取完成')
                 if data.get('site_safe') is not True:raise ValueError('请确认电机转动空间安全、急停可用')
                 token=str(data.get('client',''))
@@ -175,6 +226,7 @@ class MotorController:
         reg=decode_register(data,self.motor_id)
         if reg:
             if self.pending.get(rid,0)>time.monotonic():
+                self._recovery_received()
                 self.registers[reg[0]]=reg[1];self.pending.pop(rid,None)
                 self.event(f'RX 参数 {reg[0]}={reg[1]}')
             return
@@ -182,6 +234,7 @@ class MotorController:
         except (ValueError,TypeError):limits=None
         feedback=decode_status(data,self.motor_id,limits)
         if feedback:
+            self._recovery_received()
             self.feedback=feedback;self.feedback_at=time.monotonic()
             # Log at feedback query rate rather than every high-frequency packet.
             if self.feedback_at-self.last_query<.2:self.event(f'RX {canid:03X} {data.hex(" ")}')
@@ -222,7 +275,9 @@ class MotorController:
     def _loop(self):
         while self.alive:
             try:
-                with self.lock:bus=self.bus
+                with self.lock:
+                    self._recovery_poll()
+                    bus=self.bus
                 frame=bus.recv() if bus else None
                 with self.lock:
                     if bus is self.bus:
@@ -233,35 +288,37 @@ class MotorController:
                 with self.lock:
                     if bus is self.bus:
                         self.event('CAN 错误：'+str(exc))
-                        if self.enabled_requested or self.command:
-                            try:self._stop('CAN 通信故障')
-                            except Exception:pass
+                        if self._recover_wanted:self._recovery_drop('CAN 收发异常：'+str(exc))
                 time.sleep(.1)
 
-    @staticmethod
-    def link_state():
+    def link_state(self):
         try:
-            p=subprocess.run(['ip','-j','-details','-statistics','link','show','can2'],capture_output=True,text=True,timeout=2)
+            p=subprocess.run(['ip','-j','-details','-statistics','link','show',self.channel],capture_output=True,text=True,timeout=2)
             if p.returncode:raise ValueError(p.stderr.strip())
             d=json.loads(p.stdout)[0];info=d.get('linkinfo',{}).get('info_data',{})
-            return dict(up='UP' in d.get('flags',[]),state=d.get('operstate'),can_state=info.get('state'),
-                        bitrate=info.get('bittiming',{}).get('bitrate'),statistics=d.get('stats64',{}))
-        except Exception as exc:return {'up':False,'message':str(exc)}
+            up='UP' in d.get('flags',[]); bitrate=info.get('bittiming',{}).get('bitrate'); can_state=info.get('state')
+            # ERROR-ACTIVE is the normal CAN controller state and must never gate enable.
+            # Only BUS-OFF (and interface down / wrong bitrate) is a link fault.
+            link_ok=bool(up and bitrate==1000000 and can_state!='BUS-OFF')
+            return dict(up=up,state=d.get('operstate'),can_state=can_state,bitrate=bitrate,
+                        link_ok=link_ok,statistics=d.get('stats64',{}))
+        except Exception as exc:return {'up':False,'link_ok':False,'message':str(exc)}
 
     def snapshot(self):
         with self.lock:
             try:self.limits();ready=True
             except (ValueError,TypeError):ready=False
-            return dict(channel='can2',connected=self.bus is not None,motor_id=self.motor_id,master_id=self.master_id,
+            return dict(channel=self.channel,connected=self.bus is not None,motor_id=self.motor_id,master_id=self.master_id,
                         mapping_ready=ready,parameters_reading=bool(self.parameter_queue or self.pending),registers=dict(self.registers),feedback=self.feedback,
                         feedback_age_s=round(time.monotonic()-self.feedback_at,3) if self.feedback else None,
                         enable_requested=self.enabled_requested,active=self.command is not None,
                         mode=self.command['mode'] if self.command else None,control_owner=self.owner,
                         operation=self.operation.snapshot() if self.operation else None,
-                        last_stop_reason=self.last_stop_reason,events=list(self.events))
+                        last_stop_reason=self.last_stop_reason,recovery=dict(self.recovery),events=list(self.events))
 
     def close(self):
         with self.lock:
+            self._recover_wanted=False
             if self.bus:
                 try:
                     if self.enabled_requested or self.command:self._stop('服务退出')

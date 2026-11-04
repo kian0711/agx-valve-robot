@@ -1,0 +1,21 @@
+[Unit]
+Description=Read-only low latency arm camera video
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dog/arm-video-rtc
+ExecStart=/home/dog/arm-video-rtc/.venv/bin/python /home/dog/arm-video-rtc/server.py
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+Nice=10
+CPUQuota=60%
+MemoryMax=300M
+TasksMax=32
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

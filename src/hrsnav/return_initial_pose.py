@@ -22,6 +22,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 
 from valve_detector.arm_bridge import JOINT_LIMITS
+from valve_detector.web_security import read_web_token
 from valve_detector.motion_speed import model_speed_limits
 from valve_detector.saved_pose import (
     validate_path, POSE_VELOCITY_SCALING, POSE_ACCELERATION_SCALING,
@@ -35,22 +36,17 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def web_json(path):
-    with OPENER.open(WEB + path, timeout=5) as response:
+    if path not in ('/api/chassis/state', '/api/arm/status'):
+        raise ValueError('unsupported local status endpoint')
+    request = urllib.request.Request(WEB + path,
+        headers={'Authorization': 'Bearer ' + read_web_token()})
+    with OPENER.open(request, timeout=5) as response:
         return json.load(response)
 
 
 def read_target(pose_id='initial'):
-    if pose_id != 'initial':
-        from valve_detector.saved_pose import select_pose
-        return select_pose({'pose_id':pose_id}, JOINT_LIMITS)[2]
-    saved = json.loads(INITIAL_FILE.read_text())
-    target = dict(zip(saved["joint_names"], saved["joint_rad"]))
-    if set(target) != set(JOINTS) or any(
-        not math.isfinite(target[name]) or not JOINT_LIMITS[name][0] <= target[name] <= JOINT_LIMITS[name][1]
-        for name in JOINTS
-    ):
-        raise RuntimeError("记录的初始位姿缺少关节、非有限值或超出限位")
-    return target
+    from valve_detector.saved_pose import select_pose
+    return select_pose({'pose_id':pose_id}, JOINT_LIMITS)[2]
 
 
 def stopped_chassis():
@@ -194,6 +190,8 @@ class ReturnClient(Node):
                 if error <= math.radians(0.15):
                     stable_since = stable_since or time.monotonic()
                     if time.monotonic() - stable_since >= 0.8:
+                        from agx_studio_common.stop_trace import trace_stop
+                        trace_stop(self, 'feedback_standstill', kind='planning_oneshot')
                         print(json.dumps({"arrived": True, "max_error_deg": round(math.degrees(error), 4), "actual_deg": [round(math.degrees(actual[n]), 3) for n in JOINTS]}, ensure_ascii=False), flush=True)
                         return
                 else:

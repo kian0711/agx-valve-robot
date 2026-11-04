@@ -2,22 +2,13 @@
 
 set -e
 
-echo -e "\n[1/4] Installing Python dependencies..."
-if command -v pip3 &> /dev/null; then
-    echo "  Attempting to install Python dependencies..."
-    
-    # Try with --break-system-packages first
-    if pip3 install --user python-can scipy numpy --break-system-packages 2>/dev/null; then
-        echo "  ✓ Installed successfully with --break-system-packages"
-    else
-        echo "  ⚠ Failed with --break-system-packages, trying without it"
-        pip3 install --user python-can scipy numpy
-    fi
-    echo "  ✓ Python dependencies installation completed."
-else
-    echo "  ✗ pip3 not found. Please install Python3 and pip first."
-    exit 1
+echo -e "\n[1/4] Installing pinned Python dependencies into the active virtualenv..."
+if [ -z "${VIRTUAL_ENV:-}" ]; then
+    echo "Activate a reviewed virtualenv first; refusing global/--user/--break-system-packages installation." >&2
+    exit 2
 fi
+workspace_root=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
+python3 -m pip install -r "$workspace_root/requirements.txt"
 
 # 2. Install CAN tools
 echo -e "\n[2/4] Installing CAN tools..."

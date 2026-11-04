@@ -1,0 +1,4 @@
+{
+  "test/test_chassis_autoconnect.py::ChassisArmGateTests": true,
+  "test/test_chassis_autoconnect.py::ChassisAutoConnectTests": true
+}

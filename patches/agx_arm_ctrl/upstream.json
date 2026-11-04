@@ -1,0 +1,113 @@
+{
+  "repository": "https://github.com/agilexrobotics/agx_arm_ros.git",
+  "branch": "ros2",
+  "base_commit": "cf618ec0978d4e410728c2bdaf9ecf3b2e5e0252",
+  "base_tree": "f034dd56e719de590ca0ec97d53102319910ec51",
+  "selection": {
+    "driver_history_commits_examined": 17,
+    "branch_head_also_examined": true,
+    "unchanged_package_files": 16,
+    "changed_package_files": [
+      "src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py",
+      "src/agx_arm_ctrl/package.xml"
+    ],
+    "basis": "Maximum identical driver paths, minimum changed/missing paths, newest date breaks ties; not original clone provenance"
+  },
+  "transport": "Official GitHub REST API tarball and Git data; all Git object hashes verified",
+  "snapshot_depth": "Exact shallow snapshot; parent objects not stored locally",
+  "verified_blobs": 96,
+  "verified_trees": 29,
+  "fork_branches": {
+    "upstream-ros2": "cf618ec0978d4e410728c2bdaf9ecf3b2e5e0252",
+    "productize-agx-driver": "067dca2c8537016bb62aa4f2c57e6560dcbff280"
+  },
+  "patch_series": [
+    {
+      "file": "0001-independent-safety-guards.patch",
+      "fork_commit": "f0b781c3a236634adb73c99b04606eec9b6c645f",
+      "sha256": "1d8c49028d16f411c1499454713a409d8b3d3463182e9660e1123fa135ab6f37"
+    },
+    {
+      "file": "0002-driver-gates-and-mode-logging.patch",
+      "fork_commit": "91ac6c76d726633664a4a4cf4f72137f11905473",
+      "sha256": "f827e49659a9dc3f5895e8437288e2628e54f71a5b019a1a36c70397e89b0796"
+    },
+    {
+      "file": "0003-runtime-dependencies.patch",
+      "fork_commit": "cbc4214e909ca9ed02d07f1a2906dd0242a9e391",
+      "sha256": "0df0ed9bc40fef105809a5c319743e9dad88cbe616c4c56d96a20b41e8828d77"
+    },
+    {
+      "file": "0004-formatting-and-offline-tests.patch",
+      "fork_commit": "067dca2c8537016bb62aa4f2c57e6560dcbff280",
+      "sha256": "41c9759b0def132c9aecb72340d8ecaacc756c3b4110ae22ea068d5052fc47e1"
+    },
+    {
+      "file": "0005-field-servo-position-stream.patch",
+      "sha256": "716ab895d2af9a45def713afa89cc33dc40844ec54c039cb7dfd7bc139794a56",
+      "integration_base": "1243b44",
+      "replay_tree": "81c7c83b7d4c3e8241fbfea883eb4e80105c7774",
+      "fork_commit": null
+    }
+  ],
+  "applied_tree": "beaa5a5e4233689a67bc8b99a2a2cb9fffedcfb9",
+  "guard_source_sha256": {
+    "servo_guard.py": "c7a74ac3e1d18f5c09859c7eaf10ca1fcfcf03f5ccff7d2d2bd5c4a67287c722",
+    "teach_guard.py": "d40ab14cb18f4c602cb8c3ec6f561d12aa562b3e5014ee08c0066a474d1523c4",
+    "agx_arm_ctrl_single_node.py": "e45d3befeb3d38144bfc0d4f71fd3fda46735eff8daa65c0839b23a8be3042b0"
+  },
+  "urdf": {
+    "repository": "https://github.com/agilexrobotics/agx_arm_urdf.git",
+    "expected_gitlink": "680fa925cd00db7e2628563d2edc5540963045de",
+    "status": "Modified partial vendored export, not a clean initialized submodule",
+    "local_files": 32,
+    "upstream_files": 164,
+    "identical_files": 8,
+    "different_common_files": 12,
+    "missing_upstream_files": 144,
+    "local_extra_files": 12
+  },
+  "phase9_formatting": "Only whitespace/docstrings, move TYPE_CHECKING import, remove two unused imports; executable safety AST unchanged. Adds pytest metadata/isolation and coverage dependencies.",
+  "field_integration": {
+    "base": "1243b44",
+    "patch": "0005-field-servo-position-stream.patch",
+    "patch_sha256": "716ab895d2af9a45def713afa89cc33dc40844ec54c039cb7dfd7bc139794a56",
+    "upstream_commit": "cf618ec0978d4e410728c2bdaf9ecf3b2e5e0252",
+    "replay_tree": "81c7c83b7d4c3e8241fbfea883eb4e80105c7774",
+    "driver_files_identical": 25,
+    "isolation_plugins_identical": 2,
+    "hardware_executed": false,
+    "deferred": [
+      "MAX_RECOVERY_EXCESS .005 rad; preserve .002 rad",
+      "Nero link5 collision exclusions; geometry acceptance missing"
+    ],
+    "feedback_before_sdk_mode": true,
+    "replay_directory": "/tmp/agx-field-integrate-20261020/driver-replay-D-final"
+  },
+  "historical_phase9": {
+    "applied_tree": "32985881d1fd7ac0ad6b4839c35be85788397c7f",
+    "guard_source_sha256": {
+      "servo_guard.py": "c7a74ac3e1d18f5c09859c7eaf10ca1fcfcf03f5ccff7d2d2bd5c4a67287c722",
+      "teach_guard.py": "d40ab14cb18f4c602cb8c3ec6f561d12aa562b3e5014ee08c0066a474d1523c4",
+      "agx_arm_ctrl_single_node.py": "1fc25bd4f9e68e19dffaaa3359d1fc91831ccadc9160ad0f512f5f50661ff158"
+    }
+  },
+  "fork_state_note": "Archived fork remains at the historical four-patch branch; current five-patch tree is validated in /tmp only.",
+  "stop_trace": {
+    "patch": "0006-stop-chain-diagnostics.patch",
+    "patch_sha256": "6c02b55e83525375ca96ab8b799f17832485a4514489a8ed1b62dd3430305b3b",
+    "replay_tree": "cc953a849db34d32582b388bf216a825bd93b120",
+    "driver_files_identical": 25,
+    "replay_directory": "/tmp/agx-stop-trace-replay-final-20261020",
+    "hardware_executed": false,
+    "control_policy_changed": false
+  },
+  "strict_snapshot": {
+    "patch": "0007-execution-start-evidence.patch",
+    "patch_sha256": "be19791db6d185cbb3195314630d631b47386f8489cd81a3e48c116171e21c14",
+    "replay_tree": "beaa5a5e4233689a67bc8b99a2a2cb9fffedcfb9",
+    "driver_files_identical": 25,
+    "hardware_executed": false,
+    "control_policy_changed": false
+  }
+}

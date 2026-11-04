@@ -1,0 +1,6170 @@
+[
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/listen_topic.py",
+    "mode": "100644",
+    "sha": "e558d6edabfc8c1aa07b7b4afc0609cd46017b2a",
+    "size": 543
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/login.py",
+    "mode": "100644",
+    "sha": "f84335c99baf8b2631c2c327ae8e4acb653d4522",
+    "size": 179
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/run_waypoint.py",
+    "mode": "100644",
+    "sha": "bd4154b993fe9281c4f3089b69ced6feddc4fb88",
+    "size": 512
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/gimbal_camera.py",
+    "mode": "100644",
+    "sha": "1733a6d55301f2113370376cc7d49607fe60a93c",
+    "size": 875
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/common.py",
+    "mode": "100644",
+    "sha": "a47827433ee04d750911c1ad1b29c9753fabb955",
+    "size": 310
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/webrtc_offer.py",
+    "mode": "100644",
+    "sha": "2746aa265280205f0cee79169081484afcca2482",
+    "size": 1207
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/topic_stream.py",
+    "mode": "100644",
+    "sha": "55a1fb109c25479313ef1b9b4423810fcdd9fb5e",
+    "size": 405
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/gimbal_webrtc_frame.py",
+    "mode": "100644",
+    "sha": "c04f223bb7e7ab69fdf567a7f445e47e742d6246",
+    "size": 460
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/usb_camera_webrtc_frame.py",
+    "mode": "100644",
+    "sha": "41d9f01198f8453328587f81fd793869a15ddbb9",
+    "size": 361
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/list_maps.py",
+    "mode": "100644",
+    "sha": "e5bbe42bc7de87460b7e68b350b9552e521cd272",
+    "size": 260
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/network_bridge_receiver.py",
+    "mode": "100644",
+    "sha": "20c4c6f6fb074c0ef5ac2f97ff61e4a073e3df07",
+    "size": 587
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/network_bridge_sender.py",
+    "mode": "100644",
+    "sha": "b55b1cd49653b70af67cb818ec676eef9cdffa98",
+    "size": 638
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/topic_once.py",
+    "mode": "100644",
+    "sha": "30fe662ccf58f5dab47d6ecc009b78e2ed0e73b2",
+    "size": 359
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/maps_and_waypoints.py",
+    "mode": "100644",
+    "sha": "68c1213ca7625a4ce8af23dfb3d85b2f5543eb91",
+    "size": 772
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/create_map_waypoint_nav.py",
+    "mode": "100644",
+    "sha": "b9023f9c82367890858eafdb1d58b9948ce3d986",
+    "size": 2737
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/status.py",
+    "mode": "100644",
+    "sha": "d08b2d917685e16dbe17a7791a679d93020186a6",
+    "size": 938
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/usb_camera_snapshot.py",
+    "mode": "100644",
+    "sha": "55d0eb3553beb491021816b22e040d37876baf7a",
+    "size": 344
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/examples/webrtc_frame_stream.py",
+    "mode": "100644",
+    "sha": "f611afb33d62ba395413b7237d9f73730b9c61ac",
+    "size": 1314
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/09_driver_video.md",
+    "mode": "100644",
+    "sha": "6e428c2202581bb8129ee2ce619666ea3cba2650",
+    "size": 19961
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/00_index.md",
+    "mode": "100644",
+    "sha": "03a7861cc1f6c1816bf62f545bad479570412923",
+    "size": 1231
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/08_network_bridge.md",
+    "mode": "100644",
+    "sha": "6ed10de282c13f561397b4158ff014db8dd10ac6",
+    "size": 6956
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/03_maps_waypoints_zones.md",
+    "mode": "100644",
+    "sha": "7ebc5faf60d559ee0c9d995da2a1fdfecce78461",
+    "size": 22137
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/07_status_settings_network.md",
+    "mode": "100644",
+    "sha": "67497971e6616de6ef14cae0974cd708a9c5edad",
+    "size": 13653
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/01_client_auth.md",
+    "mode": "100644",
+    "sha": "d94b5dc8c1f01cfa0494f1ebe017ec724bb422ac",
+    "size": 4605
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/04_navigation_tasks.md",
+    "mode": "100644",
+    "sha": "659226e0a465d250591b2501bd8276b7c50d473f",
+    "size": 17641
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/06_media_devices_reports.md",
+    "mode": "100644",
+    "sha": "3b7540c1c7252a88307000b803116d26611a4d41",
+    "size": 17213
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/05_program_resources.md",
+    "mode": "100644",
+    "sha": "5f9e08e3f8ddd4d8cb5d115e14d8760dd48a3d66",
+    "size": 8299
+  },
+  {
+    "path": "src/fmindos_sdk/fmindos_sdk/doc/02_topics.md",
+    "mode": "100644",
+    "sha": "ad4012c299f35cd4fc3ac99b6cbddebae4b2d9fc",
+    "size": 7949
+  },
+  {
+    "path": "src/fmindos_sdk/examples/listen_topic.py",
+    "mode": "100644",
+    "sha": "e558d6edabfc8c1aa07b7b4afc0609cd46017b2a",
+    "size": 543
+  },
+  {
+    "path": "src/fmindos_sdk/examples/login.py",
+    "mode": "100644",
+    "sha": "f84335c99baf8b2631c2c327ae8e4acb653d4522",
+    "size": 179
+  },
+  {
+    "path": "src/fmindos_sdk/examples/run_waypoint.py",
+    "mode": "100644",
+    "sha": "bd4154b993fe9281c4f3089b69ced6feddc4fb88",
+    "size": 512
+  },
+  {
+    "path": "src/fmindos_sdk/examples/gimbal_camera.py",
+    "mode": "100644",
+    "sha": "1733a6d55301f2113370376cc7d49607fe60a93c",
+    "size": 875
+  },
+  {
+    "path": "src/fmindos_sdk/examples/common.py",
+    "mode": "100644",
+    "sha": "a47827433ee04d750911c1ad1b29c9753fabb955",
+    "size": 310
+  },
+  {
+    "path": "src/fmindos_sdk/examples/webrtc_offer.py",
+    "mode": "100644",
+    "sha": "2746aa265280205f0cee79169081484afcca2482",
+    "size": 1207
+  },
+  {
+    "path": "src/fmindos_sdk/examples/topic_stream.py",
+    "mode": "100644",
+    "sha": "55a1fb109c25479313ef1b9b4423810fcdd9fb5e",
+    "size": 405
+  },
+  {
+    "path": "src/fmindos_sdk/examples/gimbal_webrtc_frame.py",
+    "mode": "100644",
+    "sha": "c04f223bb7e7ab69fdf567a7f445e47e742d6246",
+    "size": 460
+  },
+  {
+    "path": "src/fmindos_sdk/examples/usb_camera_webrtc_frame.py",
+    "mode": "100644",
+    "sha": "41d9f01198f8453328587f81fd793869a15ddbb9",
+    "size": 361
+  },
+  {
+    "path": "src/fmindos_sdk/examples/list_maps.py",
+    "mode": "100644",
+    "sha": "e5bbe42bc7de87460b7e68b350b9552e521cd272",
+    "size": 260
+  },
+  {
+    "path": "src/fmindos_sdk/examples/network_bridge_receiver.py",
+    "mode": "100644",
+    "sha": "20c4c6f6fb074c0ef5ac2f97ff61e4a073e3df07",
+    "size": 587
+  },
+  {
+    "path": "src/fmindos_sdk/examples/network_bridge_sender.py",
+    "mode": "100644",
+    "sha": "b55b1cd49653b70af67cb818ec676eef9cdffa98",
+    "size": 638
+  },
+  {
+    "path": "src/fmindos_sdk/examples/topic_once.py",
+    "mode": "100644",
+    "sha": "30fe662ccf58f5dab47d6ecc009b78e2ed0e73b2",
+    "size": 359
+  },
+  {
+    "path": "src/fmindos_sdk/examples/maps_and_waypoints.py",
+    "mode": "100644",
+    "sha": "68c1213ca7625a4ce8af23dfb3d85b2f5543eb91",
+    "size": 772
+  },
+  {
+    "path": "src/fmindos_sdk/examples/create_map_waypoint_nav.py",
+    "mode": "100644",
+    "sha": "b9023f9c82367890858eafdb1d58b9948ce3d986",
+    "size": 2737
+  },
+  {
+    "path": "src/fmindos_sdk/examples/status.py",
+    "mode": "100644",
+    "sha": "d08b2d917685e16dbe17a7791a679d93020186a6",
+    "size": 938
+  },
+  {
+    "path": "src/fmindos_sdk/examples/usb_camera_snapshot.py",
+    "mode": "100644",
+    "sha": "55d0eb3553beb491021816b22e040d37876baf7a",
+    "size": 344
+  },
+  {
+    "path": "src/fmindos_sdk/examples/webrtc_frame_stream.py",
+    "mode": "100644",
+    "sha": "f611afb33d62ba395413b7237d9f73730b9c61ac",
+    "size": 1314
+  },
+  {
+    "path": "src/fmindos_sdk/verify_connection.py",
+    "mode": "100644",
+    "sha": "98abbe1f98bd91c598e13abdf396fb2d2497069a",
+    "size": 1321
+  },
+  {
+    "path": "src/fmindos_sdk/doc/09_driver_video.md",
+    "mode": "100644",
+    "sha": "6e428c2202581bb8129ee2ce619666ea3cba2650",
+    "size": 19961
+  },
+  {
+    "path": "src/fmindos_sdk/doc/00_index.md",
+    "mode": "100644",
+    "sha": "03a7861cc1f6c1816bf62f545bad479570412923",
+    "size": 1231
+  },
+  {
+    "path": "src/fmindos_sdk/doc/08_network_bridge.md",
+    "mode": "100644",
+    "sha": "6ed10de282c13f561397b4158ff014db8dd10ac6",
+    "size": 6956
+  },
+  {
+    "path": "src/fmindos_sdk/doc/03_maps_waypoints_zones.md",
+    "mode": "100644",
+    "sha": "7ebc5faf60d559ee0c9d995da2a1fdfecce78461",
+    "size": 22137
+  },
+  {
+    "path": "src/fmindos_sdk/doc/07_status_settings_network.md",
+    "mode": "100644",
+    "sha": "67497971e6616de6ef14cae0974cd708a9c5edad",
+    "size": 13653
+  },
+  {
+    "path": "src/fmindos_sdk/doc/01_client_auth.md",
+    "mode": "100644",
+    "sha": "d94b5dc8c1f01cfa0494f1ebe017ec724bb422ac",
+    "size": 4605
+  },
+  {
+    "path": "src/fmindos_sdk/doc/04_navigation_tasks.md",
+    "mode": "100644",
+    "sha": "659226e0a465d250591b2501bd8276b7c50d473f",
+    "size": 17641
+  },
+  {
+    "path": "src/fmindos_sdk/doc/06_media_devices_reports.md",
+    "mode": "100644",
+    "sha": "3b7540c1c7252a88307000b803116d26611a4d41",
+    "size": 17213
+  },
+  {
+    "path": "src/fmindos_sdk/doc/05_program_resources.md",
+    "mode": "100644",
+    "sha": "5f9e08e3f8ddd4d8cb5d115e14d8760dd48a3d66",
+    "size": 8299
+  },
+  {
+    "path": "src/fmindos_sdk/doc/02_topics.md",
+    "mode": "100644",
+    "sha": "ad4012c299f35cd4fc3ac99b6cbddebae4b2d9fc",
+    "size": 7949
+  },
+  {
+    "path": "src/agx_arm_ros/.gitmodules",
+    "mode": "100644",
+    "sha": "4404dfe795df89eca3b13c9d368d15372350f005",
+    "size": 169
+  },
+  {
+    "path": "src/agx_arm_ros/test/hand/test_hand_joint_states.yaml",
+    "mode": "100644",
+    "sha": "9724ac2805ae603bdebee83becca60f836432173",
+    "size": 448
+  },
+  {
+    "path": "src/agx_arm_ros/test/hand/test_hand_position_time.yaml",
+    "mode": "100644",
+    "sha": "eb939106353b09d5c1c9c3b3ad6af6224b7d86cb",
+    "size": 255
+  },
+  {
+    "path": "src/agx_arm_ros/test/hand/test_hand_position.yaml",
+    "mode": "100644",
+    "sha": "6a1370f83dd97c9ebd64ab129a69bf34143b858e",
+    "size": 113
+  },
+  {
+    "path": "src/agx_arm_ros/test/hand/test_hand_speed.yaml",
+    "mode": "100644",
+    "sha": "b62c31864082aa18919b86e90ddfc6376bcfa51b",
+    "size": 110
+  },
+  {
+    "path": "src/agx_arm_ros/test/hand/test_hand_current.yaml",
+    "mode": "100644",
+    "sha": "d9c20e9c2b25ea4b979798ce7133c459a35a8c07",
+    "size": 112
+  },
+  {
+    "path": "src/agx_arm_ros/test/cmd.md",
+    "mode": "100644",
+    "sha": "bc3dc1f1ad1ad1fb5f422261c7643604514e63b6",
+    "size": 2105
+  },
+  {
+    "path": "src/agx_arm_ros/test/nero/test_move_l.yaml",
+    "mode": "100644",
+    "sha": "4c221f14f3282e73fdbbe3f5604d52e149c92802",
+    "size": 111
+  },
+  {
+    "path": "src/agx_arm_ros/test/nero/test_move_j.yaml",
+    "mode": "100644",
+    "sha": "5f18b265c48d64755c995ecdcd4266395f61dc07",
+    "size": 140
+  },
+  {
+    "path": "src/agx_arm_ros/test/nero/test_move_p.yaml",
+    "mode": "100644",
+    "sha": "dd767f453581130f98f9370cd94ff4ebfb493894",
+    "size": 111
+  },
+  {
+    "path": "src/agx_arm_ros/test/nero/test_move_c.yaml",
+    "mode": "100644",
+    "sha": "fa5b7d9de606639f8b5cf74f1d0c3820b9c4b02d",
+    "size": 377
+  },
+  {
+    "path": "src/agx_arm_ros/test/gripper/test_gripper_joint_states.yaml",
+    "mode": "100644",
+    "sha": "0550c2cb1c87407489eadf0dd5d4c979c3284dbe",
+    "size": 61
+  },
+  {
+    "path": "src/agx_arm_ros/test/piper/test_move_l.yaml",
+    "mode": "100644",
+    "sha": "8c31f93fb95e9dd4ca888f443432645b33bfa355",
+    "size": 140
+  },
+  {
+    "path": "src/agx_arm_ros/test/piper/test_move_j.yaml",
+    "mode": "100644",
+    "sha": "3831ed83a398ec7a60827da7e0499ff6c6af5846",
+    "size": 126
+  },
+  {
+    "path": "src/agx_arm_ros/test/piper/test_move_p.yaml",
+    "mode": "100644",
+    "sha": "ace02ecf9425b8919d4ab08c863ff75e53b876c7",
+    "size": 140
+  },
+  {
+    "path": "src/agx_arm_ros/test/piper/test_arm_hand_joint_states.yaml",
+    "mode": "100644",
+    "sha": "8a6f7dd78d8b0302405e0fcbd92befbde2d3061f",
+    "size": 532
+  },
+  {
+    "path": "src/agx_arm_ros/test/piper/test_move_c.yaml",
+    "mode": "100644",
+    "sha": "3085235480bbdd27b83635a6a0a304395cfd5a56",
+    "size": 465
+  },
+  {
+    "path": "src/agx_arm_ros/test/piper/test_arm_gripper_joint_states.yaml",
+    "mode": "100644",
+    "sha": "4ae56b95d8c6bf779f56ca70fd7f4f0dc1da51a7",
+    "size": 177
+  },
+  {
+    "path": "src/agx_arm_ros/LICENSE",
+    "mode": "100644",
+    "sha": "601f56ad41b103897cd4227a2d1ea0594b389d08",
+    "size": 1065
+  },
+  {
+    "path": "src/agx_arm_ros/.gitignore",
+    "mode": "100644",
+    "sha": "7178c004fdb6e029f5a1694458ddc63c1e622212",
+    "size": 217
+  },
+  {
+    "path": "src/agx_arm_ros/assets/pictures/piper_rviz_tcp_2.png",
+    "mode": "100644",
+    "sha": "2f06eeab5aed3fb2e633e8ba331adb056f8ed70c",
+    "size": 220137
+  },
+  {
+    "path": "src/agx_arm_ros/assets/pictures/piper_rviz_tcp_4.png",
+    "mode": "100644",
+    "sha": "6a48474ab53a4f3c9d6e208f9571785bb08e473e",
+    "size": 263205
+  },
+  {
+    "path": "src/agx_arm_ros/assets/pictures/piper_rviz_tcp_1.png",
+    "mode": "100644",
+    "sha": "04c5a34b3ea58e71e1a5f0e14e66192f25f76184",
+    "size": 238543
+  },
+  {
+    "path": "src/agx_arm_ros/assets/pictures/piper_rviz_tcp_3.png",
+    "mode": "100644",
+    "sha": "141fe525792992a66f60f4994b6ff59b09bca6ae",
+    "size": 213104
+  },
+  {
+    "path": "src/agx_arm_ros/scripts/can_activate.sh",
+    "mode": "100644",
+    "sha": "60cbb29386b7285d43434ffd59d18707251de61c",
+    "size": 5703
+  },
+  {
+    "path": "src/agx_arm_ros/scripts/find_all_can_port.sh",
+    "mode": "100644",
+    "sha": "c31b90db2d033426a71df07c47c9bfdb7cc30960",
+    "size": 989
+  },
+  {
+    "path": "src/agx_arm_ros/scripts/can_muti_activate.sh",
+    "mode": "100644",
+    "sha": "fce45820de179c9b4faddf56066a06d21be42f7d",
+    "size": 7807
+  },
+  {
+    "path": "src/agx_arm_ros/scripts/agx_arm_install_deps.sh",
+    "mode": "100644",
+    "sha": "3aef4b41c3cb7be2223ee9c36727936d59164a3b",
+    "size": 1996
+  },
+  {
+    "path": "src/agx_arm_ros/scripts/can_config.sh",
+    "mode": "100644",
+    "sha": "960b12e01832cc91da8565eca16b01b59ab686d2",
+    "size": 14202
+  },
+  {
+    "path": "src/agx_arm_ros/README.md",
+    "mode": "100644",
+    "sha": "7cfd9062e7177632f668c3a1cfe313040c043b30",
+    "size": 37792
+  },
+  {
+    "path": "src/agx_arm_ros/docs/CAN_USER_EN.md",
+    "mode": "100644",
+    "sha": "bad4ffc6b611549868bdb0217b998136cfff8cd9",
+    "size": 4816
+  },
+  {
+    "path": "src/agx_arm_ros/docs/CAN_USER.md",
+    "mode": "100644",
+    "sha": "5c8a974d12de15ae7198a71b1d84d209a84d359e",
+    "size": 4274
+  },
+  {
+    "path": "src/agx_arm_ros/docs/Q&A.md",
+    "mode": "100644",
+    "sha": "ce12af72ba38659a69004d60f04ebb8fcde01e4f",
+    "size": 18
+  },
+  {
+    "path": "src/agx_arm_ros/docs/tcp_offset/TCP_OFFSET_EN.md",
+    "mode": "100644",
+    "sha": "54b3df2ef7ce333dc69ad65776658c65888d324c",
+    "size": 3005
+  },
+  {
+    "path": "src/agx_arm_ros/docs/tcp_offset/TCP_OFFSET.md",
+    "mode": "100644",
+    "sha": "becf159d4b54553b9e3a3dd59ed84e2c0a683a24",
+    "size": 2724
+  },
+  {
+    "path": "src/agx_arm_ros/README_EN.md",
+    "mode": "100644",
+    "sha": "bcba37c48e83f98269931c4dc938ef3eb65b2708",
+    "size": 39638
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/msg/AgxArmStatus.msg",
+    "mode": "100644",
+    "sha": "99e2c64fa6868a15aead65d81ceb79cfebb5a052",
+    "size": 499
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/msg/HandStatus.msg",
+    "mode": "100644",
+    "sha": "ac3e003f626d247ecea4307892245a1ca41bca56",
+    "size": 856
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/msg/GripperStatus.msg",
+    "mode": "100644",
+    "sha": "4afd46fce5bc321b83d9ce35a8fd2834a78c5401",
+    "size": 614
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/msg/HandCmd.msg",
+    "mode": "100644",
+    "sha": "813f6c1aa8130ab37d476f055d7993ab7009977b",
+    "size": 441
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/msg/HandPositionTimeCmd.msg",
+    "mode": "100644",
+    "sha": "e67f716a405af2f428fb4e15295b6ee5b532de1f",
+    "size": 896
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/msg/MoveMITMsg.msg",
+    "mode": "100644",
+    "sha": "309b65c9f96eecf92865e40bb5907ec1082c4e56",
+    "size": 418
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/package.xml",
+    "mode": "100644",
+    "sha": "27cea93067a5595161c8f19325dbc4a056cf20e7",
+    "size": 932
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_msgs/CMakeLists.txt",
+    "mode": "100644",
+    "sha": "e6c95ed3a9791ddfc9686fa27c905389e2dbe24e",
+    "size": 1160
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/speed_limits.py",
+    "mode": "100644",
+    "sha": "93e494c2101494af0db12d48097b0fbc3ff91f5c",
+    "size": 5616
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/web_auth_ui.py",
+    "mode": "100644",
+    "sha": "d30bf17554ce46da737315b9c0dd10365a915532",
+    "size": 208
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/__init__.py",
+    "mode": "100644",
+    "sha": "cd1efab4084c65b79f4ab677477a3d6e92ff4602",
+    "size": 81
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/mode.py",
+    "mode": "100644",
+    "sha": "ca49debb8910e0b7eb4ad925ab4c60fbc27ca8c2",
+    "size": 11146
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/boot_gate.py",
+    "mode": "100644",
+    "sha": "d1f5c74f8dcfaecca16fa51cf83da2a100f39e06",
+    "size": 1787
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/logging_bridge.py",
+    "mode": "100644",
+    "sha": "0eb3d306cd66e1db5337e839be54659d2da901a7",
+    "size": 2028
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/site_config.py",
+    "mode": "100644",
+    "sha": "949d59793b2086a87977ad0cd7583d229e30f2f4",
+    "size": 2207
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/snapshot_acceptance.py",
+    "mode": "100644",
+    "sha": "4361f170ac1126f7099b200138446c50e99c11d2",
+    "size": 5749
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/static_resources.py",
+    "mode": "100644",
+    "sha": "6efb4bba477112e73a39cd95af376487814f3550",
+    "size": 494
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/web_security.py",
+    "mode": "100644",
+    "sha": "fdd29dca77b0c5d2f4b8d5d13e54e937192dc175",
+    "size": 20151
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/stop_trace.py",
+    "mode": "100644",
+    "sha": "148eb666e04b08aeacc5a2b1f3a10adbd544bb17",
+    "size": 1579
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/paths.py",
+    "mode": "100644",
+    "sha": "727bee5db03a1728ed1155cbaba02d1d7c0523ed",
+    "size": 1008
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/agx_studio_common/credentials.py",
+    "mode": "100644",
+    "sha": "55b865372fa38ea019d70a919d7db484cf388a9e",
+    "size": 2333
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/package.xml",
+    "mode": "100644",
+    "sha": "b02727623356a15c04bf13e276eeaac27da3cf17",
+    "size": 566
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/resource/agx_studio_common",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/setup.cfg",
+    "mode": "100644",
+    "sha": "dc61bc8f1d33f7145d87fc47791d016ab459f6e6",
+    "size": 103
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/setup.py",
+    "mode": "100644",
+    "sha": "44e23f9920a4196bc838f6409ab74c2c0483f427",
+    "size": 817
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/static/web_auth_ui-1.html",
+    "mode": "100644",
+    "sha": "23095974972263bd5718e8ac76d9f608ae5d094e",
+    "size": 4450
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_common/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "536c2f8f1943f9e2a91a19e7671166950f905292",
+    "size": 143
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/assets/pictures/piper_moveit.png",
+    "mode": "100644",
+    "sha": "f353856d5195543d72aecb298b328d7e8760a4ad",
+    "size": 447144
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/package.xml",
+    "mode": "100644",
+    "sha": "50fbeaf4787baaf7c880d776627831d3a6dd3bbc",
+    "size": 1659
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/scripts/agx_arm_control_gate",
+    "mode": "100755",
+    "sha": "27aa5f7092df2ad4dd738498ffcd78ab2ce3d184",
+    "size": 4351
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/README.md",
+    "mode": "100644",
+    "sha": "379204175e5968b747a96ba39c86d955e67e2abb",
+    "size": 15675
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/agx_arm.ros2_control.xacro",
+    "mode": "100644",
+    "sha": "b8119d1893448ed89212dc2ac9d2780cac1ad756",
+    "size": 6295
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/moveit_controllers_gripper.yaml",
+    "mode": "100644",
+    "sha": "349a58d4d3a927f469a95b0cebe3366fcd14ed83",
+    "size": 541
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/agx_arm.srdf.xacro",
+    "mode": "100644",
+    "sha": "43f8a5fcdca6e0e79bd2dd945109bd5f2e1af09e",
+    "size": 29220
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/agx_arm.urdf.xacro",
+    "mode": "100644",
+    "sha": "8fd10e18daac171909601de1b5a2c873681ee169",
+    "size": 2054
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/moveit_controllers_revo2_right.yaml",
+    "mode": "100644",
+    "sha": "cbe018695d7bd578ff696267d52db5db7c1a02bd",
+    "size": 743
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/moveit_controllers_none.yaml",
+    "mode": "100644",
+    "sha": "ca728ef503ce81c7b1e6b7acfcb62e4faef59c4d",
+    "size": 376
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/sensors_3d.yaml",
+    "mode": "100644",
+    "sha": "1c7eb213f0c10fbd01910dbf21452b972abfec58",
+    "size": 308
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/moveit.rviz",
+    "mode": "100644",
+    "sha": "eb14946d1fa8794b58c8aa351e5fe6b86f8c1a9c",
+    "size": 2006
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/ros2_controllers.yaml",
+    "mode": "100644",
+    "sha": "30dc5543d4a5ca94b92d421262c799442bc686aa",
+    "size": 1838
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/agx_arm.srdf",
+    "mode": "100644",
+    "sha": "c605ed4ef6a750651ca9154c57b4efa942b651c1",
+    "size": 442
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/ros2_controllers_nero.yaml",
+    "mode": "100644",
+    "sha": "d2250a4f04ab16d83ce40c2d7534cb54bf46cc39",
+    "size": 1853
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/pilz_cartesian_limits.yaml",
+    "mode": "100644",
+    "sha": "b2997caf4d9fc28c5d0dd1cb94e361afd37e3aab",
+    "size": 133
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/moveit_controllers_revo2_left.yaml",
+    "mode": "100644",
+    "sha": "15da234da516daa363d4812ffdd8fca16fbe86a2",
+    "size": 735
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/initial_positions.yaml",
+    "mode": "100644",
+    "sha": "7eccb660abb5261e1614f6c45ccb001a833961cf",
+    "size": 538
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/kinematics.yaml",
+    "mode": "100644",
+    "sha": "46a2386323767653d4f0c2bf92e8361c1bed2d88",
+    "size": 148
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/config/joint_limits.yaml",
+    "mode": "100644",
+    "sha": "70f97f5d60d535dc8b9be91638e11a66838cbfcd",
+    "size": 1070
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/CMakeLists.txt",
+    "mode": "100644",
+    "sha": "9adb968328b81f6649b1a1a5a02e7f6cfb3fc467",
+    "size": 265
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/spawn_controllers.launch.py",
+    "mode": "100644",
+    "sha": "3115c21b74e15219f16fff92b8cd9568a1443dab",
+    "size": 592
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/moveit_rviz.launch.py",
+    "mode": "100644",
+    "sha": "f73d0d696fb4258dc9edeef7daffeaeeefe9e52e",
+    "size": 1388
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/warehouse_db.launch.py",
+    "mode": "100644",
+    "sha": "973f040fba4be670738cac8a5979e1392eb6f34b",
+    "size": 582
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/static_virtual_joint_tfs.launch.py",
+    "mode": "100644",
+    "sha": "51658fdd5de71df3d4d03a9f627f911f62fd75b9",
+    "size": 606
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/_moveit_config_builder.py",
+    "mode": "100644",
+    "sha": "8213844cc00218c482d762c282a24408b6f753d4",
+    "size": 5075
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/rsp.launch.py",
+    "mode": "100644",
+    "sha": "ab8bc573ba73093501be766aad12e65645d37b1c",
+    "size": 1142
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/demo.launch.py",
+    "mode": "100644",
+    "sha": "5b5372c7f92ed96f705d24f166d7a271d1c68fd5",
+    "size": 9755
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/launch/move_group.launch.py",
+    "mode": "100644",
+    "sha": "6eb3fe51723e9b5892495464b496314c5046ffcf",
+    "size": 3603
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_moveit/README_EN.md",
+    "mode": "100644",
+    "sha": "19f27adee73198de005742e65697e1b68a61a2b3",
+    "size": 16316
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/ui-phase6-sha256.json",
+    "mode": "100644",
+    "sha": "706f9e96989a9f2d1e23137294472254c072414c",
+    "size": 4359
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_snapshot_acceptance.py",
+    "mode": "100644",
+    "sha": "a8137fb94e193a4e7396bed7caec5588d9579728",
+    "size": 7046
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_boot_voice.py",
+    "mode": "100644",
+    "sha": "b4f49c576d5e6a8ec1638e769c333f6d23334940",
+    "size": 2677
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase2_deploy.py",
+    "mode": "100644",
+    "sha": "3ad6b956adc8e4d2eb4334ceab1a1b647c236609",
+    "size": 3495
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_effector_configuration.py",
+    "mode": "100644",
+    "sha": "f1ba959ef40b8de83a59e855d58ccb271bb9a8a4",
+    "size": 10990
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_web_security.py",
+    "mode": "100644",
+    "sha": "1c445f9950278474f93cda6a3e3ddd9a7515f40f",
+    "size": 18750
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/capture_phase7_ui.py",
+    "mode": "100644",
+    "sha": "7ee79af0975e9f9abdfef0a6fb6e3d1d687759b8",
+    "size": 1245
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_ops_web_auth.py",
+    "mode": "100644",
+    "sha": "da28b7a69e98ee5678fee9e30299da2634f0b1dc",
+    "size": 3276
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_planning_boot_startup.py",
+    "mode": "100644",
+    "sha": "aaf85bc4be9482cc00d53e393fe349290ceb1343",
+    "size": 6043
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_saved_pose_watchdog.py",
+    "mode": "100644",
+    "sha": "6650a9aa5b571fbcbea1a0a852db2f1ea79f407a",
+    "size": 1433
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/frontend_speed.js",
+    "mode": "100644",
+    "sha": "190657bbdddc81e4d104df01a98b4b63417204d0",
+    "size": 1484
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_initial_pose_margin.py",
+    "mode": "100644",
+    "sha": "d3a75999b93d4bdc0c1ff649686cc09465452635",
+    "size": 1593
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/phase7-module-map.json",
+    "mode": "100644",
+    "sha": "e7fb57fdf2c95f1d0d757f7fd1858b3d99290c21",
+    "size": 2189
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_saved_pose_speed.py",
+    "mode": "100644",
+    "sha": "c9f915a9328ce8845fd21464a0c2eabec814f535",
+    "size": 1477
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_public_origin.py",
+    "mode": "100644",
+    "sha": "a7c3fd4b7b484b5420f69682bfdf30d08277c7af",
+    "size": 2838
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_field_evidence_tools.py",
+    "mode": "100644",
+    "sha": "06d57cd2d000ae4999c90c2fc156515e87cb19ce",
+    "size": 10465
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_boot_home.py",
+    "mode": "100644",
+    "sha": "d0c0e75720115d3452e32aed14cc68663b9fe66e",
+    "size": 5311
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/valve_scene_offset.jpg",
+    "mode": "100644",
+    "sha": "f16460d624c1b8c2afa60788afb4a9fb21080b3d",
+    "size": 82954
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/static-manifest.json",
+    "mode": "100644",
+    "sha": "74acbf9ff9fb9d1419331524d88b2910f598875d",
+    "size": 6615
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/ui-field-sha256.json",
+    "mode": "100644",
+    "sha": "47ba5df7f0f14f517c086215ec6ccd50b6ca8d73",
+    "size": 4360
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_servo_followup.py",
+    "mode": "100644",
+    "sha": "71adba1e65706a1a7a757d6682fcf6b811f88393",
+    "size": 1498
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_photo_store.py",
+    "mode": "100644",
+    "sha": "193c95b5b434940f2f279a21a27ec6e8c4437165",
+    "size": 1448
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_recovery_readiness.py",
+    "mode": "100644",
+    "sha": "b972ee7739023fcc0aca7b0506f8be86de9a66b5",
+    "size": 1293
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_handeye_coordinates.py",
+    "mode": "100644",
+    "sha": "c9840e535ab6491e5ad08d4df5aa70f8ac93b7a1",
+    "size": 2206
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_return_ui.cjs",
+    "mode": "100644",
+    "sha": "c08d1b1026a6a9903b67880a204ef463e6f4bb0f",
+    "size": 2885
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_planning_sync.py",
+    "mode": "100644",
+    "sha": "3554c9e99739bd73fa1d12b472edf1ea3e8c6191",
+    "size": 5333
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_return_handoff.py",
+    "mode": "100644",
+    "sha": "64507d210fea7e330c7f48c1724a21c397cf8fad",
+    "size": 10372
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/snapshot-field-20261020.json",
+    "mode": "100644",
+    "sha": "5942ada6fcc360db06000a44c906c673b70af58a",
+    "size": 3082
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_dog_ops.py",
+    "mode": "100644",
+    "sha": "cb37a578e43c70cffbe7e8343167a86907688d3c",
+    "size": 26912
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_mode.py",
+    "mode": "100644",
+    "sha": "c59254fdeff1d567e16636037de76b572d5eb9e7",
+    "size": 7455
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_continuous_speed.py",
+    "mode": "100644",
+    "sha": "5f4c39df28e48df52c6843540a6047578a0ac08c",
+    "size": 1093
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_boot_can_maintenance.py",
+    "mode": "100644",
+    "sha": "4a1212b00e124f177f9f16e343ca6374e88f0623",
+    "size": 2048
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/frontend_auth.js",
+    "mode": "100644",
+    "sha": "8c2e3f0af45df62e817ac59a53f5ff55a6b11695",
+    "size": 4054
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/static-field-manifest.json",
+    "mode": "100644",
+    "sha": "f7421395e975b42766b203c854d943e707980be7",
+    "size": 6615
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase5_config.py",
+    "mode": "100644",
+    "sha": "06e0d0f67cb9f24879bb06be6906f3298d29d920",
+    "size": 3694
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase7_packages.py",
+    "mode": "100644",
+    "sha": "76ef64a1167a401527ab993562fffcdd0c3de89c",
+    "size": 3299
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_stop_trace.py",
+    "mode": "100644",
+    "sha": "3419695ab48494085248332492a2704832e5e98a",
+    "size": 1614
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_field_servo.py",
+    "mode": "100644",
+    "sha": "f6fb00a0ae2ddb44eff9ca85770610a862b7bc00",
+    "size": 7403
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/frontend_privacy.js",
+    "mode": "100644",
+    "sha": "93a797866e36f069484bbeefb30a867dad26c749",
+    "size": 1086
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_detector.py",
+    "mode": "100644",
+    "sha": "3c58f5054f06efae7cf2ed9f4ae9163bf5420a00",
+    "size": 2475
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/return_executor_integration.py",
+    "mode": "100644",
+    "sha": "0126efe58f9f3dafe85fc27009fc9d7fbbc58aa4",
+    "size": 5962
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_passwordless_web.py",
+    "mode": "100644",
+    "sha": "0d972e7315f42b839a732cf4e07d9a24303f96d8",
+    "size": 3578
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_mode_startup.py",
+    "mode": "100644",
+    "sha": "ceb0faa9f2c63f6bdb9d8e8c5c569890e79f585c",
+    "size": 3360
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/conftest.py",
+    "mode": "100644",
+    "sha": "1d75f68c0737ebb9e46efc307e7a94a40c270580",
+    "size": 727
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_limit_recovery.py",
+    "mode": "100644",
+    "sha": "119786985d07ffc2d06a6ba553442cdf21cea048",
+    "size": 3041
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_passwordless_web_ui.cjs",
+    "mode": "100644",
+    "sha": "1750c9fdaca8698d7efc569858bb6ebeaf483b39",
+    "size": 1011
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_chassis_localization.py",
+    "mode": "100644",
+    "sha": "5fb7e0bc1a624dcafb598e8607a13a8581413423",
+    "size": 2494
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase6_units.py",
+    "mode": "100644",
+    "sha": "7853e27c5a9e90418d52b70993ecc9fe01bb3a57",
+    "size": 9543
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase4_logging.py",
+    "mode": "100644",
+    "sha": "1318e32e8def1f125362020be545044bc62c99f9",
+    "size": 4759
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/valve_scene_regression.jpg",
+    "mode": "100644",
+    "sha": "136c4bd959c59c999ade63bad180c61b4abe7e50",
+    "size": 84699
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_recovery_budget.py",
+    "mode": "100644",
+    "sha": "aea83b7464bfa4b5b2963eb9f28254b4e16a1e7f",
+    "size": 8042
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_snapshot_diagnostics.py",
+    "mode": "100644",
+    "sha": "c69af7aab87a64737657fb35f8fa9a7f39485762",
+    "size": 6121
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/source_layout.py",
+    "mode": "100644",
+    "sha": "52e53dee22d457238540f94c1c6062942ecc1219",
+    "size": 593
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_chassis_web.py",
+    "mode": "100644",
+    "sha": "8322177ba6bcb7e86972631be17915cbec7b846c",
+    "size": 6565
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_credentials.py",
+    "mode": "100644",
+    "sha": "132bccdb054c73d684e0a249db9a9406799f9bde",
+    "size": 2127
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_dog_ui.cjs",
+    "mode": "100644",
+    "sha": "ba11e672a1e894699e5273546130fe5148c689a2",
+    "size": 1231
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_point_valve.py",
+    "mode": "100644",
+    "sha": "dbfcd8d5313856a1e581245a8179bcabe15e4572",
+    "size": 4334
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase3_metadata.py",
+    "mode": "100644",
+    "sha": "7fc16715e03b50fc35149feec6da681bee2e0294",
+    "size": 2183
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_web_regressions.py",
+    "mode": "100644",
+    "sha": "9752d029d6de55f976515f3be4355c35716c5d4e",
+    "size": 2721
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_installed_limit_guard.py",
+    "mode": "100644",
+    "sha": "9cc376e9d5a2d4d43d764c1b0f114a4f878207ec",
+    "size": 1879
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase2_limits.py",
+    "mode": "100644",
+    "sha": "b898b748bfa6a28d147513ffe0b36dc7bb667567",
+    "size": 6243
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_chassis_autoconnect.py",
+    "mode": "100644",
+    "sha": "12c09c7dd5f4a5d20eb6ac51f555e66bf0b5ae9f",
+    "size": 4505
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_point_heartbeat.py",
+    "mode": "100644",
+    "sha": "eae2e3661142fffd56a86d6c727f3ae76c9b9f3b",
+    "size": 2481
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_dog_ops_bridge.py",
+    "mode": "100644",
+    "sha": "df5c11987ace238de2ec8e31d694e9d761fa73d9",
+    "size": 14277
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_valve_workflow.py",
+    "mode": "100644",
+    "sha": "1b0156734dcc2ee7a885451906ba6896a15a8d3c",
+    "size": 5111
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_drive_health.py",
+    "mode": "100644",
+    "sha": "45602e290c13a2a14cb755ea1ffb14cd535203fe",
+    "size": 1711
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_xyz_move.py",
+    "mode": "100644",
+    "sha": "8940589effe8bf26c5c868de9c5da3236da1fb6f",
+    "size": 2795
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/test/test_phase7_static.py",
+    "mode": "100644",
+    "sha": "07870cdc984691971811cf993ff384d3e65d524b",
+    "size": 1141
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/chassis_ui.py",
+    "mode": "100644",
+    "sha": "f2907daa13a11e1ac9c33d1b2be8f5963e18eba4",
+    "size": 280
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/planning_recovery.py",
+    "mode": "100644",
+    "sha": "a45476bf6c2356e45dc88f17235b84c461af9ad8",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/compact_pose_ui.py",
+    "mode": "100644",
+    "sha": "df19a32c3dc5599099bf1961b4760a45f2067234",
+    "size": 285
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/detector.py",
+    "mode": "100644",
+    "sha": "2b3db3f4b5800f8b4e235c2a06fa633c774008f2",
+    "size": 282
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/speed_limits.py",
+    "mode": "100644",
+    "sha": "9828c35db4f3c83ded1dddb82a6d1cdf736728f4",
+    "size": 288
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/saved_pose.py",
+    "mode": "100644",
+    "sha": "57424a88f81cb0f39f1a27c950a45deb9c79ba32",
+    "size": 280
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/panorama.py",
+    "mode": "100644",
+    "sha": "bd71f70af3e76d3c28342168897210d4f8c006ea",
+    "size": 278
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/xyz_window.py",
+    "mode": "100644",
+    "sha": "d9e743b93acb16a0907df45c129eff20743f8c7a",
+    "size": 284
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/valve_workflow.py",
+    "mode": "100644",
+    "sha": "9bff4d2c52113a5126b55321bb84b0504c13ecea",
+    "size": 290
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/handeye_config.py",
+    "mode": "100644",
+    "sha": "c13256e373b05486c708ac411536a2d2c18a7640",
+    "size": 288
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/jetson_network.py",
+    "mode": "100644",
+    "sha": "5ce8fc08fb0fefe46c282b432b9d1d3bf8f7e270",
+    "size": 284
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/oneshot_worker.py",
+    "mode": "100644",
+    "sha": "3390e313e9f4db0e7967c445f3a81b92c7132c1b",
+    "size": 290
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/chassis_localization.py",
+    "mode": "100644",
+    "sha": "45d3585d57ec31f54302a09857700f2022b65326",
+    "size": 298
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/xyz_move.py",
+    "mode": "100644",
+    "sha": "615468db4784c89863b3761fa30dbe52a581d14e",
+    "size": 278
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/web_auth_ui.py",
+    "mode": "100644",
+    "sha": "2461b998789105a516478fde247671e96a16f350",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/__init__.py",
+    "mode": "100644",
+    "sha": "c5415794d12b0d27f653b0ba4ab4b78b2866f9ef",
+    "size": 46
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/mode.py",
+    "mode": "100644",
+    "sha": "387ff34aa2d9c62eaf1f4386adb156c46fc49bff",
+    "size": 280
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/xyz_ui.py",
+    "mode": "100644",
+    "sha": "3db839328bc38f35ce6d06ba076e66e2de1c8118",
+    "size": 276
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/urdf_mesh.py",
+    "mode": "100644",
+    "sha": "3c41dd0c2778ded9a9b3d2f73721d1937d1b2dde",
+    "size": 279
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/arm_bridge.py",
+    "mode": "100644",
+    "sha": "e545cabb75210da9ed3c584c50f41f55d9c843d0",
+    "size": 280
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/handeye_coordinates.py",
+    "mode": "100644",
+    "sha": "fdcbe71e539e2cb7c02840e3e088caa27f387f94",
+    "size": 293
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/jetson_network_ui.py",
+    "mode": "100644",
+    "sha": "621e9e11b845d961ee53543ff106c13d0babd10a",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/chassis_web.py",
+    "mode": "100644",
+    "sha": "cc473b68d35038d9350fe25b9313ac04612393ab",
+    "size": 289
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/console_theme.py",
+    "mode": "100644",
+    "sha": "6ba283f440fe9c1ee278c1d2b1b0c6ffd2fad499",
+    "size": 283
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/motion_speed.py",
+    "mode": "100644",
+    "sha": "5f96764cbb363549086b207b95da1d2b67d64afa",
+    "size": 282
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/logging_bridge.py",
+    "mode": "100644",
+    "sha": "0a23c99d30f4ec51430eec49f4eec73393a423f2",
+    "size": 290
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/chassis_direction.py",
+    "mode": "100644",
+    "sha": "cea309e1f8360fbd3b8baabaa3128e2392abfa16",
+    "size": 295
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/systemd_jobs.py",
+    "mode": "100644",
+    "sha": "a54480cdcbc8f0dac1b23f27f17eb020a3afb8b9",
+    "size": 288
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/valve_detector_node.py",
+    "mode": "100644",
+    "sha": "42d62b0ab52df9ebad18d8c2b44c6aa4b3b7014b",
+    "size": 293
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/robot_live_ui.py",
+    "mode": "100644",
+    "sha": "9bacf1acfc47a939ba009731471dbf5b5a7f500e",
+    "size": 283
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/web_arm.py",
+    "mode": "100644",
+    "sha": "72924ef5f6d0692fb75f0cc6578cce1d34474a6d",
+    "size": 277
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/site_config.py",
+    "mode": "100644",
+    "sha": "c07c250dbe9d987235830ff1f1a71941cff63be0",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/initial_pose.py",
+    "mode": "100644",
+    "sha": "bdfea1ae333e5a6af321193d5be58542242e4328",
+    "size": 282
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/point_valve_task.py",
+    "mode": "100644",
+    "sha": "360688664fdad965875782333c4bc1d3becce607",
+    "size": 292
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/photo_ui.py",
+    "mode": "100644",
+    "sha": "39b1b168b5e53932e15e79a66b69c4e56d5d5f6c",
+    "size": 278
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/rpy_control.py",
+    "mode": "100644",
+    "sha": "11e4ff8b3069fabb189fbe42232aa6ada440b3f6",
+    "size": 281
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/web_camera_valve.py",
+    "mode": "100644",
+    "sha": "3816c8e0749486a299074290b960ef9266765cfe",
+    "size": 286
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/panorama_ui.py",
+    "mode": "100644",
+    "sha": "c2c69aa4b5964260912e54faf10b3893c624e7d6",
+    "size": 281
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/dog_ops_bridge.py",
+    "mode": "100644",
+    "sha": "014b75052b6e2cab29f8061c92d441ea080a3329",
+    "size": 290
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/arm_ui.py",
+    "mode": "100644",
+    "sha": "1329a48b5b9a9bfe6830fa8f0367a9f3817d2e10",
+    "size": 276
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/hm_motor_web.py",
+    "mode": "100644",
+    "sha": "d72a05d40ae66a87f2f9034a8807d1adf059c9db",
+    "size": 282
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/planning_boot.py",
+    "mode": "100644",
+    "sha": "a00e91197da67cafab102dfe8650cc44fa426682",
+    "size": 283
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/continuous_speed.py",
+    "mode": "100644",
+    "sha": "29a3221e3bdfbde9d48ad23fdd8b53de2e56e964",
+    "size": 286
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/boot_home.py",
+    "mode": "100644",
+    "sha": "0bdc5a2bb3545ba17d9686b076dc460ab66061e8",
+    "size": 285
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/xyz_path_geometry.py",
+    "mode": "100644",
+    "sha": "758f141ebf677de1c4eefbca8a88e5042a72b2d0",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/dog_ops_workflow.py",
+    "mode": "100644",
+    "sha": "6d04365cc7fe43d32c980fc2f3e734c4dbd2257d",
+    "size": 292
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/static_resources.py",
+    "mode": "100644",
+    "sha": "f3d844ee2efc53ef61660d157fcc9f5fe0f8b61d",
+    "size": 292
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/web_security.py",
+    "mode": "100644",
+    "sha": "b1e1ce080686edd7663a5860d67e2b62f5061b2d",
+    "size": 288
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/dog_ops_ui.py",
+    "mode": "100644",
+    "sha": "2e12e501f5c4b69b7d5de01cf63e34413b84b342",
+    "size": 280
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/dog_ops_web.py",
+    "mode": "100644",
+    "sha": "7b0e92465e0fd88cdb1591700a9c20c4e5f10f61",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/limit_recovery.py",
+    "mode": "100644",
+    "sha": "c2597546f3b73e75e33ef0bf99fcd469a6d40b38",
+    "size": 284
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/handle_motor_pair.py",
+    "mode": "100644",
+    "sha": "720357a7882a8db72e5b6e4c5d799d0bf6cc3e47",
+    "size": 293
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/paths.py",
+    "mode": "100644",
+    "sha": "df38549fc68aee822043f0928c1037e9069dac25",
+    "size": 281
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/speed_settings_ui.py",
+    "mode": "100644",
+    "sha": "d89663ff6bbb82e4fad64af7cd0f4d7e696448b6",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/credentials.py",
+    "mode": "100644",
+    "sha": "c16d659858754c9d438a19630699081944f8dab3",
+    "size": 287
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/boot_voice.py",
+    "mode": "100644",
+    "sha": "184bb28d61d0054fbf4483081cb341e94c181a22",
+    "size": 286
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/continuous_jog.py",
+    "mode": "100644",
+    "sha": "49e9815df5a4af57022722da233d32f1c89ab1ef",
+    "size": 284
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/photo_store.py",
+    "mode": "100644",
+    "sha": "aa3acd67a9bf7f06021adc761ced3f9a5d56763f",
+    "size": 281
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/valve_detector/workflow_ui.py",
+    "mode": "100644",
+    "sha": "5bb1c5aff0477e6346d8aea35cb001934b871506",
+    "size": 281
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/package.xml",
+    "mode": "100644",
+    "sha": "7a1ec0ecb301520b3481d579fc15549c1fc61aa8",
+    "size": 1102
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/resource/valve_detector",
+    "mode": "100644",
+    "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "size": 1
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/setup.cfg",
+    "mode": "100644",
+    "sha": "8655bd18d25fb4e41abcf60301035b6482df5c61",
+    "size": 151
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/conftest.py",
+    "mode": "100644",
+    "sha": "e47e6061e773e2fd65241e7cc363c26e8dd94c02",
+    "size": 334
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/setup.py",
+    "mode": "100644",
+    "sha": "c36933b05fce26e39f5cee8501b0fad7825ccbc9",
+    "size": 1411
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/.pytest_cache/.gitignore",
+    "mode": "100644",
+    "sha": "bc1a1f6167d09c909aad37280b760bb715d0f1da",
+    "size": 37
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/.pytest_cache/CACHEDIR.TAG",
+    "mode": "100644",
+    "sha": "381f03a5958d0ecbc936e9d4e3863147757787e9",
+    "size": 194
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/.pytest_cache/README.md",
+    "mode": "100644",
+    "sha": "1863c83c1eaee4087b1983a3d9a7351613732064",
+    "size": 295
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/.pytest_cache/v/cache/nodeids",
+    "mode": "100644",
+    "sha": "0089c8b3ca0be4a049d1a769619c7a2a29c5fcfd",
+    "size": 11029
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/.pytest_cache/v/cache/stepwise",
+    "mode": "100644",
+    "sha": "0637a088a01e8ddab3bf3fa98dbe804cbde1a0dc",
+    "size": 2
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/.pytest_cache/v/cache/lastfailed",
+    "mode": "100644",
+    "sha": "8dee41c0cddcf19fd7b27db424131efb8967f824",
+    "size": 136
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/README.md",
+    "mode": "100644",
+    "sha": "a128c605b5c6eb7508bcd9566c181a45b50361bd",
+    "size": 6164
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/config/continuous_servo.yaml",
+    "mode": "100644",
+    "sha": "3a6ef39be54846eab727cd91247541065663b6e2",
+    "size": 1223
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "4931b9e11c4859f2165d7ff1011fd4ab040bc7ec",
+    "size": 315
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/launch/continuous_servo.launch.py",
+    "mode": "100644",
+    "sha": "577ed377aedc96e52b3620281a480c960abf9fe0",
+    "size": 2248
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/launch/handeye_eye_in_hand.launch.py",
+    "mode": "100644",
+    "sha": "614aa21bfbaba64cbbbd6ca7b2dc660c22b1ab76",
+    "size": 837
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_detector/launch/valve_detector.launch.py",
+    "mode": "100644",
+    "sha": "4b00ef2324e9c967167dbaa5bf19a0ead6c45d2b",
+    "size": 1105
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/package.xml",
+    "mode": "100644",
+    "sha": "61a72b68a126fd3fa418007d61cd01d1d296aee3",
+    "size": 699
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/agx_chassis_bridge/chassis_localization.py",
+    "mode": "100644",
+    "sha": "3b425504417c2c62d7af6c2dad8af6ccc0e46440",
+    "size": 5662
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/agx_chassis_bridge/__init__.py",
+    "mode": "100644",
+    "sha": "ebab8cbfe960a8d3ebf0702bfae2f1439b7e9a2d",
+    "size": 82
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/agx_chassis_bridge/chassis_web.py",
+    "mode": "100644",
+    "sha": "eb9b5400eef67034d249bfbc7a4bbe104ef98cd5",
+    "size": 20946
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/agx_chassis_bridge/chassis_direction.py",
+    "mode": "100644",
+    "sha": "84e1f2bc0301f6cb63bdf77ab349beca5f94c6f5",
+    "size": 11169
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/resource/agx_chassis_bridge",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/setup.cfg",
+    "mode": "100644",
+    "sha": "0a00037c370444c24badb5a89608ac793ef6ef0d",
+    "size": 105
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/setup.py",
+    "mode": "100644",
+    "sha": "0faff1c5e6b818d7fe778d521e634e8e7efab65e",
+    "size": 708
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/static/chassis_direction-1.html",
+    "mode": "100644",
+    "sha": "067e6dcc418025dee093e70b2ece421c8f142b34",
+    "size": 17570
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_chassis_bridge/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "0d916b065c8bcd6e696b3b3441ef29f5d17ccab2",
+    "size": 145
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/test/test_limit_recovery_retry.py",
+    "mode": "100644",
+    "sha": "689dac40be5e70b7cc19245b6b56dac42a440905",
+    "size": 2909
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/package.xml",
+    "mode": "100644",
+    "sha": "c4c1254c9a0fc9612aea83448b433dadffc927dd",
+    "size": 1344
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/planning_recovery.py",
+    "mode": "100644",
+    "sha": "b6e08e3f860a68cd915fc39c2d4dbe07ad9bbd92",
+    "size": 1516
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/saved_pose.py",
+    "mode": "100644",
+    "sha": "73b6e4ac8a7e29ca494c635b9f66fd30926e4d29",
+    "size": 17027
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/xyz_move.py",
+    "mode": "100644",
+    "sha": "392602b4422526c2dadc04933c41e6ba8cb8b061",
+    "size": 4635
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/__init__.py",
+    "mode": "100644",
+    "sha": "266ddf7ffe87c3afb4134bc09087d08adf53a49f",
+    "size": 78
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/urdf_mesh.py",
+    "mode": "100644",
+    "sha": "354973fea589ad6cac2aa733081fd13913306680",
+    "size": 3511
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/arm_bridge.py",
+    "mode": "100644",
+    "sha": "a23352f3821b0d8aaa2030d0f0aee8df7f182de5",
+    "size": 61428
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/motion_speed.py",
+    "mode": "100644",
+    "sha": "25d8add72c19109f769672d2df406461b1986886",
+    "size": 5006
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/initial_pose.py",
+    "mode": "100644",
+    "sha": "a0e6a4ac2e3d12d6a54f91f761d0f51f95a8c176",
+    "size": 1351
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/rpy_control.py",
+    "mode": "100644",
+    "sha": "6e0aeb5cb7ec65cb355ac103ca180aee2a705cdf",
+    "size": 1003
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/planning_boot.py",
+    "mode": "100644",
+    "sha": "dfd632abc44dcd6b3bc833db0f2dbd320c712a35",
+    "size": 6355
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/continuous_speed.py",
+    "mode": "100644",
+    "sha": "c64d42fb1c7500802500a9546aff69fe2c6b652f",
+    "size": 1741
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/xyz_path_geometry.py",
+    "mode": "100644",
+    "sha": "551e2d4a477e3da963d45216d1e1e4d642ab1b8c",
+    "size": 5294
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/limit_recovery.py",
+    "mode": "100644",
+    "sha": "6d284b6732412d7deefd98449c1c7f1b770fcc48",
+    "size": 9546
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/custom_poses.py",
+    "mode": "100644",
+    "sha": "bf2e654244217db9f69c4779b7a1a702fd8ea09f",
+    "size": 4331
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/continuous_jog.py",
+    "mode": "100644",
+    "sha": "0d918da20ba2ecd030d2767d289264fd4eed9c4e",
+    "size": 23280
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/resource/agx_arm_bridge",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/setup.cfg",
+    "mode": "100644",
+    "sha": "6b3333f4aa9a38cd2008125d46427ebdcceb31de",
+    "size": 97
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/setup.py",
+    "mode": "100644",
+    "sha": "37f2be92db8902df685c204a6d317654f10762c9",
+    "size": 700
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/.pytest_cache/.gitignore",
+    "mode": "100644",
+    "sha": "bc1a1f6167d09c909aad37280b760bb715d0f1da",
+    "size": 37
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/.pytest_cache/CACHEDIR.TAG",
+    "mode": "100644",
+    "sha": "381f03a5958d0ecbc936e9d4e3863147757787e9",
+    "size": 194
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/.pytest_cache/README.md",
+    "mode": "100644",
+    "sha": "1863c83c1eaee4087b1983a3d9a7351613732064",
+    "size": 295
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/.pytest_cache/v/cache/nodeids",
+    "mode": "100644",
+    "sha": "305403c2f575ab779c85ecbe30e1e77693d24dc3",
+    "size": 346
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/.pytest_cache/v/cache/stepwise",
+    "mode": "100644",
+    "sha": "0637a088a01e8ddab3bf3fa98dbe804cbde1a0dc",
+    "size": 2
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_bridge/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "7e1841927b64c23f2148b358b177ed2be9d06a5f",
+    "size": 137
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/can2_prepare.py",
+    "mode": "100644",
+    "sha": "ad9effe25b3d45a108c574dc065bad3fcc31cec8",
+    "size": 1085
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/run-motor.sh",
+    "mode": "100644",
+    "sha": "0a771e1a6126861bbdcc5a5fcc3d334de2d1f1ff",
+    "size": 426
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/hm-can1.service",
+    "mode": "100644",
+    "sha": "be4183afb2d4a32add43c700a860466b72af919e",
+    "size": 368
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/can_routing.py",
+    "mode": "100644",
+    "sha": "3317bb74586215cd9e2ef50fc5b09248107f973c",
+    "size": 2189
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/hm-can-routing.service",
+    "mode": "100644",
+    "sha": "59ae783d198ca1508c9251e4577f3f9e7d731610",
+    "size": 408
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/hm-motor.service",
+    "mode": "100644",
+    "sha": "20969c1321c54e0e9f80394c682e14d86276f7f5",
+    "size": 292
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/deploy/can1_prepare.py",
+    "mode": "100644",
+    "sha": "ecb91229a7f0959fc96a28ad88fc9fef426a371b",
+    "size": 994
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_protocol.py",
+    "mode": "100644",
+    "sha": "1c5b1be787e3ca2eb39c5d19bfecb60c2b7bc115",
+    "size": 2545
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_safety_boundaries.py",
+    "mode": "100644",
+    "sha": "b1414f311171ebb0fa793911a7058402979df79c",
+    "size": 3039
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_mode_logging.py",
+    "mode": "100644",
+    "sha": "60a391662968109386ee13239bfa689ad5caf565",
+    "size": 3498
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_controller.py",
+    "mode": "100644",
+    "sha": "7349d5d38f0cca5f48813652945bce09d5dca39d",
+    "size": 8042
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_rotation.py",
+    "mode": "100644",
+    "sha": "f9f8f1eecd65a2b4f9b6c073137f9433573e314f",
+    "size": 3250
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_http_heartbeat.py",
+    "mode": "100644",
+    "sha": "f4c88c2a78a669d692935587d25dc48ddbe964fe",
+    "size": 1919
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_session_recovery.py",
+    "mode": "100644",
+    "sha": "ff93f646fc1c5e7063a3c810f889df6a3c571c2c",
+    "size": 3219
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_site_identity.py",
+    "mode": "100644",
+    "sha": "2690b4c35244d4ed1937218fdc3230a2c717f500",
+    "size": 2069
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_offline_isolation.py",
+    "mode": "100644",
+    "sha": "97484470725f92d91a1814ce32cad3186f9a7bdf",
+    "size": 1608
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/test/test_ui_heartbeat.cjs",
+    "mode": "100644",
+    "sha": "a82e4c63856468eb8ff06da781e44140674b38bb",
+    "size": 4790
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/package.xml",
+    "mode": "100644",
+    "sha": "b3ad6a534fcf28fd11ba26e391d0ae57b1683223",
+    "size": 704
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/resource/hm_motor_control",
+    "mode": "100644",
+    "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "size": 1
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/node.py",
+    "mode": "100644",
+    "sha": "c6dfb779db58623ed52f3f8e9f3f5c188d228bdd",
+    "size": 5112
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/__init__.py",
+    "mode": "100644",
+    "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "size": 1
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/controller.py",
+    "mode": "100644",
+    "sha": "c624bdd7b43ccbdd46d3c81283c576ed769c843a",
+    "size": 19247
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/session_recovery.py",
+    "mode": "100644",
+    "sha": "c6a31a11de2c7e9938ea61bf265544d81d24ceea",
+    "size": 4558
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/ui.py",
+    "mode": "100644",
+    "sha": "09825e04b0da44ddebeff1c0d7a79b7eea49ccc4",
+    "size": 22062
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/site_config.py",
+    "mode": "100644",
+    "sha": "6be027a4827a6ef877b45a3c278d3f7670953f05",
+    "size": 1503
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/protocol.py",
+    "mode": "100644",
+    "sha": "9e053a5cd5d2a33000ed2fe3698dfd24d2184a1e",
+    "size": 3616
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/hm_motor_control/rotation.py",
+    "mode": "100644",
+    "sha": "b68fcbe0c89c3a0a5a7ef7fd9ec06a6cfce0eadf",
+    "size": 4961
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/setup.cfg",
+    "mode": "100644",
+    "sha": "7d450d6592298faff3575a8f11d2b49010ee73a1",
+    "size": 155
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/conftest.py",
+    "mode": "100644",
+    "sha": "e47e6061e773e2fd65241e7cc363c26e8dd94c02",
+    "size": 334
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/setup.py",
+    "mode": "100644",
+    "sha": "8e974ce7e57da6888cee5f5848c7e920134d8bb3",
+    "size": 853
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/.pytest_cache/.gitignore",
+    "mode": "100644",
+    "sha": "bc1a1f6167d09c909aad37280b760bb715d0f1da",
+    "size": 37
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/.pytest_cache/CACHEDIR.TAG",
+    "mode": "100644",
+    "sha": "381f03a5958d0ecbc936e9d4e3863147757787e9",
+    "size": 194
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/.pytest_cache/README.md",
+    "mode": "100644",
+    "sha": "1863c83c1eaee4087b1983a3d9a7351613732064",
+    "size": 295
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/.pytest_cache/v/cache/nodeids",
+    "mode": "100644",
+    "sha": "ca7db1725152824f3d59b78fa154eebf79efe5e1",
+    "size": 15550
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/.pytest_cache/v/cache/stepwise",
+    "mode": "100644",
+    "sha": "0637a088a01e8ddab3bf3fa98dbe804cbde1a0dc",
+    "size": 2
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/.pytest_cache/v/cache/lastfailed",
+    "mode": "100644",
+    "sha": "9e26dfeeb6e641a33dae4961196235bdb965b21b",
+    "size": 2
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/README.md",
+    "mode": "100644",
+    "sha": "daafe1abbb564f9fcab5f6e1f8021d39667577fa",
+    "size": 6937
+  },
+  {
+    "path": "src/agx_arm_ros/src/hm_motor_control/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "0d2ef396995b89fb8159e9f947aebaa99e245dcc",
+    "size": 319
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/test/test_network_handover.js",
+    "mode": "100644",
+    "sha": "971dfccdc3308fec8f52f9399a0b93cd45d6f041",
+    "size": 5840
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/package.xml",
+    "mode": "100644",
+    "sha": "89434e2f9288fcc8402f4e002b4df2a31c5bdef8",
+    "size": 1109
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/resource/agx_studio_web",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/setup.cfg",
+    "mode": "100644",
+    "sha": "18c3ed2bb480ec0efcb9fbeeca0d32022dbe4668",
+    "size": 97
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/setup.py",
+    "mode": "100644",
+    "sha": "7dc4413d2b021867ca843c6ee3c75a3ad651cb1c",
+    "size": 700
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/chassis_ui.py",
+    "mode": "100644",
+    "sha": "6c94116479e939ebdfbd7350c87a89e2f09f5882",
+    "size": 125
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/compact_pose_ui.py",
+    "mode": "100644",
+    "sha": "aa9aeed5d0e91aae879f2d2b8a5c635ccacf2890",
+    "size": 4098
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/panorama.py",
+    "mode": "100644",
+    "sha": "bcf455ce87aea8002d7c850b8a862d5cac3d5e61",
+    "size": 5160
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/jetson_network.py",
+    "mode": "100644",
+    "sha": "f18785f42e9c491f1f1621be3c23e061086c36d5",
+    "size": 3380
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/gimbal_web.py",
+    "mode": "100644",
+    "sha": "c83864c83440da39c3f0ed8b4048c69e6a46560d",
+    "size": 8389
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/__init__.py",
+    "mode": "100644",
+    "sha": "5107729b14b982e78a526a51c78127f12c7c7859",
+    "size": 78
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/xyz_ui.py",
+    "mode": "100644",
+    "sha": "1cea395bab76350b7f6a8916906534f2da839606",
+    "size": 117
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/snapshot_diagnostics.py",
+    "mode": "100644",
+    "sha": "61d2b73998fd21b4293ed5aea31a4fba399c4a51",
+    "size": 6188
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/jetson_network_ui.py",
+    "mode": "100644",
+    "sha": "fdd32b920031d668e483bb0e47af5e51d035f133",
+    "size": 132
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/arm_camera_panel.py",
+    "mode": "100644",
+    "sha": "4e739397ff9a73f67ac64cb1a6e44df3511d8e17",
+    "size": 4449
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/console_theme.py",
+    "mode": "100644",
+    "sha": "572d25432b0f009545fcd040c4c5c8ce0f93b851",
+    "size": 1375
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/robot_live_ui.py",
+    "mode": "100644",
+    "sha": "8e66be2ec6acd78e74824ef6cc781b9bcba1fda8",
+    "size": 213
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/web_arm.py",
+    "mode": "100644",
+    "sha": "245a9dba0b5514d58f9d2df9b51e9c48bbd0f17b",
+    "size": 41682
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/photo_ui.py",
+    "mode": "100644",
+    "sha": "b3d68f36a426f7560ac2bf42b3c062ce3663ddba",
+    "size": 121
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/web_camera_valve.py",
+    "mode": "100644",
+    "sha": "d79ff9ff2db6fa5e43b147e367f484cb0e4f4bc0",
+    "size": 69603
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/panorama_ui.py",
+    "mode": "100644",
+    "sha": "20e4155d7045be4bee10117ef5fc7f0ff1007cbb",
+    "size": 127
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/arm_ui.py",
+    "mode": "100644",
+    "sha": "1e62a991c48e8c965c2dae987d2f5fa87d11fa3c",
+    "size": 3049
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/hm_motor_web.py",
+    "mode": "100644",
+    "sha": "609478284637a2e28291f3492a0464514448caad",
+    "size": 807
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/dog_ops_ui.py",
+    "mode": "100644",
+    "sha": "80ecafec78c9b789c3801cf07f8789f6f0494091",
+    "size": 961
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/custom_pose_api.py",
+    "mode": "100644",
+    "sha": "189d3dcf2574213bd6da3d7b825bad58d7c37c06",
+    "size": 1869
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/speed_settings_ui.py",
+    "mode": "100644",
+    "sha": "d1c3553bd9919a1b6d0772082e6f2aa32bf7e9bd",
+    "size": 218
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/photo_store.py",
+    "mode": "100644",
+    "sha": "22a8d04f1e127fc156d6706857a8087e5431ff70",
+    "size": 4887
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/agx_studio_web/workflow_ui.py",
+    "mode": "100644",
+    "sha": "8fa9a9eb3911d4c672f5ecabe76f6c877caf60e7",
+    "size": 127
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/workflow_ui-1.html",
+    "mode": "100644",
+    "sha": "adcc8930179eae9bacf4906973e6692afca6979d",
+    "size": 9615
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/chassis_ui-1.html",
+    "mode": "100644",
+    "sha": "afe8debdf8f9fad7f2d938940a818565b401a060",
+    "size": 12685
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/web_camera_valve-2.html",
+    "mode": "100644",
+    "sha": "9a7d6f14623640ce97ec61fc70143d987988c6de",
+    "size": 2587
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/photo_ui-1.html",
+    "mode": "100644",
+    "sha": "50f5d1fa11868ddf336f2eba23806ec0e86b4e03",
+    "size": 5558
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/robot_live_ui-1.html",
+    "mode": "100644",
+    "sha": "13b43658858aba23f23097348a54304ac0c8bfaa",
+    "size": 20193
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/speed_settings_ui-1.html",
+    "mode": "100644",
+    "sha": "fc07f7ad3aa1db6ae306403e77d65764ce71351e",
+    "size": 1403
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-8.html",
+    "mode": "100644",
+    "sha": "3d7e55e54108a2138a1a7f6639befd459c53d408",
+    "size": 39
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-11.html",
+    "mode": "100644",
+    "sha": "c0152e866f26e9a3fa6c73dcb28c35dd66b69ba4",
+    "size": 82
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-5.html",
+    "mode": "100644",
+    "sha": "b8872ed62ab77a30be04034021b3be0acce231fc",
+    "size": 162
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/compact_pose_ui-2.html",
+    "mode": "100644",
+    "sha": "f2f23d72e50291314e0302715071cd05d5b4b685",
+    "size": 246
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/xyz_ui-1.html",
+    "mode": "100644",
+    "sha": "9f45c6bcc862160909d97a1a8f63af73deb39989",
+    "size": 6268
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-10.html",
+    "mode": "100644",
+    "sha": "44069f62a8e08442343cbd95934319b54bbfef9b",
+    "size": 23
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/compact_pose_ui-1.html",
+    "mode": "100644",
+    "sha": "dbcc6b89c6d7cd3c949b652ae6da8d4f7de77d89",
+    "size": 1494
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/jetson_network_ui-1.html",
+    "mode": "100644",
+    "sha": "701ca967f5cf3c6328dbcac2f01a090dd3b84689",
+    "size": 7813
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-14.html",
+    "mode": "100644",
+    "sha": "05c3b163ed5980ca16002eed064aad6587311d04",
+    "size": 164
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-16.html",
+    "mode": "100644",
+    "sha": "f8eca30366721ae0c199fe1a4eaecd04b2c58791",
+    "size": 58
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/custom_pose_ui-1.html",
+    "mode": "100644",
+    "sha": "cd80f54def95fbd5bf0062dba134db31baafb70c",
+    "size": 5176
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-1.html",
+    "mode": "100644",
+    "sha": "92f746f2a333d9370e09e611856dd8b91801d680",
+    "size": 46180
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-15.html",
+    "mode": "100644",
+    "sha": "2b13339f24b69dde4f3137400e3493c886c9ddae",
+    "size": 92
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/network_signal-1.html",
+    "mode": "100644",
+    "sha": "121215fb07793a9c6bfd13833cb307c6434a0369",
+    "size": 3522
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/console_theme-1.html",
+    "mode": "100644",
+    "sha": "fb6df0438aa06515b7b9f3eca2931f12209df4d7",
+    "size": 41266
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-7.html",
+    "mode": "100644",
+    "sha": "34e37d0eae84ecf280c1c4cb4e1afc028f41fb92",
+    "size": 100
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/panorama_ui-1.html",
+    "mode": "100644",
+    "sha": "7523e92a3758c5ff27459d9e770daeb3fe7c0916",
+    "size": 3632
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-2.html",
+    "mode": "100644",
+    "sha": "c64992ee0b46eefafec5951bacb06a0fcf3fb848",
+    "size": 479
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/web_camera_valve-1.html",
+    "mode": "100644",
+    "sha": "bb88c3def47121bef3ad401b7fb023f38bdb2344",
+    "size": 21257
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-13.html",
+    "mode": "100644",
+    "sha": "a451b9a0f13ebba939dfa5ac7067128df4d3a04b",
+    "size": 30
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-6.html",
+    "mode": "100644",
+    "sha": "10c10bdf2cfd2bc41ce7ba1154288315eb0da11e",
+    "size": 97
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-3.html",
+    "mode": "100644",
+    "sha": "bfe569ce8213aab94aa2c8996274928f520fafb5",
+    "size": 6
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-17.html",
+    "mode": "100644",
+    "sha": "9886d08eadf4a3ff35475ba1c50be5c10a98898f",
+    "size": 27
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/dog_ops_ui-1.html",
+    "mode": "100644",
+    "sha": "60cbd26c16eb91162e8be958083140ec52640ef0",
+    "size": 40149
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-9.html",
+    "mode": "100644",
+    "sha": "4ca69a4aea1b2f6929e29ff2d45298647cb11574",
+    "size": 25
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-12.html",
+    "mode": "100644",
+    "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "size": 1
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/static/arm_ui-4.html",
+    "mode": "100644",
+    "sha": "9ed6cba18622a2007160d8ce5d4964014c145b52",
+    "size": 13
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_studio_web/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "6c440566cf31667a90fc877b6205ab36942a3dc5",
+    "size": 137
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/rviz/display.rviz",
+    "mode": "100755",
+    "sha": "bb797d9066b7592f58818c3da91e0b3c7f7b4773",
+    "size": 6514
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/package.xml",
+    "mode": "100755",
+    "sha": "326dd7991dd54644bdfad57fccd56caa9ad38705",
+    "size": 908
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_revo2_flange_description.xacro",
+    "mode": "100644",
+    "sha": "26ca329ffa3e23ab5e58c77e475d4cc3f50d5e74",
+    "size": 1464
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_gripper_description.xacro",
+    "mode": "100644",
+    "sha": "59efcf344df5405a6051d9c8ff0f83182c2b9132",
+    "size": 4236
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_left_revo2_description.xacro",
+    "mode": "100644",
+    "sha": "9c919559741e2d0b409824710cf3a4283d503a56",
+    "size": 921
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_gripper_flange_description.xacro",
+    "mode": "100644",
+    "sha": "3f4516832b27b6c86cdd74c5f969c8a79eb5e62e",
+    "size": 1474
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_with_right_revo2_description.xacro",
+    "mode": "100644",
+    "sha": "ea53f82609a85d11213674b5cadcd79809d4111b",
+    "size": 929
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/urdf/nero_description.urdf",
+    "mode": "100644",
+    "sha": "d5f4c1491367f2a9db0a0cd85d204b79780c75ac",
+    "size": 9277
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_link2.stl",
+    "mode": "100644",
+    "sha": "be37a66e4cfce7c4254ce817f4fb2c51f44a5701",
+    "size": 104384
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_link1.stl",
+    "mode": "100644",
+    "sha": "a30d8f2e44a81db32a1f7a0e06eb87416b5cb60a",
+    "size": 104384
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_flange.stl",
+    "mode": "100644",
+    "sha": "1dacd030680d4284d0364e3390bc7812cfdb9c3d",
+    "size": 665584
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link1.stl",
+    "mode": "100644",
+    "sha": "7d65489cef546febdb37c49a4b71b50c0bee157b",
+    "size": 1130084
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link7.stl",
+    "mode": "100644",
+    "sha": "af89b87b30c48ae419ae9aa4254568c7996ba69b",
+    "size": 149384
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link3.stl",
+    "mode": "100644",
+    "sha": "01a7f4bb3e027a57ece2e64323d9f95d78f5a8c3",
+    "size": 1947484
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/revo2_flange.stl",
+    "mode": "100644",
+    "sha": "f20f72fc9d24ad5d80ec7e3140db6e6007a13f6e",
+    "size": 315384
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link5.stl",
+    "mode": "100644",
+    "sha": "cabebb58a4978215907d453b46bbfac7e8576d3f",
+    "size": 1810084
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link4.stl",
+    "mode": "100644",
+    "sha": "9890cff29d0a3629b11466d342e601a717f8351c",
+    "size": 1814784
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link2.stl",
+    "mode": "100644",
+    "sha": "c638a50756f1da362fb2fb312ffc9bf2cbfb1f5c",
+    "size": 1802534
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/base_link.stl",
+    "mode": "100644",
+    "sha": "8f3878e272a38899fdf65076c21e8c3845095a23",
+    "size": 807284
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link5.dae",
+    "mode": "100644",
+    "sha": "42bf4f1dbab32b4d7921669f4e11f1eb89d6ba69",
+    "size": 2775444
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_link2.dae",
+    "mode": "100644",
+    "sha": "0446603e7a4fa78b03f6c96ad133ac24541b9608",
+    "size": 176694
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link3.dae",
+    "mode": "100644",
+    "sha": "4e1bc8ae80a25752f5a7a1ea1931beecd817119c",
+    "size": 2917085
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link1.dae",
+    "mode": "100644",
+    "sha": "708b24fcc8e2e966c1a8337e82a3676af08fffde",
+    "size": 1611865
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/revo2_flange.dae",
+    "mode": "100644",
+    "sha": "1d72ee17bf78414048d078bd3a57109fc8ec9d62",
+    "size": 450343
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link4.dae",
+    "mode": "100644",
+    "sha": "2376303e9440a7d01f513ccd6b251ed377a44838",
+    "size": 8078171
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_link1.dae",
+    "mode": "100644",
+    "sha": "79e5983208728eecdecd1102ec631569e664be01",
+    "size": 176694
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_flange.dae",
+    "mode": "100644",
+    "sha": "77c1bf49612abb153e193c826767c065043118ba",
+    "size": 903252
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link6.dae",
+    "mode": "100644",
+    "sha": "6b6e35788eb7c7b27e19149b3482e46f59595db1",
+    "size": 1202192
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link7.dae",
+    "mode": "100644",
+    "sha": "45c27cc1a29992cda28d59cbcbcf3a2308af5821",
+    "size": 230803
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/gripper_base.dae",
+    "mode": "100644",
+    "sha": "9e7c12d1ee973a98a23deaee98e875b4b3994b0c",
+    "size": 2729874
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/base_link.dae",
+    "mode": "100644",
+    "sha": "5147ee7200bce2c8ea5d696f66eabf0fb4c57e87",
+    "size": 1101519
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/dae/link2.dae",
+    "mode": "100644",
+    "sha": "764ee0a8a983a9ab5a1882701b4072bcac0e81ad",
+    "size": 24698574
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/gripper_base.stl",
+    "mode": "100644",
+    "sha": "a7d0ea8c83d8afb569a7372d5152a7648e3920b9",
+    "size": 1837884
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/nero/meshes/link6.stl",
+    "mode": "100644",
+    "sha": "628ade837ba3f5348bcbfa43ba421857a6da04a2",
+    "size": 758284
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/CMakeLists.txt",
+    "mode": "100755",
+    "sha": "d9d79050cfbfca5bf72f1b0f8a5521099b5bbfea",
+    "size": 1145
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_description/launch/display.launch.py",
+    "mode": "100755",
+    "sha": "857e53ba56eecde921f30b82147f4f8bcd439bce",
+    "size": 10049
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/package.xml",
+    "mode": "100644",
+    "sha": "a7fea27339606812476094c344a2e9781c97e68e",
+    "size": 959
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/resource/valve_perception",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/setup.cfg",
+    "mode": "100644",
+    "sha": "493930e4b65e52dbd20899189f996a8824626323",
+    "size": 101
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/setup.py",
+    "mode": "100644",
+    "sha": "b6f1cda802308fdce7c403438f7e4d931154cbdc",
+    "size": 704
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/config/handeye_eye_in_hand.yaml",
+    "mode": "100644",
+    "sha": "c81d055ef0b182904f6c62285cb2b6ab946448fe",
+    "size": 220
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/config/valve_detector.yaml",
+    "mode": "100644",
+    "sha": "b79248172debe72c0cd6f606cdf0a15f5c1c6a05",
+    "size": 872
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "c9fa9bdb807218a7fb7ca1a3efadd26628a90982",
+    "size": 141
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/valve_perception/detector.py",
+    "mode": "100644",
+    "sha": "aea9119a7256c677da70e4f549eaadb980ff8db5",
+    "size": 12420
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/valve_perception/xyz_window.py",
+    "mode": "100644",
+    "sha": "fe14ce6a7798f6a2c0e9ec57496250af35466696",
+    "size": 4239
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/valve_perception/handeye_config.py",
+    "mode": "100644",
+    "sha": "baaeb1dd7f2cc845bd6b4f8a43a66a5edded9a30",
+    "size": 1018
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/valve_perception/__init__.py",
+    "mode": "100644",
+    "sha": "1857feaef784df4c210cf72b79663645b2f29656",
+    "size": 80
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/valve_perception/handeye_coordinates.py",
+    "mode": "100644",
+    "sha": "e0051c37171dbacd83ff13af84020365f73ab39e",
+    "size": 8790
+  },
+  {
+    "path": "src/agx_arm_ros/src/valve_perception/valve_perception/valve_detector_node.py",
+    "mode": "100644",
+    "sha": "bb950e49e996e1277e0a71bb288442e70d32603a",
+    "size": 11152
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_flake8.py",
+    "mode": "100644",
+    "sha": "49c1644ff51a22a063cb2cfbad4ce30d993ab212",
+    "size": 864
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_servo_velocity_filter.py",
+    "mode": "100644",
+    "sha": "a5fadc19e2d8ee9b4d5d6f940ca5056bbc7672ec",
+    "size": 3213
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_teach_guard.py",
+    "mode": "100644",
+    "sha": "0ca1e8a3f3125aac6448ab70742aca597c94f164",
+    "size": 5203
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_mode_logging.py",
+    "mode": "100644",
+    "sha": "bd41de40d4e83d890e57ff8878de5633149209c4",
+    "size": 911
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_pep257.py",
+    "mode": "100644",
+    "sha": "a2c3deb8eb3dea6f1b38db6f62e98859774599ac",
+    "size": 803
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_servo_guard.py",
+    "mode": "100644",
+    "sha": "f8c10094c53059887802a6dbbf6273eaff5c23ec",
+    "size": 7360
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_copyright.py",
+    "mode": "100644",
+    "sha": "95f03810541d2f7d427c7f866ad1f59612c1d8ec",
+    "size": 962
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/test/test_rolling_segment.py",
+    "mode": "100644",
+    "sha": "d5c166ca0f4457b3d7f441f4e939ebe8a87e74df",
+    "size": 6802
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/LICENSE",
+    "mode": "100644",
+    "sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "size": 11358
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/package.xml",
+    "mode": "100644",
+    "sha": "8b7ba1099354e6b7815bcbd3667b02cbde7ee003",
+    "size": 1142
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/resource/agx_arm_ctrl",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/setup.cfg",
+    "mode": "100644",
+    "sha": "81c49e0ff3fbc688593e8c6ed6693067c70bf8e1",
+    "size": 149
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/conftest.py",
+    "mode": "100644",
+    "sha": "e47e6061e773e2fd65241e7cc363c26e8dd94c02",
+    "size": 334
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/setup.py",
+    "mode": "100644",
+    "sha": "2d1ac35f82e365148f4d9fece06e505d5fe7e456",
+    "size": 912
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/launch/start_single_agx_arm_moveit.launch.py",
+    "mode": "100644",
+    "sha": "9783583599d6760eac97e96b0dc87fc2e45607e0",
+    "size": 8191
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/launch/start_single_agx_arm.launch.py",
+    "mode": "100644",
+    "sha": "fad7e41489cc9aeaf0361bb641dfc753f3a09977",
+    "size": 6398
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/launch/start_single_agx_arm_rviz.launch.py",
+    "mode": "100644",
+    "sha": "f47b475b71d87c41a8abe4cae06afae48063c933",
+    "size": 7274
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/servo_velocity_filter.py",
+    "mode": "100644",
+    "sha": "7f62a436232734239de819c91a55e79529b6f87d",
+    "size": 1131
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/__init__.py",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py",
+    "mode": "100644",
+    "sha": "16510d713bed95fe51f1c08681a456dfbb754be9",
+    "size": 5054
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/teach_guard.py",
+    "mode": "100644",
+    "sha": "b1b84ebaf9e52f5c564625da5b14b91da288c651",
+    "size": 1823
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/mode_logging.py",
+    "mode": "100644",
+    "sha": "155db3f7786d99112416dcba7f2d7655bb1da8a3",
+    "size": 517
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_pro.py",
+    "mode": "100644",
+    "sha": "7ed29beb3363ebf19457c8816e47eab3a276dae2",
+    "size": 13621
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/effector/__init__.py",
+    "mode": "100644",
+    "sha": "7c20cb7fb7370cf5a8fcc887574930369967c44f",
+    "size": 685
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2_touch.py",
+    "mode": "100644",
+    "sha": "f25c81b083a0048881858c41395cfd27871f1bf7",
+    "size": 319
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/effector/revo2.py",
+    "mode": "100644",
+    "sha": "8ecd21bd0761b3d001b5073a606021068c4ec2bb",
+    "size": 13825
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/effector/agx_gripper.py",
+    "mode": "100644",
+    "sha": "5fafc108941425eb45daabf4ab2f872eb17a4ad7",
+    "size": 7161
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/rolling_segment.py",
+    "mode": "100644",
+    "sha": "34c500dca244b133f4516fc8c3b2ad87b8ba0274",
+    "size": 3284
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py",
+    "mode": "100644",
+    "sha": "94e65032390bb17f170c9d1cc4de9181da873804",
+    "size": 62362
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/package.xml",
+    "mode": "100644",
+    "sha": "f7d8364aaac5ac798f4db5909f6efcca8e8c5b93",
+    "size": 654
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/resource/agx_task_workflow",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/setup.cfg",
+    "mode": "100644",
+    "sha": "0bb2a7e2374fba74d21c554f8f1e7af94052317b",
+    "size": 103
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/setup.py",
+    "mode": "100644",
+    "sha": "8337649ed85ca568619b95163017382a99784e0b",
+    "size": 706
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "010bbb0d74859ad81b602984c844510d568509ca",
+    "size": 143
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/valve_workflow.py",
+    "mode": "100644",
+    "sha": "67d0841909aed40719b0b49e94871ae697518850",
+    "size": 23110
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/oneshot_worker.py",
+    "mode": "100644",
+    "sha": "0ee294ae915541e1352b594a6cabba117307b9fd",
+    "size": 7145
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/__init__.py",
+    "mode": "100644",
+    "sha": "2d1310111aa80e4ee76aee19410b42533c159052",
+    "size": 81
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/systemd_jobs.py",
+    "mode": "100644",
+    "sha": "5c5e4742980521945a16dabf755e97a0a9dae434",
+    "size": 6850
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/point_valve_task.py",
+    "mode": "100644",
+    "sha": "9553094d6de1136a2f8dc47ec75ce01c5e6e3fd4",
+    "size": 14585
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/dog_ops_bridge.py",
+    "mode": "100644",
+    "sha": "2811207e55f7c61e3cfcef9e91cef1c248ef96f7",
+    "size": 39460
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/boot_home.py",
+    "mode": "100644",
+    "sha": "a3777abcb656e97c0fdda177edaf0cc80fc53c35",
+    "size": 10151
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/dog_ops_workflow.py",
+    "mode": "100644",
+    "sha": "c9fcd802422d27ae65e1adac3d2772271df7ce77",
+    "size": 54961
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/dog_ops_web.py",
+    "mode": "100644",
+    "sha": "06d846ad41b2f299c46a45a8dd8e9f305f925ab3",
+    "size": 11262
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/handle_motor_pair.py",
+    "mode": "100644",
+    "sha": "103cdb5acf1abd958c9646b26862a901dd8554b2",
+    "size": 2563
+  },
+  {
+    "path": "src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/boot_voice.py",
+    "mode": "100644",
+    "sha": "21a7b87b51a04ffbe70404779f6338224430f24f",
+    "size": 2406
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/rviz/urdf.rviz",
+    "mode": "100644",
+    "sha": "279c212c9253bcc934a7c3b73fc99902e452f371",
+    "size": 8369
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/dabai_dcw2.urdf.xacro",
+    "mode": "100644",
+    "sha": "7271916ce37b9f79accd744971a184e14e6874f5",
+    "size": 9027
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_gemini_335.urdf.xarco",
+    "mode": "100644",
+    "sha": "d25cb98b24712f719e8e79f5237870503b74fde8",
+    "size": 761
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_gemini2.urdf.xacro",
+    "mode": "100644",
+    "sha": "3e23075c1e0fbab611a4640ba681efec496a5c43",
+    "size": 751
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_gemini335L.urdf.xacro",
+    "mode": "100644",
+    "sha": "4556cad0635c684ab3d50beffca5864b8c05230d",
+    "size": 766
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_astra2.urdf.xacro",
+    "mode": "100644",
+    "sha": "4113df2db52b71d89413308af214dee17f516441",
+    "size": 790
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_gemini_336.urdf.xarco",
+    "mode": "100644",
+    "sha": "2252e07bb022d0eab5e349d0f1a22fbd95911849",
+    "size": 761
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_gemini2L.urdf.xacro",
+    "mode": "100644",
+    "sha": "ec7195a45f710380a687b7098cc1e5df4ec5788c",
+    "size": 752
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/femto_bolt.urdf.xacro",
+    "mode": "100644",
+    "sha": "10a01894005d26e9c6f9137ff6ef34a7195fdd74",
+    "size": 5416
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_femto_bolt.urdf.xacro",
+    "mode": "100644",
+    "sha": "48a3fd7acf568f360f5ed795e3426d9bb4466b31",
+    "size": 403
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/gemini335L_336L.urdf.xacro",
+    "mode": "100644",
+    "sha": "4aac4a1352c1b89757743458bc3589ab118fc1d4",
+    "size": 13473
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/dabai_dc1_approx.urdf.xacro",
+    "mode": "100644",
+    "sha": "7271916ce37b9f79accd744971a184e14e6874f5",
+    "size": 9027
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/astra2.urdf.xacro",
+    "mode": "100755",
+    "sha": "2b25ac414caa7d3bfd3bdda8a7f99fa3ed080cae",
+    "size": 10976
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/gemini_335_336.urdf.xacro",
+    "mode": "100644",
+    "sha": "b509f966a928ca67fbe616e6ec6b09c3c34625a9",
+    "size": 13064
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/gemini2L.urdf.xacro",
+    "mode": "100644",
+    "sha": "c39ced2dab8adb8384589e806853a7e1dde548de",
+    "size": 13198
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/test_gemini336L.urdf.xacro",
+    "mode": "100644",
+    "sha": "aada3158aa59e984a9034af2f5d35d01083f60c6",
+    "size": 766
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/urdf/gemini2.urdf.xacro",
+    "mode": "100755",
+    "sha": "a043a548782d13a2a4bcc513b7e2348e022162ac",
+    "size": 12310
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/femto_bolt/femto_bolt.stl",
+    "mode": "100644",
+    "sha": "ef800d99db51de78dd08a8604935a56ea5258e9f",
+    "size": 582184
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_infra2_optical_frame.STL",
+    "mode": "100644",
+    "sha": "4e9d8e148c54ca54c59b55da21f562b5eb6da84f",
+    "size": 357884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_color_frame.STL",
+    "mode": "100644",
+    "sha": "36ba6b5582a61edf03bd9a83c5d16540f3430da1",
+    "size": 383784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_infra1_optical_frame.STL",
+    "mode": "100644",
+    "sha": "4e9d8e148c54ca54c59b55da21f562b5eb6da84f",
+    "size": 357884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_infra2_frame.STL",
+    "mode": "100644",
+    "sha": "a2d4885df7a566f513c470d75ebe1e5749ca0e06",
+    "size": 357884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/base_link.STL",
+    "mode": "100644",
+    "sha": "077f7e55c788c7a05346279c00da974ed72c1334",
+    "size": 2493384
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_infra1_frame.STL",
+    "mode": "100644",
+    "sha": "99cb6a14065f84b376f6c6587430630f0e032db8",
+    "size": 357884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_color_optical_frame.STL",
+    "mode": "100644",
+    "sha": "36ba6b5582a61edf03bd9a83c5d16540f3430da1",
+    "size": 383784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_botter_screw_frame.STL",
+    "mode": "100644",
+    "sha": "e303d9a9baa4baa6983f9f10cec0259e78f9ec54",
+    "size": 1126384
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2/camera_depth_frame.STL",
+    "mode": "100644",
+    "sha": "a2d4885df7a566f513c470d75ebe1e5749ca0e06",
+    "size": 357884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/camera_color_frame.STL",
+    "mode": "100644",
+    "sha": "ac55e3e1b863a483e4bbe65b878ab10db884bf2a",
+    "size": 90084
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/camera_right_ir_frame.STL",
+    "mode": "100644",
+    "sha": "aa24ab3b5b3065cbd2514d730236ea60d61232a5",
+    "size": 152684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/camera_usb_frame.STL",
+    "mode": "100644",
+    "sha": "4911b27cd8ea1433230cf77707a896dbd0e877bf",
+    "size": 625484
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/camera_bottom_screw_frame.STL",
+    "mode": "100644",
+    "sha": "391872ac527f904c2322e469ef5f1fe7ac16857c",
+    "size": 2035084
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/camera_left_ir_frame.STL",
+    "mode": "100644",
+    "sha": "d99c61d2723004a99f55641da3f90cad9c33d9fb",
+    "size": 152684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/base_link.STL",
+    "mode": "100644",
+    "sha": "7f4fc14d6d9f83a09c7960706b5309ff12651823",
+    "size": 999284
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/dabai_dcw2/camera_depth_frame.STL",
+    "mode": "100644",
+    "sha": "d99c61d2723004a99f55641da3f90cad9c33d9fb",
+    "size": 152684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_infra2_optical_frame.STL",
+    "mode": "100644",
+    "sha": "c7806d9d07132da0f14a682976ae04e7853511f6",
+    "size": 357784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_color_frame.STL",
+    "mode": "100644",
+    "sha": "33fb1388bb706c262367a040adb98f6be85b044e",
+    "size": 357584
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_infra1_optical_frame.STL",
+    "mode": "100644",
+    "sha": "40675f4a9bc3f85e5d19ccdc0a1d9ff63c1ff207",
+    "size": 357784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_infra2_frame.STL",
+    "mode": "100644",
+    "sha": "91859127f7b545ecd8cdc3e777dd76fb7d5960f7",
+    "size": 357784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_color_screw_frame.STL",
+    "mode": "100644",
+    "sha": "29766b05b1a59e8e884b2a403e8de0ece206003e",
+    "size": 1952984
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/base_link.STL",
+    "mode": "100644",
+    "sha": "9b65a23d55b42ad5f0f62254e620612cfc11a16f",
+    "size": 5390584
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_infra1_frame.STL",
+    "mode": "100644",
+    "sha": "bbfc4b0d3590318821bc7b99f26e9933b100a60a",
+    "size": 357784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_color_optical_frame.STL",
+    "mode": "100644",
+    "sha": "0c2b83a91ac74897edd8715f50a63a51193aae87",
+    "size": 357584
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_IMU_frame.STL",
+    "mode": "100644",
+    "sha": "f27f08f09fc88db479ddbb23ea130ba742e0f599",
+    "size": 884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335L_336L/camera_depth_frame.STL",
+    "mode": "100644",
+    "sha": "bbfc4b0d3590318821bc7b99f26e9933b100a60a",
+    "size": 357784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_color_frame.STL",
+    "mode": "100644",
+    "sha": "58ecc9dd093a53b32f7ef72de30247a90879857f",
+    "size": 382384
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_link.STL",
+    "mode": "100644",
+    "sha": "fb4fff72eed1f27691f8e3749e634a12ca27ae23",
+    "size": 2544584
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_right_ir_frame.STL",
+    "mode": "100644",
+    "sha": "077795b80c241452680f0ef31792a98179762f32",
+    "size": 367784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_right_ir_optical_frame.STL",
+    "mode": "100644",
+    "sha": "9e6e9cfea28dcd1fca705c9d8980bb1d5d9a7d2b",
+    "size": 367784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_bottom_screw_frame.STL",
+    "mode": "100644",
+    "sha": "d41f323ec5225c866c8e01d543e051a6b707bba9",
+    "size": 1191984
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_depth_optical_frame.STL",
+    "mode": "100644",
+    "sha": "f48bb353824c1d73a76f493f505fee3db131872a",
+    "size": 367784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_left_ir_frame.STL",
+    "mode": "100644",
+    "sha": "077795b80c241452680f0ef31792a98179762f32",
+    "size": 367784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_color_optical_frame.STL",
+    "mode": "100644",
+    "sha": "c2d89362985eccbe47477ea847d208f16133d07d",
+    "size": 382384
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_depth_frame.STL",
+    "mode": "100644",
+    "sha": "077795b80c241452680f0ef31792a98179762f32",
+    "size": 367784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini335_336/camera_left_ir_optical_frame.STL",
+    "mode": "100644",
+    "sha": "f48bb353824c1d73a76f493f505fee3db131872a",
+    "size": 367784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_infra1_optical_frame.STL",
+    "mode": "100644",
+    "sha": "fb9060366ddd2ad2628495e47735014e71cacb24",
+    "size": 341684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_colorl_frame.STL",
+    "mode": "100644",
+    "sha": "89b293b9c4fb52da0bf85c841eb219dea3fbc014",
+    "size": 436484
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_bottom_screw_frame.STL",
+    "mode": "100644",
+    "sha": "753fc352e8fad93ef32bafca1cfda4def7839757",
+    "size": 51884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_depth_optical_frame.STL",
+    "mode": "100644",
+    "sha": "fb9060366ddd2ad2628495e47735014e71cacb24",
+    "size": 341684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/base_link.STL",
+    "mode": "100644",
+    "sha": "919cce5714bb867adb4c8a06b1aca4c9a6360695",
+    "size": 2846834
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_infra1_frame.STL",
+    "mode": "100644",
+    "sha": "13f9afca18471cf18b8443087fa483a7eeb23ade",
+    "size": 341684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_color_optical_frame.STL",
+    "mode": "100644",
+    "sha": "739e901025e2521915c4e15cceb85d04d23c8732",
+    "size": 436484
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/astra2/camera_depth_frame.STL",
+    "mode": "100644",
+    "sha": "13f9afca18471cf18b8443087fa483a7eeb23ade",
+    "size": 341684
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/AstraPlus.stl",
+    "mode": "100644",
+    "sha": "8f2d9fb3386dd795519e124db8ce25d79f00195c",
+    "size": 32836487
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_color_frame.STL",
+    "mode": "100644",
+    "sha": "244e4cf31e50a44cc08609d486797aeeda1832ff",
+    "size": 147284
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_IR2_optical_frame.STL",
+    "mode": "100644",
+    "sha": "2d796fe239acded83f7cb13ba53ab55af11dd1bb",
+    "size": 147284
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_IR1_frame.STL",
+    "mode": "100644",
+    "sha": "ba6c06dc9733e93a95f66b2ca88481f2704b52e6",
+    "size": 292184
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_bottom_screw_frame.STL",
+    "mode": "100644",
+    "sha": "0098ac08bd2122eadfabdd8ccf20038af3841341",
+    "size": 2299084
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_IR2_frame.STL",
+    "mode": "100644",
+    "sha": "9ca2843424081d448b490a9c70fc358b7377d9ef",
+    "size": 147284
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_rgb_optical_frame.STL",
+    "mode": "100644",
+    "sha": "0857610b70df4cf807a89452e0fe49239e4122ca",
+    "size": 147284
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/base_link.STL",
+    "mode": "100644",
+    "sha": "07c59eb7cb46c44b536e307b1ced7714097f83f9",
+    "size": 354384
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_IR1_optical_frame.STL",
+    "mode": "100644",
+    "sha": "2a52783dab8cbd73a5f4daaafb59013eb97b4b52",
+    "size": 292184
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_depth_frame.STL",
+    "mode": "100644",
+    "sha": "ba6c06dc9733e93a95f66b2ca88481f2704b52e6",
+    "size": 292184
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/meshes/gemini2l/camera_imu_frame.STL",
+    "mode": "100644",
+    "sha": "53d63d13382aaeb22ea3adc35c1997e2299e27cc",
+    "size": 884
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/package.xml",
+    "mode": "100644",
+    "sha": "7227e7ff422b3e562f3f86c8a606aea43dc56fc8",
+    "size": 598
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/CMakeLists.txt",
+    "mode": "100644",
+    "sha": "7fd8a452ce0d6c0f1452362f2e64755201082d76",
+    "size": 211
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "0fa2baa957506e40fc8f43f93932a73ecbc45a88",
+    "size": 1842
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/launch/view_model.launch.py",
+    "mode": "100644",
+    "sha": "8f163cd95e787fc9ae37cb0d8cb343ae61af6c3a",
+    "size": 2277
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_description/launch/launch_utils.py",
+    "mode": "100644",
+    "sha": "10e43fb0644a1fa4951ac19164326be54c9d0c71",
+    "size": 1234
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/LICENSE",
+    "mode": "100644",
+    "sha": "aa8a170318a293b37579a3ecda115bb4fce5a546",
+    "size": 11359
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/.gitattributes",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/.gitignore",
+    "mode": "100644",
+    "sha": "1f05970307c536265f98d3ffea19d1b6e3efb403",
+    "size": 13422
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/NOTICE",
+    "mode": "100644",
+    "sha": "c85132188033c8a7e26c37ff9d2ac74d9b1d9386",
+    "size": 2582
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/cmake/FindORBBEC_SDK.cmake",
+    "mode": "100644",
+    "sha": "9bb020d8d42633147e84d35dfe691fc8aa4dac4b",
+    "size": 1954
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/rviz/pointcloud.rviz",
+    "mode": "100644",
+    "sha": "5974c8d68dd7db88a3c11b892c1f5282b6e246a7",
+    "size": 6822
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm32/liblive555.so",
+    "mode": "100644",
+    "sha": "83eb96b23b60872ff0fb21977c813b474e1aa7b6",
+    "size": 936984
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm32/libOrbbecSDK.so.1.10",
+    "mode": "120000",
+    "sha": "70f37f55963078d5fe78a35aeca51859d2dddc33",
+    "size": 23
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm32/libOrbbecSDK.so.1.10.36",
+    "mode": "100644",
+    "sha": "ee24f757f0f70fb3304983133cbecb9311a00d55",
+    "size": 10649528
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm32/libob_usb.so",
+    "mode": "100644",
+    "sha": "7da410b46d3e4948975d30a6ea4643d2b1503d92",
+    "size": 105384
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm32/libOrbbecSDK.so",
+    "mode": "120000",
+    "sha": "1ae2c0e8eb76f6d94065910dbf634d140f8560d9",
+    "size": 20
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/libdepthengine.so.2.0",
+    "mode": "100644",
+    "sha": "61c3e3890acf446bbc23c851a85a0f710f2a109a",
+    "size": 532272
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/liblive555.so",
+    "mode": "100644",
+    "sha": "152d319c3903b606bff3b1a4b9fc6584035a65be",
+    "size": 1250240
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/libOrbbecSDK.so.1.10",
+    "mode": "120000",
+    "sha": "c8a127e29148dc8a3ee27eab06032d25bfd6a049",
+    "size": 23
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/libOrbbecSDK.so.1.10.37",
+    "mode": "100644",
+    "sha": "04f80d4ade4a5df894b763a42f886e098386085d",
+    "size": 10530704
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/libdepthengine.so",
+    "mode": "120000",
+    "sha": "745a98a5a8b0a73d30fed1621fbe497ca676c886",
+    "size": 21
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/libob_usb.so",
+    "mode": "100644",
+    "sha": "b7138229c6d10cc89bd962ccec63bcf704e0eeb3",
+    "size": 113240
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/arm64/libOrbbecSDK.so",
+    "mode": "120000",
+    "sha": "1ae2c0e8eb76f6d94065910dbf634d140f8560d9",
+    "size": 20
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/libdepthengine.so.2.0",
+    "mode": "100644",
+    "sha": "dd818faee6be80287a02d3ec4749d6983eb7fd83",
+    "size": 518024
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/liblive555.so",
+    "mode": "100644",
+    "sha": "0b528e4d86f95c05b1ce9bec1a4575eabc657c5e",
+    "size": 1225784
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/libOrbbecSDK.so.1.10",
+    "mode": "120000",
+    "sha": "c8a127e29148dc8a3ee27eab06032d25bfd6a049",
+    "size": 23
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/libOrbbecSDK.so.1.10.37",
+    "mode": "100644",
+    "sha": "abd6cb216a242dca4ab18971d718cca8cf03b159",
+    "size": 11776296
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/libdepthengine.so",
+    "mode": "120000",
+    "sha": "745a98a5a8b0a73d30fed1621fbe497ca676c886",
+    "size": 21
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/libob_usb.so",
+    "mode": "100644",
+    "sha": "b625395efb7cad66d05360067f52bd36ef170fec",
+    "size": 125680
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/lib/x64/libOrbbecSDK.so",
+    "mode": "120000",
+    "sha": "1ae2c0e8eb76f6d94065910dbf634d140f8560d9",
+    "size": 20
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/ObSensor.hpp",
+    "mode": "100644",
+    "sha": "fbc07d293ebfbf96b8da37b23bd0ebadab28817d",
+    "size": 751
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Context.hpp",
+    "mode": "100644",
+    "sha": "4288708772329c4f90042f9b3aa7548b9d07d8c1",
+    "size": 6052
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Error.hpp",
+    "mode": "100644",
+    "sha": "a6bd71cdd4728fa899c9bd1db56e86f2fac5b0a9",
+    "size": 1327
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Frame.hpp",
+    "mode": "100644",
+    "sha": "f5b57982fec18aa68982f60afe79303ecdfdfb46",
+    "size": 16498
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Sensor.hpp",
+    "mode": "100644",
+    "sha": "5b8fc7e897b37e1334575aeb1b0199c7594b8e10",
+    "size": 3759
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Version.hpp",
+    "mode": "100644",
+    "sha": "11e1bb1f8200b02e511c4c7f44c94446cf3ad350",
+    "size": 1010
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Device.hpp",
+    "mode": "100644",
+    "sha": "b4bf8d7400792df4b551d9b7402b91366654c379",
+    "size": 34881
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Filter.hpp",
+    "mode": "100644",
+    "sha": "a4cb63f41e77b0138ff999ce2f09fc126df26421",
+    "size": 17845
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Types.hpp",
+    "mode": "100644",
+    "sha": "dd86ca2b90929853c4d79d9fb17199a11ab6d566",
+    "size": 1771
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/StreamProfile.hpp",
+    "mode": "100644",
+    "sha": "c7f698a9188a936b6285d5156b69a2f4cf52115e",
+    "size": 8539
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Pipeline.hpp",
+    "mode": "100644",
+    "sha": "71afa90e2153bb4262ea83a6238757e42785393d",
+    "size": 12156
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/Utils.hpp",
+    "mode": "100644",
+    "sha": "567dbf0be4057e7f78982f6e761517fa24ffc9f2",
+    "size": 6791
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/hpp/RecordPlayback.hpp",
+    "mode": "100644",
+    "sha": "b82419fc60637d9c9cc83ad1410dd98f0fca6f78",
+    "size": 2695
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Pipeline.h",
+    "mode": "100644",
+    "sha": "9edbd4b69b45265eb6c27c19b9cb2024e5d1a746",
+    "size": 14872
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Version.h",
+    "mode": "100644",
+    "sha": "2cf5efa8f745246efc0e2110575148addbda09e4",
+    "size": 874
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/RecordPlayback.h",
+    "mode": "100644",
+    "sha": "b1748f563006693347b2800abdb429a18b41b13a",
+    "size": 3955
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Filter.h",
+    "mode": "100644",
+    "sha": "7030595ed290e930b0d919c57ecbbd8db61e84ac",
+    "size": 21744
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Device.h",
+    "mode": "100644",
+    "sha": "727be7ee7d8ac7e4238a007f5fbf4c0a62284ca6",
+    "size": 35638
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/StreamProfile.h",
+    "mode": "100644",
+    "sha": "3be9f3cb95b0d3f505882f7b7413ea639c043df5",
+    "size": 8943
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Property.h",
+    "mode": "100644",
+    "sha": "f211a1fbe35c8af9359f28a3c8f73630c04de27a",
+    "size": 20961
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/MultipleDevices.h",
+    "mode": "100644",
+    "sha": "01dbadb3f77050ace9292601b6bd4db89e0db36e",
+    "size": 6002
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Frame.h",
+    "mode": "100644",
+    "sha": "c4eec8f9849a0c9dcefca1f24c3bdb865e26e8de",
+    "size": 15395
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Context.h",
+    "mode": "100644",
+    "sha": "fb0f842616069214fd7088b699467d99c7618678",
+    "size": 8265
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Sensor.h",
+    "mode": "100644",
+    "sha": "202a3b1808db86acc3615f8ebc42dc836461bbed",
+    "size": 4938
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Error.h",
+    "mode": "100644",
+    "sha": "d814103ec8c96ce5b2209fa095b4e29aa64f1a3c",
+    "size": 1240
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/Utils.h",
+    "mode": "100644",
+    "sha": "b0dc071c3ff4f9d3eb6b06a48bd69cd6a1758dc0",
+    "size": 6943
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/h/ObTypes.h",
+    "mode": "100644",
+    "sha": "a2a0447b70ca63a71c6ce2c43893b651a8f2fd18",
+    "size": 66918
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/SDK/include/libobsensor/ObSensor.h",
+    "mode": "100644",
+    "sha": "409b193e6cf3c0753107fe0c691a99a4716ee3b4",
+    "size": 743
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/package.xml",
+    "mode": "100644",
+    "sha": "a21da61af8f7caf2ee77a841650606753e196bd1",
+    "size": 1407
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/ros_param_backend.h",
+    "mode": "100644",
+    "sha": "b1f7154f3a5da0ef243f9ef670fd7502ced5bb44",
+    "size": 1226
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/image_publisher.h",
+    "mode": "100644",
+    "sha": "f114ec1d4399266dd22d4fd7610f87c855216515",
+    "size": 2026
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/ob_camera_node_driver.h",
+    "mode": "100644",
+    "sha": "a1e957f10c89065aa93ee71555c05aca7fbc4ab3",
+    "size": 4370
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/jetson_nv_decoder.h",
+    "mode": "100644",
+    "sha": "2aea74158d2219f8e54b6905308592d3450f1352",
+    "size": 1295
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/synced_imu_publisher.h",
+    "mode": "100644",
+    "sha": "0c16e84fdd1099b958169def89211f549bda92c4",
+    "size": 1583
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/d2c_viewer.h",
+    "mode": "100644",
+    "sha": "b03852e56a24611a95c34c0fc5d94976e3f635a7",
+    "size": 1996
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/constants.h",
+    "mode": "100644",
+    "sha": "5bdc6b67418de022853f5488de579b3ec1acf1e8",
+    "size": 5371
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/dynamic_params.h",
+    "mode": "100644",
+    "sha": "22cf12b17b7d30269b5dd87f65fbe4c4f0229191",
+    "size": 2388
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/utils.h",
+    "mode": "100644",
+    "sha": "d9c216bf2af63e844e1b61d626ae809479f250a9",
+    "size": 8497
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/frame_timestamp_csv_logger.h",
+    "mode": "100644",
+    "sha": "38b8def9f75f226af18f01484b6d8804c8f9056b",
+    "size": 6463
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/jpeg_decoder.h",
+    "mode": "100644",
+    "sha": "7a0d6c447185e4fe3e0ac8a6c38f396a11c6b1f3",
+    "size": 1238
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/rk_mpp_decoder.h",
+    "mode": "100644",
+    "sha": "f1564cc7d5675eff68b4b2581ca924e18627ddc4",
+    "size": 2002
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/orbbec_camera/ob_camera_node.h",
+    "mode": "100644",
+    "sha": "c9dfbb0fa06d7838f5caf356aae7ca5c09710211",
+    "size": 29737
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/include/magic_enum/magic_enum.hpp",
+    "mode": "100644",
+    "sha": "6e223de228749f5a35cfeec3f950eacb9b344ca8",
+    "size": 62211
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/list_ob_devices.sh",
+    "mode": "100755",
+    "sha": "2962b9de716862fdd977a4a1d2d1367ff0aaa705",
+    "size": 415
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/install_udev_rules.sh",
+    "mode": "100755",
+    "sha": "7557cd2ffa6a3465b17aa19b26e32ddd2dc23f17",
+    "size": 669
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/echo_extrintisics.sh",
+    "mode": "100755",
+    "sha": "48ad75e859e2e590c54921202f25f7fc885fe086",
+    "size": 171
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/generate_orbbec_launch.sh",
+    "mode": "100755",
+    "sha": "92044a9c9ad78ca6101808b37bd4a2189f19555a",
+    "size": 3606
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/save_images.sh",
+    "mode": "100755",
+    "sha": "7b0cc5a66586bd722e7cf2d972ecf09b4e0e9fc7",
+    "size": 381
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/monitor_fd.sh",
+    "mode": "100755",
+    "sha": "6a52673514dca368aa940c6c1f2134008f3a4290",
+    "size": 411
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/group_image.py",
+    "mode": "100644",
+    "sha": "99dfa1d5446f993b1464ae68485b2bc21d06e279",
+    "size": 3801
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/receive_pc.py",
+    "mode": "100755",
+    "sha": "002f501a89e7f8af3c0d7dd53f407a70af93ac9c",
+    "size": 795
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/plot_stat.py",
+    "mode": "100644",
+    "sha": "fb55d21f9a875db2c91345e4f441e5647c0b941c",
+    "size": 1617
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/static_transforms_publisher.py",
+    "mode": "100644",
+    "sha": "0dc9487fa5ffaeb2e5d6dd4d45c9d9a8475942b0",
+    "size": 3881
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/scripts/99-obsensor-libusb.rules",
+    "mode": "100644",
+    "sha": "d3a4f8355d83f6df4be9dfaa1757a2ec2bc600bd",
+    "size": 16147
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/frame_latency.hpp",
+    "mode": "100644",
+    "sha": "d576f52a3d7169c6a6793a89adde885dab1bdba8",
+    "size": 2062
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/frame_latency.cpp",
+    "mode": "100644",
+    "sha": "3ce86c93fd33ecea498aa656832a26f0d71539a8",
+    "size": 5762
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/list_camera_profile.cpp",
+    "mode": "100644",
+    "sha": "585e117832bc8c73b548070b151dd61c15c4aace",
+    "size": 3483
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/list_depth_work_mode.cpp",
+    "mode": "100644",
+    "sha": "1c1eef0634612c7d0e655b71a63b7cfc82e097f8",
+    "size": 1642
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/topic_statistics.cpp",
+    "mode": "100644",
+    "sha": "db0c50006999285b3414a964933948326941bd32",
+    "size": 208
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/csv.hpp",
+    "mode": "100644",
+    "sha": "811c8e146d28779bf248116c6a4fbf8dd09d2617",
+    "size": 289339
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/topic_statistics.hpp",
+    "mode": "100644",
+    "sha": "2d64cab4a2c9ac79db80d3f3699efeeff841b67a",
+    "size": 6141
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/tools/list_devices_node.cpp",
+    "mode": "100644",
+    "sha": "8d53011c17f6213fd04e71a9f4a41b80edfd9aec",
+    "size": 1880
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/config/.gitkeep",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/config/OrbbecSDKConfig_v1.0.xml",
+    "mode": "100644",
+    "sha": "289cacffcf40605ee78d8bf69b15becfc2bd7f3d",
+    "size": 146888
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/config/camera_params.yaml",
+    "mode": "100644",
+    "sha": "d0a38a27fe2ec70c0161338aa8dfaf99eb2f71e7",
+    "size": 1150
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/config/depthfilter/Openni_device.json",
+    "mode": "100644",
+    "sha": "6d43aa49252e01b26577a7557522128ed200ae02",
+    "size": 1268
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/config/depthfilter/Gemini2_v1.8.json",
+    "mode": "100644",
+    "sha": "a1cae2fb888e053300fd9a64c339891de3e19d79",
+    "size": 4636
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/CMakeLists.txt",
+    "mode": "100644",
+    "sha": "d538e963a4d663f9c9cdeacedeb0ca4fc196746a",
+    "size": 7919
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/.make_deb.sh",
+    "mode": "100644",
+    "sha": "52d8c491fd4a0227cbeea5bda41a4027c3c316d8",
+    "size": 385
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "807fe0637b8e3c6838c758f250b6de6b22a6ebff",
+    "size": 16636
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini2VL.launch.py",
+    "mode": "100644",
+    "sha": "73c78e8766e66d992d6cf0cf816d4622f355be65",
+    "size": 7716
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_330_series.launch.py",
+    "mode": "100644",
+    "sha": "4ed727dbf10d064e2dcf3b24326cec06eb52fccb",
+    "size": 15559
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_d1.launch.py",
+    "mode": "100644",
+    "sha": "2941f79be59f2e355e137647fe63649bd82f99e6",
+    "size": 5244
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_dw.launch.py",
+    "mode": "100644",
+    "sha": "d774a38b2b58b21b45a0daa31bf0c1f06030f13a",
+    "size": 5169
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/ob_camera.launch.py",
+    "mode": "100644",
+    "sha": "25e3139952ecd721e28cb54261b0eaf05cd0c2c2",
+    "size": 5422
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/multi_camera.launch.py",
+    "mode": "100644",
+    "sha": "c1b53aee788d694402e98493a2fca5bd88ea1e05",
+    "size": 1511
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra_adv.launch.py",
+    "mode": "100644",
+    "sha": "2aa9c49403eefc55f22d8d6e397d317687ea853e",
+    "size": 6412
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_uw.launch.py",
+    "mode": "100644",
+    "sha": "9d7ed80d6cee53507d4934328a8a329998b37fce",
+    "size": 6514
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai.launch.py",
+    "mode": "100644",
+    "sha": "187609ddcc66d0caf6e2a7905fc7bef609d5489d",
+    "size": 6579
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_pro.launch.py",
+    "mode": "100644",
+    "sha": "d774a38b2b58b21b45a0daa31bf0c1f06030f13a",
+    "size": 5169
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra_embedded_s.launch.py",
+    "mode": "100644",
+    "sha": "211a2bda8ce5e812cd88ffd91da8ef5b269a0633",
+    "size": 6574
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/femto_mega.launch.py",
+    "mode": "100644",
+    "sha": "d1dc1188da46a8003ba42a1ee81847d992370b4a",
+    "size": 8031
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini2L.launch.py",
+    "mode": "100644",
+    "sha": "3b22147ed02b935481a8c7c55934b38a9bc625a9",
+    "size": 8189
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra_stereo_u3.launch.py",
+    "mode": "100644",
+    "sha": "35e28ff75d65e0ef4ce8ce4982ff1dff65e45066",
+    "size": 6502
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/multi_camera_synced.launch.py",
+    "mode": "100644",
+    "sha": "aef4ad7a43922503e9c1b84638d2564194f7e4b6",
+    "size": 2699
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini2XL.launch.py",
+    "mode": "100644",
+    "sha": "72cb7d7e0de432c65fecb8850513b501d4c03b32",
+    "size": 8745
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_ew_lite.launch.py",
+    "mode": "100644",
+    "sha": "9b74858e7cf78051a929be3f20ced256b359b603",
+    "size": 5311
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra_pro_plus.launch.py",
+    "mode": "100644",
+    "sha": "1c0081c8a34712ccbf1b812b7ca1f9c48640426f",
+    "size": 6332
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_e_lite.launch.py",
+    "mode": "100644",
+    "sha": "9e0d982a1c0d68425757bf7fcb69abb214fc644c",
+    "size": 5244
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra2.launch.py",
+    "mode": "100644",
+    "sha": "56e7c2fbf1ac4cf7830bb88729314df1ef95ff89",
+    "size": 7056
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_dcw2.launch.py",
+    "mode": "100644",
+    "sha": "f6e11a62ab1d254662d5b15b4b0e8c58d8a911a0",
+    "size": 9338
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_dcl.py",
+    "mode": "100644",
+    "sha": "66d4c29274c6fdfa23bf3970f719865ab7b3db08",
+    "size": 7845
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra.launch.py",
+    "mode": "100644",
+    "sha": "475c0b6a4b30e7c79b800dfce83e83d180297ae3",
+    "size": 6413
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/femto_bolt.launch.py",
+    "mode": "100644",
+    "sha": "6adbb008a897e4d9bacc19efbf6877a0c07a1dba",
+    "size": 7726
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_max.launch.py",
+    "mode": "100644",
+    "sha": "307184346f4805263530051440f9d9afb3c7e029",
+    "size": 5310
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_e.launch.py",
+    "mode": "100644",
+    "sha": "5b5276a6f6eb978eebbc811a1d24cd7acff486db",
+    "size": 6427
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini2.launch.py",
+    "mode": "100644",
+    "sha": "87acef4264d998bbd7c541da3a218d43bdcfe6dd",
+    "size": 8365
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/multi_net_camera.launch.py",
+    "mode": "100644",
+    "sha": "89885a4c34e6fd61b46c35f75dec00823516a8b0",
+    "size": 1535
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/femto_net_camera.launch.py",
+    "mode": "100644",
+    "sha": "9ce80f945d6911c6050082e542369646a128dc06",
+    "size": 1215
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_ew.launch.py",
+    "mode": "100644",
+    "sha": "125ef860800f41a3e8e1594db0b95f781fdc7bfe",
+    "size": 6493
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/astra_pro2.launch.py",
+    "mode": "100644",
+    "sha": "bc96cb49fbc1b1f46744a3d42c35e318863bb377",
+    "size": 6414
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/femto.launch.py",
+    "mode": "100644",
+    "sha": "661d7214f93d1a041ccbd8679b83161592cfc5eb",
+    "size": 7053
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/gemini_intra_process_demo_launch.py",
+    "mode": "100644",
+    "sha": "6e6746818c16a58fd352c376396bed17aa146a92",
+    "size": 12482
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_dw2.launch.py",
+    "mode": "100644",
+    "sha": "6091b2c58f83058a2e830dff4dc51052367d9d2b",
+    "size": 5376
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/deeya.launch.py",
+    "mode": "100644",
+    "sha": "7ecc5aac78f63cca0d3a312758a97cc9295d84af",
+    "size": 6431
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_max_pro.launch.py",
+    "mode": "100644",
+    "sha": "9d7ed80d6cee53507d4934328a8a329998b37fce",
+    "size": 6514
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/launch/dabai_dcw.launch.py",
+    "mode": "100644",
+    "sha": "5e1d55f2ee485aad2c50b3f894da1d2a2741aedf",
+    "size": 6734
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/ob_camera_node_driver.cpp",
+    "mode": "100644",
+    "sha": "a3486a62375413247d986a2c2c0dc92ec47b65a7",
+    "size": 23635
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/frame_timestamp_csv_logger.cpp",
+    "mode": "100644",
+    "sha": "b9d76b7f14a3a7dda86adf1a480071c2a398ad09",
+    "size": 22389
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/ros_param_backend.cpp",
+    "mode": "100644",
+    "sha": "0e172df68806bd10243c6ae8791d3b847e63b454",
+    "size": 1215
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/jetson_nv_decoder.cpp",
+    "mode": "100644",
+    "sha": "16967cc0e60b2aabe0596c40d869cca168bd6a0c",
+    "size": 4452
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/ros_service.cpp",
+    "mode": "100644",
+    "sha": "699af08912d4b16b73a412c9606727d4cbcd6c2c",
+    "size": 38334
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/synced_imu_publisher.cpp",
+    "mode": "100644",
+    "sha": "f17f7dbdbd241be01a221b53fee87382e9f09cf4",
+    "size": 2232
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/utils.cpp",
+    "mode": "100644",
+    "sha": "7f5ef2d700b67527a3a62748a22fe9826ab62130",
+    "size": 30755
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/jpeg_decoder.cpp",
+    "mode": "100644",
+    "sha": "ba9bde24a92ebe54bb536389f34118291cd778a3",
+    "size": 967
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/rk_mpp_decoder.cpp",
+    "mode": "100644",
+    "sha": "8a755cdf0c658969b03c5efb804ab5f8c4858177",
+    "size": 9030
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/ob_camera_node.cpp",
+    "mode": "100644",
+    "sha": "69ba0dce1596b43170fd0876496e53cbc687955c",
+    "size": 152994
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/image_publisher.cpp",
+    "mode": "100644",
+    "sha": "a68d15134a7058d50c7b771e96ad90e114d61267",
+    "size": 2034
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/d2c_viewer.cpp",
+    "mode": "100644",
+    "sha": "d15c1528d6a993591f6bd2e7e1d42ac41556cbda",
+    "size": 3265
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera/src/dynamic_params.cpp",
+    "mode": "100644",
+    "sha": "de82bb2462bdd8e77d335a0238a108e363025bd7",
+    "size": 6742
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/.clang-format",
+    "mode": "100644",
+    "sha": "f42779cecb217749486552d9892ee8a800a80d23",
+    "size": 4522
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/GetBool.srv",
+    "mode": "100644",
+    "sha": "ccfce7dee3a602c5a599cc7768ed172ce30bbf21",
+    "size": 42
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/GetInt32.srv",
+    "mode": "100644",
+    "sha": "6621dd843ff0067aad9f941002b8786195820be0",
+    "size": 43
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/GetString.srv",
+    "mode": "100644",
+    "sha": "ac7ad61f439fa9e61d5dd4db6794bd635d329bb2",
+    "size": 44
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/GetDeviceInfo.srv",
+    "mode": "100644",
+    "sha": "be08a5531df2b14c43069d7d860099aa233eae9b",
+    "size": 50
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/SetStreamProfile.srv",
+    "mode": "100644",
+    "sha": "e204d2fcb532498b3bb938fa193ac74f7803cf78",
+    "size": 57
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/GetCameraInfo.srv",
+    "mode": "100644",
+    "sha": "b68fb771adcd9771bd93588eef1fc52ef9b0cc44",
+    "size": 34
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/SetInt32.srv",
+    "mode": "100644",
+    "sha": "f6ad6723cb21d02af16825b7497a090e90842e12",
+    "size": 42
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/srv/SetString.srv",
+    "mode": "100644",
+    "sha": "b0de4d81a5845e227212267f45e195260f9f7642",
+    "size": 44
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/msg/DeviceInfo.msg",
+    "mode": "100644",
+    "sha": "d21a06356b01487df85fcd3335dee470f293f108",
+    "size": 143
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/msg/RGBD.msg",
+    "mode": "100644",
+    "sha": "faa44ce80ad688a9fd92bb718564063ca167b397",
+    "size": 164
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/msg/IMUInfo.msg",
+    "mode": "100644",
+    "sha": "5f748ffa35e613a3bbc9d66b8044dc301f939355",
+    "size": 190
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/msg/StreamProfile.msg",
+    "mode": "100644",
+    "sha": "64026a721f4662034896c09f3ed45ec0605b2366",
+    "size": 68
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/msg/Extrinsics.msg",
+    "mode": "100644",
+    "sha": "6482a0e901220542e86ead08ed1c28cb3860dee8",
+    "size": 66
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/msg/Metadata.msg",
+    "mode": "100644",
+    "sha": "0c49959c77ce36a77d19877129580fdec2c7a3b8",
+    "size": 40
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/package.xml",
+    "mode": "100644",
+    "sha": "f3c7fdc9d8cd90b5260b04e6d0efcdc89edbfc80",
+    "size": 920
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/CMakeLists.txt",
+    "mode": "100644",
+    "sha": "e462cc66421e69f5d973a4881ba31fb47f8503f8",
+    "size": 1379
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/.make_deb.sh",
+    "mode": "100644",
+    "sha": "52d8c491fd4a0227cbeea5bda41a4027c3c316d8",
+    "size": 385
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/orbbec_camera_msgs/CHANGELOG.rst",
+    "mode": "100644",
+    "sha": "93044d263f4dc99a79e58e9e34efe7de4c798a56",
+    "size": 1707
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/align_depth_color.MD",
+    "mode": "100644",
+    "sha": "b4f57cedeb4dbb667bb7b64e217c1b0e1eafaeb6",
+    "size": 1556
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/point_cloud.MD",
+    "mode": "100644",
+    "sha": "692e99915fd8e7f78c09e89a2136e2b1a8aaa12e",
+    "size": 1723
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/start_camera_node.MD",
+    "mode": "100644",
+    "sha": "7a845bbe4ed3ab9a37f676b0a95ae47947f8d256",
+    "size": 2463
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/align_depth_color_CN.MD",
+    "mode": "100644",
+    "sha": "32ef58a5bb96cef5b1fb94f9bfeb4bfddd65b561",
+    "size": 1435
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/multi_camera.MD",
+    "mode": "100644",
+    "sha": "15a67f29259dbd6ba7a743532ee6388c87ab737f",
+    "size": 3722
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/point_cloud_CN.MD",
+    "mode": "100644",
+    "sha": "8ebb419b76eac4d3ff40ea5349e891888d4e2b74",
+    "size": 1475
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/start_camera_node_CN.MD",
+    "mode": "100644",
+    "sha": "d2ba0ed8859006e05b7f3fd019730800195a61cb",
+    "size": 2315
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/multi_camera_CN.MD",
+    "mode": "100644",
+    "sha": "7ca6b054962fb54844e44afb165bf6496df530be",
+    "size": 3531
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/images/image4.jpg",
+    "mode": "100644",
+    "sha": "b204c845305c246014f8e1653068e88536e3e97d",
+    "size": 71191
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/images/image1.jpg",
+    "mode": "100644",
+    "sha": "78875d2c42e30388ab2f70104f7856c26f43054b",
+    "size": 26300
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/images/image3.png",
+    "mode": "100644",
+    "sha": "58322895025d57c2d9221c9c86eeedbcc17e6f31",
+    "size": 753337
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/images/image6.jpg",
+    "mode": "100644",
+    "sha": "29b1aad818f4ce49158d97ee3ed1da110384960c",
+    "size": 105804
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/images/image5.jpg",
+    "mode": "100644",
+    "sha": "03b65e9bf95716b7b17940f65ee0945561151a20",
+    "size": 119176
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/images/image2.jpg",
+    "mode": "100644",
+    "sha": "fd19325eeb7edf07147d0bd231e80985c1c969ef",
+    "size": 146852
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/docs/fastdds_tuning.md",
+    "mode": "100644",
+    "sha": "1e1ad021a21dd30c76e6472430131c3edf2c7e3b",
+    "size": 5431
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/.make_deb.sh",
+    "mode": "100644",
+    "sha": "27c168bf0998e9a120d0eb6e4932459d468fa90c",
+    "size": 222
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/README_CN.MD",
+    "mode": "100644",
+    "sha": "e98d4c671c2cb5e40d822199424aa75810f73c94",
+    "size": 35296
+  },
+  {
+    "path": "src/OrbbecSDK_ROS2/README.MD",
+    "mode": "100644",
+    "sha": "d01b8fe40bdbddcb2dbd820c0c7dcff3ae0ba843",
+    "size": 39208
+  },
+  {
+    "path": "src/hrsnav/callback_receiver_demo.py",
+    "mode": "100644",
+    "sha": "0575c5c43eab11965fd9848f70bedf30556cf44a",
+    "size": 10176
+  },
+  {
+    "path": "src/hrsnav/api/WS_API.md",
+    "mode": "100644",
+    "sha": "1cad321c811004fc77c92d4e2b2813d926f5553a",
+    "size": 3876
+  },
+  {
+    "path": "src/hrsnav/api/05-events-status-settings.md",
+    "mode": "100644",
+    "sha": "28c15a8dd00e090f6367dd6a6190f5a892d5f0ec",
+    "size": 2486
+  },
+  {
+    "path": "src/hrsnav/api/02-navigation.md",
+    "mode": "100644",
+    "sha": "1c0a258b2f3fa7f2f13a4e7f3c991e64027e8d00",
+    "size": 10131
+  },
+  {
+    "path": "src/hrsnav/api/03-waypoints-routes.md",
+    "mode": "100644",
+    "sha": "abbf6199cb7954e5b7d4eacba29845064c9b8ca1",
+    "size": 18752
+  },
+  {
+    "path": "src/hrsnav/api/05-media-devices.md",
+    "mode": "100644",
+    "sha": "364bbd1a66ec5a8ea8590d4fe753900c965e85bd",
+    "size": 5751
+  },
+  {
+    "path": "src/hrsnav/api/03-audio-tasks-sse.md",
+    "mode": "100644",
+    "sha": "60ffec362dab39a67a2abd1b0ed644f3ab5d35b7",
+    "size": 7630
+  },
+  {
+    "path": "src/hrsnav/api/02-tasks.md",
+    "mode": "100644",
+    "sha": "f72a67e30ff9fe926256d58f1d03014a90f62d4e",
+    "size": 12154
+  },
+  {
+    "path": "src/hrsnav/api/04-kb-templates-inspection.md",
+    "mode": "100644",
+    "sha": "c1034a1805bd203dc639f36ef5b1529f1e049364",
+    "size": 2640
+  },
+  {
+    "path": "src/hrsnav/api/00-authentication.md",
+    "mode": "100644",
+    "sha": "5b64ecce38557757fd01608f4578b44f7e09d85b",
+    "size": 2140
+  },
+  {
+    "path": "src/hrsnav/api/01-maps.md",
+    "mode": "100644",
+    "sha": "734af49e61dda189989f65b539f3ab959604ff51",
+    "size": 15254
+  },
+  {
+    "path": "src/hrsnav/api/04-zones.md",
+    "mode": "100644",
+    "sha": "f3b39dc5cc5c7437496ad4438c5da19c6013c135",
+    "size": 13503
+  },
+  {
+    "path": "src/hrsnav/api/camera.md",
+    "mode": "100644",
+    "sha": "8a9ef65d7f3f55af2ca0c97da728ef89d385b5d3",
+    "size": 6358
+  },
+  {
+    "path": "src/hrsnav/pointcloud.py",
+    "mode": "100644",
+    "sha": "a659a29525091634d2116ce33031788b00c6b1c0",
+    "size": 3873
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/__init__.py",
+    "mode": "100644",
+    "sha": "34588432867b71c53c5e790ae22206516054b48a",
+    "size": 1057
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/cli.py",
+    "mode": "100644",
+    "sha": "dd2ee9a81b704fac97fd36cb9ec099648b32fd3c",
+    "size": 17467
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/endpoints.py",
+    "mode": "100644",
+    "sha": "bc19f6d8f2eeec9f9e0cfc4b77e2c8fd4722d952",
+    "size": 11860
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/client.py",
+    "mode": "100644",
+    "sha": "7f9b4950a0fe60b3db3ffc659e0068f632854df8",
+    "size": 46986
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/topics.py",
+    "mode": "100644",
+    "sha": "7f7920a949e50fc1eb294a5b2447fa488c3e8e41",
+    "size": 8814
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/webrtc.py",
+    "mode": "100644",
+    "sha": "16a03a4c9b3ae9671cc026d7a83d3df05230154b",
+    "size": 19021
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/nav_sdk/network_bridge.py",
+    "mode": "100644",
+    "sha": "ba97775c0f4602ff23b2e56adee74ec6d757b999",
+    "size": 9434
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/API.md",
+    "mode": "100644",
+    "sha": "8bbd0980650b8b8aba9c91834af814e8ac9fb2f1",
+    "size": 3465
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/API.zh-CN.md",
+    "mode": "100644",
+    "sha": "84c85b1014800311420d3a594dd4294724d967ea",
+    "size": 3511
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/pyproject.toml",
+    "mode": "100644",
+    "sha": "f1b7be3f9666e2b8d549cd7845bf26b50c788175",
+    "size": 577
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/setup.cfg",
+    "mode": "100644",
+    "sha": "78b8663f7faeaace9feed23453ab37ebd5cd8f62",
+    "size": 549
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/listen_topic.py",
+    "mode": "100644",
+    "sha": "e558d6edabfc8c1aa07b7b4afc0609cd46017b2a",
+    "size": 543
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/login.py",
+    "mode": "100644",
+    "sha": "f84335c99baf8b2631c2c327ae8e4acb653d4522",
+    "size": 179
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/run_waypoint.py",
+    "mode": "100644",
+    "sha": "bd4154b993fe9281c4f3089b69ced6feddc4fb88",
+    "size": 512
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/gimbal_camera.py",
+    "mode": "100644",
+    "sha": "1733a6d55301f2113370376cc7d49607fe60a93c",
+    "size": 875
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/common.py",
+    "mode": "100644",
+    "sha": "a47827433ee04d750911c1ad1b29c9753fabb955",
+    "size": 310
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/webrtc_offer.py",
+    "mode": "100644",
+    "sha": "2746aa265280205f0cee79169081484afcca2482",
+    "size": 1207
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/topic_stream.py",
+    "mode": "100644",
+    "sha": "55a1fb109c25479313ef1b9b4423810fcdd9fb5e",
+    "size": 405
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/gimbal_webrtc_frame.py",
+    "mode": "100644",
+    "sha": "c04f223bb7e7ab69fdf567a7f445e47e742d6246",
+    "size": 460
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/usb_camera_webrtc_frame.py",
+    "mode": "100644",
+    "sha": "41d9f01198f8453328587f81fd793869a15ddbb9",
+    "size": 361
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/list_maps.py",
+    "mode": "100644",
+    "sha": "e5bbe42bc7de87460b7e68b350b9552e521cd272",
+    "size": 260
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/network_bridge_receiver.py",
+    "mode": "100644",
+    "sha": "20c4c6f6fb074c0ef5ac2f97ff61e4a073e3df07",
+    "size": 587
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/network_bridge_sender.py",
+    "mode": "100644",
+    "sha": "b55b1cd49653b70af67cb818ec676eef9cdffa98",
+    "size": 638
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/topic_once.py",
+    "mode": "100644",
+    "sha": "30fe662ccf58f5dab47d6ecc009b78e2ed0e73b2",
+    "size": 359
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/maps_and_waypoints.py",
+    "mode": "100644",
+    "sha": "68c1213ca7625a4ce8af23dfb3d85b2f5543eb91",
+    "size": 772
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/create_map_waypoint_nav.py",
+    "mode": "100644",
+    "sha": "b9023f9c82367890858eafdb1d58b9948ce3d986",
+    "size": 2737
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/status.py",
+    "mode": "100644",
+    "sha": "d08b2d917685e16dbe17a7791a679d93020186a6",
+    "size": 938
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/usb_camera_snapshot.py",
+    "mode": "100644",
+    "sha": "55d0eb3553beb491021816b22e040d37876baf7a",
+    "size": 344
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/examples/webrtc_frame_stream.py",
+    "mode": "100644",
+    "sha": "f611afb33d62ba395413b7237d9f73730b9c61ac",
+    "size": 1314
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/setup.py",
+    "mode": "100644",
+    "sha": "b024da80e9c1c8c800cc1b46e90c1e783cb446cc",
+    "size": 39
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/09_driver_video.md",
+    "mode": "100644",
+    "sha": "6e428c2202581bb8129ee2ce619666ea3cba2650",
+    "size": 19961
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/00_index.md",
+    "mode": "100644",
+    "sha": "03a7861cc1f6c1816bf62f545bad479570412923",
+    "size": 1231
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/08_network_bridge.md",
+    "mode": "100644",
+    "sha": "6ed10de282c13f561397b4158ff014db8dd10ac6",
+    "size": 6956
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/03_maps_waypoints_zones.md",
+    "mode": "100644",
+    "sha": "7ebc5faf60d559ee0c9d995da2a1fdfecce78461",
+    "size": 22137
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/07_status_settings_network.md",
+    "mode": "100644",
+    "sha": "67497971e6616de6ef14cae0974cd708a9c5edad",
+    "size": 13653
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/01_client_auth.md",
+    "mode": "100644",
+    "sha": "d94b5dc8c1f01cfa0494f1ebe017ec724bb422ac",
+    "size": 4605
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/04_navigation_tasks.md",
+    "mode": "100644",
+    "sha": "659226e0a465d250591b2501bd8276b7c50d473f",
+    "size": 17641
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/06_media_devices_reports.md",
+    "mode": "100644",
+    "sha": "3b7540c1c7252a88307000b803116d26611a4d41",
+    "size": 17213
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/05_program_resources.md",
+    "mode": "100644",
+    "sha": "5f9e08e3f8ddd4d8cb5d115e14d8760dd48a3d66",
+    "size": 8299
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/doc/02_topics.md",
+    "mode": "100644",
+    "sha": "ad4012c299f35cd4fc3ac99b6cbddebae4b2d9fc",
+    "size": 7949
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/README.md",
+    "mode": "100644",
+    "sha": "3a6de0629a2fe24e080091b1e63b0f6663e5a8a3",
+    "size": 8530
+  },
+  {
+    "path": "src/hrsnav/fishnav_sdk/fishnav_sdk/README.zh-CN.md",
+    "mode": "100644",
+    "sha": "fee264cc8a6c782c2d82dfd1b2b806f29a375ce9",
+    "size": 9450
+  },
+  {
+    "path": "src/hrsnav/cmd_vel.py",
+    "mode": "100644",
+    "sha": "385d90a22464f36d89ea8517f8cd743aaff984d8",
+    "size": 1015
+  },
+  {
+    "path": "src/hrsnav/return_initial_pose.py",
+    "mode": "100644",
+    "sha": "8f0b423c3bf39728580f76fc1539a4ca7714abcf",
+    "size": 10888
+  },
+  {
+    "path": "src/hrsnav/get_map.py",
+    "mode": "100644",
+    "sha": "d090154194ab81d188b17b066e2521e281eeed9e",
+    "size": 251
+  },
+  {
+    "path": "src/hrsnav/set_start.py",
+    "mode": "100644",
+    "sha": "a24a4c99b39ebed4ead72f4e2ec0f512c360add7",
+    "size": 224
+  },
+  {
+    "path": "src/hrsnav/demo_camera.py",
+    "mode": "100644",
+    "sha": "13151513ca2d4a2bad9c9e2ec376cf35f7d3d9a3",
+    "size": 2937
+  },
+  {
+    "path": "boot/run-arm-planning.sh",
+    "mode": "100644",
+    "sha": "0cf699086e286823d427b7cf073818a4afaa3f91",
+    "size": 118
+  },
+  {
+    "path": "boot/run-valve-detector.sh",
+    "mode": "100644",
+    "sha": "1e0ec49a639333fe978f307b0c29f0997154f1d4",
+    "size": 120
+  },
+  {
+    "path": "boot/run-arm-servo.sh",
+    "mode": "100644",
+    "sha": "da6a444de3712e558f0ad76206c98485012e1b77",
+    "size": 115
+  },
+  {
+    "path": "boot/run-web.sh",
+    "mode": "100644",
+    "sha": "ee6a3f92053190f050fe944d36243082deb23a19",
+    "size": 109
+  },
+  {
+    "path": "boot/run-arm-driver.sh",
+    "mode": "100755",
+    "sha": "e1e21b79d9210311375995053ec55cde422504c0",
+    "size": 116
+  },
+  {
+    "path": "boot/run-camera.sh",
+    "mode": "100644",
+    "sha": "f1dfd837c09c1333d985d685ccf062245cd496fa",
+    "size": 112
+  },
+  {
+    "path": "ci/requirements.txt",
+    "mode": "100644",
+    "sha": "0b12f4aa8804dfab459b5d673d5637702c6e183d",
+    "size": 539
+  },
+  {
+    "path": "ci/bootstrap-container.sh",
+    "mode": "100644",
+    "sha": "ed72869e88ff112ea9784d3d6397cf9f9568ab37",
+    "size": 903
+  },
+  {
+    "path": "ci/coverage.ini",
+    "mode": "100644",
+    "sha": "419864fdb09517083c287e96c0b4ebaa2604a77f",
+    "size": 1217
+  },
+  {
+    "path": "ci/report.py",
+    "mode": "100644",
+    "sha": "40ee105d994774cc667d28ecd0e92c2e477e761a",
+    "size": 2246
+  },
+  {
+    "path": "ci/run-offline.sh",
+    "mode": "100644",
+    "sha": "90a229e95acc71aa4028a87fa5edb9cf2846b99d",
+    "size": 2148
+  },
+  {
+    "path": "deploy/init_web_token.py",
+    "mode": "100644",
+    "sha": "0f4fef572d66fa7bb8ba6fe263068a3a6e528970",
+    "size": 1251
+  },
+  {
+    "path": "deploy/nginx/restart.conf",
+    "mode": "100644",
+    "sha": "183fbb1e9dacaad5593f7aa07b8fd8192ad9cf07",
+    "size": 73
+  },
+  {
+    "path": "deploy/nginx/web-origin.conf",
+    "mode": "100644",
+    "sha": "b3b838c9e1b337ffebbba467248073857a2d7938",
+    "size": 193
+  },
+  {
+    "path": "deploy/nginx/agx-studio.conf",
+    "mode": "100644",
+    "sha": "9eb17622e38420fac56565d4c6ec89ae310e68af",
+    "size": 719
+  },
+  {
+    "path": "deploy/install_files.py",
+    "mode": "100644",
+    "sha": "c1b6512890b0b0859e82e6459468b8b5d496d658",
+    "size": 5287
+  },
+  {
+    "path": "deploy/install.sh",
+    "mode": "100644",
+    "sha": "0e04ce0463fdd9ebae12fc3507a12e63830434d5",
+    "size": 332
+  },
+  {
+    "path": "deploy/boot/run-arm-planning.sh",
+    "mode": "100644",
+    "sha": "35c70522235f18f4954fa9a604cfed811503e797",
+    "size": 120
+  },
+  {
+    "path": "deploy/boot/env.sh",
+    "mode": "100644",
+    "sha": "1f33e589837f5b6e39bacd9f67da30d3a862ec6d",
+    "size": 832
+  },
+  {
+    "path": "deploy/boot/run-valve-detector.sh",
+    "mode": "100644",
+    "sha": "d5557a650232e7c4e73c0b1a0728f7bb2df38aed",
+    "size": 321
+  },
+  {
+    "path": "deploy/boot/run-arm-servo.sh",
+    "mode": "100644",
+    "sha": "ac3eee83995cfbada72088dbb6ac156a97ffb90c",
+    "size": 136
+  },
+  {
+    "path": "deploy/boot/run-motor.sh",
+    "mode": "100644",
+    "sha": "0c7b71380df8c6b987bf4fda7545721c8358c940",
+    "size": 159
+  },
+  {
+    "path": "deploy/boot/run-web.sh",
+    "mode": "100644",
+    "sha": "945bdab8a16b63122a6b5ff8866aecce5c00a74f",
+    "size": 151
+  },
+  {
+    "path": "deploy/boot/run-arm-driver.sh",
+    "mode": "100644",
+    "sha": "e93d0cd571023614bfa11cdb2764b76d37c0d335",
+    "size": 1078
+  },
+  {
+    "path": "deploy/boot/run-oneshot.sh",
+    "mode": "100644",
+    "sha": "b4794c42393bfd42ac706c1e5acd465a1cf7ec93",
+    "size": 158
+  },
+  {
+    "path": "deploy/boot/run-camera.sh",
+    "mode": "100644",
+    "sha": "a20017a089651e689ba0469238eb795dd2e82379",
+    "size": 534
+  },
+  {
+    "path": "deploy/examples/primary-control-nginx.conf",
+    "mode": "100644",
+    "sha": "7bcebd07105a84995ce01bd127f54b21ef135d94",
+    "size": 2131
+  },
+  {
+    "path": "deploy/examples/web-final-network.conf",
+    "mode": "100644",
+    "sha": "4d817174f2237e02ca3ecb899fff72b15cbf9ace",
+    "size": 130
+  },
+  {
+    "path": "deploy/examples/test_primary_entry.py",
+    "mode": "100644",
+    "sha": "db914a60c245bf9a9850ce8827df94c45a782af3",
+    "size": 3758
+  },
+  {
+    "path": "deploy/examples/web-primary-entry.conf",
+    "mode": "100644",
+    "sha": "d4024fd4165d30bc3d5dc1f847522dc84cff6cda",
+    "size": 68
+  },
+  {
+    "path": "deploy/systemd/system/hm-can1.service.d/can-hardware-routing.conf",
+    "mode": "100644",
+    "sha": "557782e47744b9acc11fc8ab7eef06df51c1dcf3",
+    "size": 68
+  },
+  {
+    "path": "deploy/systemd/system/nero-initial-position.service.d/boot-home-can-only.conf",
+    "mode": "100644",
+    "sha": "94280d5a47f7ddc77f86e6ad5e00db704a688538",
+    "size": 91
+  },
+  {
+    "path": "deploy/systemd/system/nero-initial-position.service.d/can-hardware-routing.conf",
+    "mode": "100644",
+    "sha": "557782e47744b9acc11fc8ab7eef06df51c1dcf3",
+    "size": 68
+  },
+  {
+    "path": "deploy/systemd/system/hm-can1.service",
+    "mode": "100644",
+    "sha": "be4183afb2d4a32add43c700a860466b72af919e",
+    "size": 368
+  },
+  {
+    "path": "deploy/systemd/system/hm-can-routing.service",
+    "mode": "100644",
+    "sha": "59ae783d198ca1508c9251e4577f3f9e7d731610",
+    "size": 408
+  },
+  {
+    "path": "deploy/systemd/system/nero-initial-position.service",
+    "mode": "100644",
+    "sha": "3c9ea4336f563775e341fbc9bb9fdc36f1f9992a",
+    "size": 470
+  },
+  {
+    "path": "deploy/systemd/user/agx-arm-servo.service",
+    "mode": "100644",
+    "sha": "acc8c1cba89234571f3f05954ef358e4152f70ca",
+    "size": 383
+  },
+  {
+    "path": "deploy/systemd/user/agx-return-initial-pose@.service",
+    "mode": "100644",
+    "sha": "27664cdbb2e668155d37874078b6340bda00f8d7",
+    "size": 310
+  },
+  {
+    "path": "deploy/systemd/user/agx-arm-planning.service.d/20-recovery-timeout.conf",
+    "mode": "100644",
+    "sha": "4d412fa96e71737765a71baacf7e3b02cf73e4ba",
+    "size": 23
+  },
+  {
+    "path": "deploy/systemd/user/agx-prepare-planning@.service",
+    "mode": "100644",
+    "sha": "a24b2cd238e9e816be470a3a8a5f13ee45c03af8",
+    "size": 312
+  },
+  {
+    "path": "deploy/systemd/user/agx-arm-planning.service",
+    "mode": "100644",
+    "sha": "e05df84cf7553bd0f5836eb1f4696bfcfe28ad21",
+    "size": 356
+  },
+  {
+    "path": "deploy/systemd/user/agx-arm-driver.service",
+    "mode": "100644",
+    "sha": "e672f06aeee7b77deabb38c1586acc63a26fdfb5",
+    "size": 291
+  },
+  {
+    "path": "deploy/systemd/user/agx-web.service",
+    "mode": "100644",
+    "sha": "3fe632c3597e16b9564b18006c5ef350cf030589",
+    "size": 277
+  },
+  {
+    "path": "deploy/systemd/user/hm-motor.service",
+    "mode": "100644",
+    "sha": "251fca9ae0c4692cb5e4e5f7208cb56445670af2",
+    "size": 260
+  },
+  {
+    "path": "deploy/systemd/user/agx-camera.service",
+    "mode": "100644",
+    "sha": "48785d72d38f736904af22fa458c048e3e4a6f31",
+    "size": 283
+  },
+  {
+    "path": "deploy/systemd/user/agx-studio.target",
+    "mode": "100644",
+    "sha": "529888c157328c6c0846fa3a16bbf78db0922335",
+    "size": 249
+  },
+  {
+    "path": "deploy/systemd/user/agx-valve-detector.service",
+    "mode": "100644",
+    "sha": "c81cca1786174325e739d79511cd7f819ac5cd32",
+    "size": 324
+  },
+  {
+    "path": "deploy/baselines/verify_accepted.py",
+    "mode": "100644",
+    "sha": "03839d5cc2fa841a10d83ff6f4c5718046ff8a9c",
+    "size": 1410
+  },
+  {
+    "path": "deploy/baselines/accepted-stable-20261021.json",
+    "mode": "100644",
+    "sha": "6a23e480665e1010ba9b9570ef9564c21a6ce3a3",
+    "size": 14483
+  },
+  {
+    "path": "deploy/config/site.yaml",
+    "mode": "100644",
+    "sha": "885705e0b5b44b5e3fc499f92749bc77934de168",
+    "size": 398
+  },
+  {
+    "path": "deploy/config/limits.yaml",
+    "mode": "100644",
+    "sha": "0c444818bfbebba00317fff6536d6fb6f5c4fc51",
+    "size": 218
+  },
+  {
+    "path": "deploy/config/mode.yaml.example",
+    "mode": "100644",
+    "sha": "249feb772c3126d6fa489fb786f5c88064ae7427",
+    "size": 489
+  },
+  {
+    "path": "deploy/runtime-snapshots/2026-10-19/README.txt",
+    "mode": "100644",
+    "sha": "53603cd711985432624bc2a41c81bf1db1a6d6e8",
+    "size": 586
+  },
+  {
+    "path": "deploy/runtime-snapshots/2026-10-19/web_camera_valve.py.installed-snapshot",
+    "mode": "100644",
+    "sha": "2e28e4b54eda45d4c8c5402c5e76dce06f4457e7",
+    "size": 64837
+  },
+  {
+    "path": "deployment/jetson_wifi_helper.py",
+    "mode": "100644",
+    "sha": "bbafdd275424de16912735ab49873d2e3dcba399",
+    "size": 6783
+  },
+  {
+    "path": "docs/deployment/final-network-20261026.md",
+    "mode": "100644",
+    "sha": "c4459077b11dba53cf2a1b8d05f8bdfa2d62e02b",
+    "size": 1669
+  },
+  {
+    "path": "docs/project_tutorial_20261018.md",
+    "mode": "100644",
+    "sha": "3d65a8b771aff6c538bed0c788fabe3f02eab574",
+    "size": 31521
+  },
+  {
+    "path": "docs/phase0-20261019.md",
+    "mode": "100644",
+    "sha": "01dc85ff26f61fb67ec1077b994bd6e0f9eaa067",
+    "size": 4503
+  },
+  {
+    "path": "docs/jog-scheme-1.md",
+    "mode": "100644",
+    "sha": "162c980afefc630b70ad19c43f639f41add4688e",
+    "size": 1341
+  },
+  {
+    "path": "docs/phase1-deployment-checklist.md",
+    "mode": "100644",
+    "sha": "d8d986c9076e808838b19a26a067372f42ec10af",
+    "size": 6465
+  },
+  {
+    "path": "docs/phase1-20261019.md",
+    "mode": "100644",
+    "sha": "093fc37f52e4ba4594f6075135e3bf81310c076e",
+    "size": 7560
+  },
+  {
+    "path": "docs/phase9/hardware-acceptance.md",
+    "mode": "100644",
+    "sha": "47f841985a0e2d88a7fc8a942268cfa07b26be9d",
+    "size": 1710
+  },
+  {
+    "path": "docs/phase9/README.md",
+    "mode": "100644",
+    "sha": "3c9eb4d0f0e6c2942ee2bd66255096498d15962c",
+    "size": 8502
+  },
+  {
+    "path": "docs/delivery-status.md",
+    "mode": "100644",
+    "sha": "628a0c9c7ac684e4bb242b7924afe8736ec41ee6",
+    "size": 6986
+  },
+  {
+    "path": "docs/security.md",
+    "mode": "100644",
+    "sha": "192e464b488db62594325af03f46385420df5313",
+    "size": 9956
+  },
+  {
+    "path": "docs/phase6-20261019.md",
+    "mode": "100644",
+    "sha": "918feae571fb56a4784ba8d64022455de002b979",
+    "size": 5054
+  },
+  {
+    "path": "docs/integration/field-20261020-B.md",
+    "mode": "100644",
+    "sha": "15a94cbac62a1c74e0d2681b9a0f5db8d665152e",
+    "size": 591
+  },
+  {
+    "path": "docs/integration/field-20261020-C.md",
+    "mode": "100644",
+    "sha": "5cd35bb1988ea20e05af98b685bd1e49455ce8d0",
+    "size": 960
+  },
+  {
+    "path": "docs/integration/snapshot-rootcause-20261020.md",
+    "mode": "100644",
+    "sha": "496d989537175690f6d990f3b5061534f988b5ff",
+    "size": 5513
+  },
+  {
+    "path": "docs/integration/field-20261020-D.md",
+    "mode": "100644",
+    "sha": "d3c915c91c4e11aae98dec7807397f6dd62a29eb",
+    "size": 1322
+  },
+  {
+    "path": "docs/integration/field-acceptance-20261020.md",
+    "mode": "100644",
+    "sha": "57bfd0b9457afb3ba058a0432cf6b4e4f709cc0a",
+    "size": 16760
+  },
+  {
+    "path": "docs/integration/snapshot-strict-review-20261020.md",
+    "mode": "100644",
+    "sha": "e871eaeba9ebbbc202b6d681d99f12d67ee44c03",
+    "size": 4918
+  },
+  {
+    "path": "docs/integration/system-journal-p0-rollback-20261020.md",
+    "mode": "100644",
+    "sha": "0212808a06794a6f68953d8c9661b58447f227f1",
+    "size": 4858
+  },
+  {
+    "path": "docs/integration/field-20261020-A.md",
+    "mode": "100644",
+    "sha": "6a8721f56361550c6cf935be1a7d08ba1452de94",
+    "size": 778
+  },
+  {
+    "path": "docs/integration/journal-evidence-repair-20261020.md",
+    "mode": "100644",
+    "sha": "6ed73ce6cfcb7df295ce4a774752be47a04c58aa",
+    "size": 4797
+  },
+  {
+    "path": "docs/integration/field-20261020-review.md",
+    "mode": "100644",
+    "sha": "2639b0bdb97ff906dba259d1a250ed46e79970b9",
+    "size": 6909
+  },
+  {
+    "path": "docs/integration/s1-stop-rootcause-20261020.md",
+    "mode": "100644",
+    "sha": "3a17a7fa418febe2f85ac8d0cf3dd980b986498a",
+    "size": 20570
+  },
+  {
+    "path": "docs/phase8-20261019.md",
+    "mode": "100644",
+    "sha": "545d9c7d8d468153af875bfa15e126caa3d0586a",
+    "size": 4137
+  },
+  {
+    "path": "docs/productize-final-summary-20261019.md",
+    "mode": "100644",
+    "sha": "09e648ca03302e055ffc962fa97e9d17c11cdd22",
+    "size": 30139
+  },
+  {
+    "path": "docs/safety/limit-recovery-20261026.md",
+    "mode": "100644",
+    "sha": "980ecdd72ae9b898ff05c2c45a59069fcc070386",
+    "size": 3715
+  },
+  {
+    "path": "docs/phase4-20261019.md",
+    "mode": "100644",
+    "sha": "01814bb1e15c892ce988425fa91d2c5742b80f41",
+    "size": 2676
+  },
+  {
+    "path": "docs/phase05-20261019.md",
+    "mode": "100644",
+    "sha": "8c98693f296ba60627d7cdd319fcdaf5d8cd80c3",
+    "size": 7579
+  },
+  {
+    "path": "docs/phase3-20261019.md",
+    "mode": "100644",
+    "sha": "c38493214eaa6b85a4bb230facfd36890b67ab7a",
+    "size": 4811
+  },
+  {
+    "path": "docs/phase7-20261019.md",
+    "mode": "100644",
+    "sha": "4a58ef1b34cc700b31f029c238c45cc0ab767c1d",
+    "size": 5297
+  },
+  {
+    "path": "docs/phase2-20261019.md",
+    "mode": "100644",
+    "sha": "098955579f02c94ebc177ea8ad4587a8eb1215fa",
+    "size": 6417
+  },
+  {
+    "path": "docs/phase5-20261019.md",
+    "mode": "100644",
+    "sha": "823edd7e463822d3522a03f60423bb9ffbe86c46",
+    "size": 5426
+  },
+  {
+    "path": "docs/modes.md",
+    "mode": "100644",
+    "sha": "b963b7d6ee67347e724417a5837ee2c100cc8959",
+    "size": 5341
+  },
+  {
+    "path": "docs/limit-provenance-review.md",
+    "mode": "100644",
+    "sha": "40f9f532055fd0468ca4314b183d5dd8ebf49cb1",
+    "size": 6210
+  },
+  {
+    "path": "docs/HM_SESSION_RECOVERY_ACCEPTANCE_20261103.md",
+    "mode": "100644",
+    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "size": 0
+  },
+  {
+    "path": ".github/workflows/ros-humble-offline.yml",
+    "mode": "100644",
+    "sha": "8c1d8bed7b22da5bf1cb28b61733f56b2b8d61e9",
+    "size": 1412
+  },
+  {
+    "path": ".gitignore",
+    "mode": "100644",
+    "sha": "28e5baa0405202b6f51dd4b0eba308c7f98c2192",
+    "size": 381
+  },
+  {
+    "path": "patches/agx_arm_ctrl/series",
+    "mode": "100644",
+    "sha": "2972c79deb3aa9072beb7c23c351fefa20012a99",
+    "size": 259
+  },
+  {
+    "path": "patches/agx_arm_ctrl/urdf-comparison.json",
+    "mode": "100644",
+    "sha": "826e7bbf6d72813c5d08cb413d4874c3295171dc",
+    "size": 10166
+  },
+  {
+    "path": "patches/agx_arm_ctrl/upstream.json",
+    "mode": "100644",
+    "sha": "97563d017aabe2a2b1eef1d599d05241dbfdf4a1",
+    "size": 5151
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0005-field-servo-position-stream.patch",
+    "mode": "100644",
+    "sha": "b31f74fdbff533cc608832f7d0a3feedc5021497",
+    "size": 6055
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0001-independent-safety-guards.patch",
+    "mode": "100644",
+    "sha": "0a7d00bc6dc0c8b22a0e393acdf9e670fbdc723b",
+    "size": 19908
+  },
+  {
+    "path": "patches/agx_arm_ctrl/.gitattributes",
+    "mode": "100644",
+    "sha": "24e115f5b2170dd3eaeaf95de74a012c0e856171",
+    "size": 20
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0004-formatting-and-offline-tests.patch",
+    "mode": "100644",
+    "sha": "8e4af6a441e5550027933f200ccfcf4875cf4ef2",
+    "size": 160226
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0003-runtime-dependencies.patch",
+    "mode": "100644",
+    "sha": "b6453cbbe716fcc0c693c6b8c7b872cf4834670e",
+    "size": 1024
+  },
+  {
+    "path": "patches/agx_arm_ctrl/field-integration-review.json",
+    "mode": "100644",
+    "sha": "dd50cc6508da23a08c010e4e335ab2ea1b9f6309",
+    "size": 647
+  },
+  {
+    "path": "patches/agx_arm_ctrl/urdf-joint-differences.json",
+    "mode": "100644",
+    "sha": "e477f48beefbf6f19ce64229f4b797ac243d4730",
+    "size": 864
+  },
+  {
+    "path": "patches/agx_arm_ctrl/stop-trace-review.json",
+    "mode": "100644",
+    "sha": "81a898ad0d59aca10da4e3d10f6a677fbc35a724",
+    "size": 362
+  },
+  {
+    "path": "patches/agx_arm_ctrl/README.md",
+    "mode": "100644",
+    "sha": "9862da9736ec7619a9370981009383a2479b1af6",
+    "size": 7101
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0007-execution-start-evidence.patch",
+    "mode": "100644",
+    "sha": "6a023a5328bc5792bbe70d90160ce527c20b9141",
+    "size": 888
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0002-driver-gates-and-mode-logging.patch",
+    "mode": "100644",
+    "sha": "cc01a7ed43f6c897b2fbc470df0d9345e921e175",
+    "size": 17710
+  },
+  {
+    "path": "patches/agx_arm_ctrl/0006-stop-chain-diagnostics.patch",
+    "mode": "100644",
+    "sha": "d3cf35f600e1af581deb119d436c4a600157d240",
+    "size": 2219
+  },
+  {
+    "path": "patches/agx_arm_ctrl/strict-snapshot-review.json",
+    "mode": "100644",
+    "sha": "5462fb0d17669870722e37d0fb159e0ac978cbc0",
+    "size": 297
+  },
+  {
+    "path": "requirements.txt",
+    "mode": "100644",
+    "sha": "ff30fe87055bd05638b9e3cc9a4e6e75795cca70",
+    "size": 343
+  },
+  {
+    "path": "test_support/agx_test_guard.py",
+    "mode": "100644",
+    "sha": "cbc7e92dfba428c2f4a724081d3f689a5e557041",
+    "size": 2674
+  },
+  {
+    "path": "test_support/final-network.cjs",
+    "mode": "100644",
+    "sha": "2073e7e21ffda16cf1765e256e7dc7b7cf4aff68",
+    "size": 1119
+  },
+  {
+    "path": "test_support/agx_test_plugin.py",
+    "mode": "100644",
+    "sha": "6abbdc26893f0728717a21a452a7382f36698262",
+    "size": 2269
+  },
+  {
+    "path": "tools/field_snapshot_review.py",
+    "mode": "100644",
+    "sha": "20d8ee964c1826e3ef7f06d91e825ad5bb2a835a",
+    "size": 2890
+  },
+  {
+    "path": "tools/field_startup_gate.py",
+    "mode": "100644",
+    "sha": "5571b7d5e6ea5d8154a5fde64567df535881ae5c",
+    "size": 4125
+  },
+  {
+    "path": "tools/field_rollback.sh",
+    "mode": "100644",
+    "sha": "511b58e8035f010acd7f27ee7d2bf8dd8456fa0a",
+    "size": 1068
+  },
+  {
+    "path": "tools/field_accept_control.py",
+    "mode": "100644",
+    "sha": "fa21d973682c2614d81462b404bc900829b9a819",
+    "size": 13315
+  },
+  {
+    "path": "tools/collect_stop_chain.py",
+    "mode": "100644",
+    "sha": "680350244734a8ed93f5ec8fbda416020d87d848",
+    "size": 3211
+  },
+  {
+    "path": "tools/field_snapshot_watch.py",
+    "mode": "100644",
+    "sha": "154cbb18da09e9d39059d9bcd5908860d156bd46",
+    "size": 6609
+  },
+  {
+    "path": "tools/field_environment.py",
+    "mode": "100644",
+    "sha": "a7a61ea04691f9ac02a0e421476ef23fc9a8ef27",
+    "size": 2527
+  },
+  {
+    "path": "tools/journal_evidence.py",
+    "mode": "100644",
+    "sha": "46a6629854accc093c43ee63b73773fff6bd9c8d",
+    "size": 5876
+  },
+  {
+    "path": "WORKSPACE_MAP.md",
+    "mode": "100644",
+    "sha": "4dddac5c1317bc6a744e7448932c9add5d44d638",
+    "size": 4866
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/arm-video.js",
+    "mode": "100644",
+    "sha": "e34cf6e1dea37e379843a1c0e99b1cbbe1d8d187",
+    "size": 5841
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/check_video.py",
+    "mode": "100644",
+    "sha": "4926a4a1c00f2d8f9d5fe86c726587e038bae1c1",
+    "size": 1799
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/apply_proxy.py",
+    "mode": "100644",
+    "sha": "eba4a3b655f4331c07622604a6022757744fa284",
+    "size": 529
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/agx-arm-video.service",
+    "mode": "100644",
+    "sha": "42f255af5eeace36d51d004c3580a08917488154",
+    "size": 469
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/prepare_proxy.py",
+    "mode": "100644",
+    "sha": "e8a32612e642de932df645eca2741be9dca6a92a",
+    "size": 1466
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/requirements.lock",
+    "mode": "100644",
+    "sha": "098fa3853a5d90dd03d0050f29a1d4f3a6e6b25c",
+    "size": 333
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/server.py",
+    "mode": "100644",
+    "sha": "ee231a79116e077586e5b7bef9deaa315becd2dc",
+    "size": 7964
+  },
+  {
+    "path": "deployment/current-web/arm-video-rtc/nginx-rtc-wake.conf",
+    "mode": "100644",
+    "sha": "c2e4807dd087c1e1d6481aac8ac4fcb2827f2cde",
+    "size": 22176
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/2-dog_ops_ui-1.html",
+    "mode": "100644",
+    "sha": "60cbd26c16eb91162e8be958083140ec52640ef0",
+    "size": 40149
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/login.html",
+    "mode": "100644",
+    "sha": "6d801dcd480469b08a2ecda7b43d95b62c231bd6",
+    "size": 6936
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/apply-camera-budget.py",
+    "mode": "100644",
+    "sha": "46e025203b1b43ee5a52169ea2961c5276c68e94",
+    "size": 588
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/console-status-pinned.js",
+    "mode": "100644",
+    "sha": "755bd6b0e6f4a7cfe844f6cd1a57f6ab111c24ea",
+    "size": 5506
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/5-console_theme.py",
+    "mode": "100644",
+    "sha": "572d25432b0f009545fcd040c4c5c8ce0f93b851",
+    "size": 1375
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/3-web_camera_valve-1.html",
+    "mode": "100644",
+    "sha": "bb88c3def47121bef3ad401b7fb023f38bdb2344",
+    "size": 21257
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/4-jetson_network_ui-1.html",
+    "mode": "100644",
+    "sha": "701ca967f5cf3c6328dbcac2f01a090dd3b84689",
+    "size": 7813
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/0-console_theme-1.html",
+    "mode": "100644",
+    "sha": "fb6df0438aa06515b7b9f3eca2931f12209df4d7",
+    "size": 41266
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/preview-budget.js",
+    "mode": "100644",
+    "sha": "7094bc1f123202518abe3f018d052c88ab87597c",
+    "size": 1951
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/1-network_signal-1.html",
+    "mode": "100644",
+    "sha": "121215fb07793a9c6bfd13833cb307c6434a0369",
+    "size": 3522
+  },
+  {
+    "path": "deployment/current-web/ui-deploy/deploy-product-ui.py",
+    "mode": "100644",
+    "sha": "ec0d713615b16e414f28162aacf50b78a939dd1a",
+    "size": 3431
+  },
+  {
+    "path": "deployment/current-web/agx-web-assets/battery-alert.js",
+    "mode": "100644",
+    "sha": "759153fd01b05e53e60f4f1553a132e3fbbb116b",
+    "size": 3844
+  },
+  {
+    "path": "deployment/current-web/agx-web-assets/console-status.js",
+    "mode": "100644",
+    "sha": "755bd6b0e6f4a7cfe844f6cd1a57f6ab111c24ea",
+    "size": 5506
+  },
+  {
+    "path": "deployment/current-web/agx-web-assets/gimbal-feedback.js",
+    "mode": "100644",
+    "sha": "0270e77feeb807bb0cca17cb73ca8b7556535762",
+    "size": 3574
+  },
+  {
+    "path": "deployment/current-web/agx-web-assets/arm-camera-float.js",
+    "mode": "100644",
+    "sha": "263d2670611889ddb8d859546660adbf1605dfd8",
+    "size": 4551
+  },
+  {
+    "path": "deployment/current-web/sites-available/agx-studio",
+    "mode": "100644",
+    "sha": "c2e4807dd087c1e1d6481aac8ac4fcb2827f2cde",
+    "size": 22176
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-servo.service",
+    "mode": "100644",
+    "sha": "abd3ad190365adc13d1748cd08ee1e615bc29c97",
+    "size": 376
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-return-initial-pose@.service",
+    "mode": "100644",
+    "sha": "ad75ee3a00cb2d221a187bfb64a84cd2fa5ed39d",
+    "size": 444
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-prepare-planning@.service",
+    "mode": "100644",
+    "sha": "cf721f79f4955eefef3c91d5f4cb361308efd2df",
+    "size": 446
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-planning.service",
+    "mode": "100644",
+    "sha": "1544d568375d6a657f653b48c7562a4131eadc9a",
+    "size": 349
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-driver.service",
+    "mode": "100644",
+    "sha": "f0b2ce35f3608e4bd9a049487e99119b75241d04",
+    "size": 284
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-video.service",
+    "mode": "100644",
+    "sha": "42f255af5eeace36d51d004c3580a08917488154",
+    "size": 469
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-web.service",
+    "mode": "100644",
+    "sha": "55b4c28ec82989b96e765c5a0651adeb3b9f435c",
+    "size": 270
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/hm-motor.service",
+    "mode": "100644",
+    "sha": "20969c1321c54e0e9f80394c682e14d86276f7f5",
+    "size": 292
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-camera.service",
+    "mode": "100644",
+    "sha": "b855d824ffad481f09b864ff70c682bd49fbe1da",
+    "size": 276
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-studio.target",
+    "mode": "100644",
+    "sha": "529888c157328c6c0846fa3a16bbf78db0922335",
+    "size": 249
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-valve-detector.service",
+    "mode": "100644",
+    "sha": "c6bbe45affb02c59a650b7bcabb31822674c2ec0",
+    "size": 317
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/hm-motor.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "d154304a91041b085ec273fa12df8b780b43a45b",
+    "size": 624
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-planning.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "a3b4484727ce4b33fd60c5b85db4400501e9d3a1",
+    "size": 631
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-planning.service.d/20-recovery-timeout.conf",
+    "mode": "100644",
+    "sha": "4d412fa96e71737765a71baacf7e3b02cf73e4ba",
+    "size": 23
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-camera.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "3965f37a3807da074c066200a242a2e4ad125679",
+    "size": 625
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-camera.service.d/50-restart-budget.conf",
+    "mode": "100644",
+    "sha": "ba1aac0f7059ceca40f1b2106408e8bed2ed88e9",
+    "size": 94
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-prepare-planning@.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "df547c7db8875e4460789aa483112b97658dbcb2",
+    "size": 375
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-driver.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "ed5b008380da6b9cebd48e51a5a7880ed471a893",
+    "size": 629
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-arm-servo.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "809db8743226409659db2d266641bbbe6c430d6e",
+    "size": 628
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-valve-detector.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "95dd0142d9b32ebd238995fa0e6939c4b5a4ee71",
+    "size": 633
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-valve-detector.service.d/50-restart-budget.conf",
+    "mode": "100644",
+    "sha": "ba1aac0f7059ceca40f1b2106408e8bed2ed88e9",
+    "size": 94
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-web.service.d/50-lifecycle-log.conf",
+    "mode": "100644",
+    "sha": "82745adda2c5018b69d9caacab1266cd9d6f28b3",
+    "size": 254
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-web.service.d/zz-chassis-auto-login.conf",
+    "mode": "100644",
+    "sha": "5f914a441aae4695240592764a98d0bc7693a164",
+    "size": 86
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-web.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "254952d0121e648875def7fe895de4d1ebcc0963",
+    "size": 781
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-web.service.d/zzzz-primary-entry.conf",
+    "mode": "100644",
+    "sha": "78b4725ae70dc696300af89687db5ce15b413127",
+    "size": 107
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-web.service.d/zz-public-entry.conf",
+    "mode": "100644",
+    "sha": "b3b838c9e1b337ffebbba467248073857a2d7938",
+    "size": 193
+  },
+  {
+    "path": "deployment/current-runtime/systemd/user/agx-return-initial-pose@.service.d/zz-accept-20261020.conf",
+    "mode": "100644",
+    "sha": "df547c7db8875e4460789aa483112b97658dbcb2",
+    "size": 375
+  },
+  {
+    "path": "deployment/current-runtime/systemd/system/hrs-web-login.service",
+    "mode": "100644",
+    "sha": "d5c9b644be9c250d691a47fcbefe9d251d054290",
+    "size": 315
+  },
+  {
+    "path": "deployment/current-runtime/systemd/system/nero-initial-position.service",
+    "mode": "100644",
+    "sha": "3c9ea4336f563775e341fbc9bb9fdc36f1f9992a",
+    "size": 470
+  },
+  {
+    "path": "deployment/current-runtime/systemd/system/hm-can1.service",
+    "mode": "100644",
+    "sha": "be4183afb2d4a32add43c700a860466b72af919e",
+    "size": 368
+  },
+  {
+    "path": "deployment/current-runtime/web-login/login.html",
+    "mode": "100644",
+    "sha": "6d801dcd480469b08a2ecda7b43d95b62c231bd6",
+    "size": 6936
+  },
+  {
+    "path": "deployment/current-runtime/web-login/login_server.py",
+    "mode": "100644",
+    "sha": "94ae8198b39c9123e4f39084e1a18f20ea720724",
+    "size": 2792
+  },
+  {
+    "path": "deployment/current-runtime/boot/accept-launch.sh",
+    "mode": "100755",
+    "sha": "7af177c26a80c2b17463c9e3b9f345f33fd0c248",
+    "size": 1201
+  },
+  {
+    "path": "docs/CURRENT_PROJECT_SNAPSHOT_20261104.md",
+    "mode": "100644",
+    "sha": "d8df6e710fa1251ec4e85df45b948c94cfa68c1c",
+    "size": 3088
+  },
+  {
+    "path": "deployment/ui-authoring/build-product-ui.cjs",
+    "mode": "100644",
+    "sha": "35aac24b4ddc539de2201652c3b2e20f9715d313",
+    "size": 6091
+  },
+  {
+    "path": "deployment/ui-authoring/stage-ui.cjs",
+    "mode": "100644",
+    "sha": "616c938b97c22ea9875c54b648ac21112bc8bfce",
+    "size": 952
+  },
+  {
+    "path": "deployment/ui-authoring/product-ui.css",
+    "mode": "100644",
+    "sha": "7666115f1e870fef0b783e0d7ee6c05770886ccb",
+    "size": 19914
+  },
+  {
+    "path": "deployment/ui-authoring/deploy-product-ui.py",
+    "mode": "100644",
+    "sha": "ec0d713615b16e414f28162aacf50b78a939dd1a",
+    "size": 3431
+  },
+  {
+    "path": "deployment/ui-authoring/login-product.html",
+    "mode": "100644",
+    "sha": "6d801dcd480469b08a2ecda7b43d95b62c231bd6",
+    "size": 6936
+  }
+]

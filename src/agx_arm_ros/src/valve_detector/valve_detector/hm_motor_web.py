@@ -1,17 +1,8 @@
-"""Only proxies the dedicated localhost motor service; no CAN or arm dependencies."""
-import json
-import urllib.request
-import urllib.error
-
-OPENER=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
-def motor_request(route,body=None):
-    if route not in ('/','/status','/link','/command'):raise ValueError('电机接口不存在')
-    request=urllib.request.Request('http://127.0.0.1:8094'+route,
-        data=json.dumps(body).encode() if body is not None else None,
-        headers={'Content-Type':'application/json'})
-    try:
-        with OPENER.open(request,timeout=3) as response:return response.read()
-    except urllib.error.HTTPError as exc:return exc.read()
-    except (urllib.error.URLError,TimeoutError) as exc:raise ValueError('HM 电机调试服务未启动或不可达') from exc
+"""Compatibility alias; implementation is owned by agx_studio_web."""
+import sys as _sys
+from importlib import import_module as _import_module
+_impl = _import_module('agx_studio_web.hm_motor_web')
+if __name__ == "__main__":
+    _impl.main()
+else:
+    _sys.modules[__name__] = _impl

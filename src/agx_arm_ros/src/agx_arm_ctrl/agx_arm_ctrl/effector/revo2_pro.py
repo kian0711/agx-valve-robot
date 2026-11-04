@@ -78,9 +78,12 @@ class Revo2ProWrapper:
     IO_THREAD_NAME = "revo2-pro-io"
 
     FINGER_NAMES: List[str] = [
-        'thumb_tip', 'thumb_base',
-        'index_finger', 'middle_finger',
-        'ring_finger', 'pinky_finger',
+        "thumb_tip",
+        "thumb_base",
+        "index_finger",
+        "middle_finger",
+        "ring_finger",
+        "pinky_finger",
     ]
 
     POSITION_MIN: int = 0
@@ -138,9 +141,7 @@ class Revo2ProWrapper:
             cached = self._get_cached_finger_position()
             if cached is not None:
                 with self._state_lock:
-                    self._target_positions = [
-                        getattr(cached, name) for name in self.FINGER_NAMES
-                    ]
+                    self._target_positions = [getattr(cached, name) for name in self.FINGER_NAMES]
                     self._last_sent_positions = list(self._target_positions)
 
             self.start_polling()
@@ -235,10 +236,7 @@ class Revo2ProWrapper:
 
     def _should_skip_send(self, target: List[int]) -> bool:
         with self._state_lock:
-            if (
-                self._last_sent_positions is not None
-                and target == self._last_sent_positions
-            ):
+            if self._last_sent_positions is not None and target == self._last_sent_positions:
                 return True
         cached = self._get_cached_finger_position()
         if cached is not None:
@@ -296,9 +294,7 @@ class Revo2ProWrapper:
         durations = DEFAULT_FINGER_DURATIONS_MS
         if not bus_held:
             with self._arbiter.write_session():
-                self._effector.set_finger_positions_and_durations(
-                    positions, durations
-                )
+                self._effector.set_finger_positions_and_durations(positions, durations)
             return
         self._effector.set_finger_positions_and_durations(positions, durations)
 

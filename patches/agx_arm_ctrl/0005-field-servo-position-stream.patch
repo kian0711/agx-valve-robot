@@ -1,0 +1,110 @@
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+index ff325ff5360d6c42d5999fdc9c8bfcd27ca25b0d..5ae4e809c7a8fb5980b5e287b1245475707231ce 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+@@ -25,7 +25,9 @@ from builtin_interfaces.msg import Time
+ from std_srvs.srv import SetBool, Empty
+ from std_msgs.msg import Bool, String
+ from trajectory_msgs.msg import JointTrajectory
+-from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint, intersect_position_limits
++from agx_arm_ctrl.servo_guard import (
++    validate_servo_stream_setpoint, intersect_position_limits, anchored_servo_stream_target,
++)
+ from agx_arm_ctrl.teach_guard import check_leader_still
+ from geometry_msgs.msg import Pose, PoseStamped, PoseArray
+ from scipy.spatial.transform import Rotation as R
+@@ -456,11 +458,15 @@ class AgxArmRosNode(Node):
+                 )
+                 self.servo_error = ""
+                 q = self.agx_arm.get_joint_angles()
++                if q is None or q.hz < 10:
++                    raise ValueError("正常关节反馈不可用")
+                 self.servo_diagnostics = {
+                     "sdk_frames": 0,
+                     "start_q": list(q.msg) if q else [],
+                     "started_at": time.time(),
+                 }
++                self.agx_arm.set_motion_mode('j')
++                self.agx_arm.set_auto_set_motion_mode_enabled(False)
+                 self.servo_active = True
+             else:
+                 self._halt_servo("连续点动已停止")
+@@ -476,6 +482,7 @@ class AgxArmRosNode(Node):
+         self.servo_active = False
+         self.control_enabled = False
+         if was_active:
++            self.agx_arm.set_auto_set_motion_mode_enabled(True)
+             self.servo_error = reason
+             q = self.agx_arm.get_joint_angles()
+             self.servo_diagnostics["stop_reason"] = reason
+@@ -536,18 +543,20 @@ class AgxArmRosNode(Node):
+                 dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
+             )
+             elapsed = time.monotonic() - self.servo_packet_at if previous is not None else None
++            names, velocities = list(msg.joint_names), list(point.velocities)
++            validate_servo_stream_setpoint(
++                names, list(point.positions), velocities, actual, self.arm_limits,
++                horizon, previous, elapsed, velocity_limits=self.arm_velocity_limits,
++            )
++            start = dict(zip(self.arm_joint_names, self.servo_diagnostics['start_q']))
++            integrated = anchored_servo_stream_target(
++                names, velocities, start, previous, elapsed, horizon,
++            )
+             target = validate_servo_stream_setpoint(
+-                list(msg.joint_names),
+-                list(point.positions),
+-                list(point.velocities),
+-                actual,
+-                self.arm_limits,
+-                horizon,
+-                previous,
+-                elapsed,
+-                velocity_limits=self.arm_velocity_limits,
++                names, integrated, velocities, actual, self.arm_limits,
++                horizon, previous, elapsed, velocity_limits=self.arm_velocity_limits,
+             )
+-            if any(abs(a - b) > 1e-9 for a, b in zip(target, point.positions)):
++            if any(abs(a - b) > 1e-9 for a, b in zip(target, integrated)):
+                 self.servo_diagnostics["bounded_frames"] = (
+                     self.servo_diagnostics.get("bounded_frames", 0) + 1
+                 )
+@@ -555,10 +564,9 @@ class AgxArmRosNode(Node):
+                 self.servo_diagnostics.get("peak_servo_velocity_rad_s", 0.0),
+                 max((abs(v) for v in point.velocities), default=0.0),
+             )
+-            # Servo already supplies checked, short position samples. The J
+-            # planner restarts on each sample; JS is the SDK streaming path.
+-            self.agx_arm.move_js(target)
+-            self.servo_diagnostics["command_mode"] = "JS bounded Servo stream"
++            # Joint position mode is selected once; each bounded sample follows it.
++            self.agx_arm.move_j(target)
++            self.servo_diagnostics["command_mode"] = "J bounded Servo stream"
+             self.servo_diagnostics["sdk_frames"] = self.servo_diagnostics.get("sdk_frames", 0) + 1
+             self.servo_diagnostics["last_command_q"] = list(target)
+             self.servo_diagnostics["last_feedback_q"] = list(q.msg)
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py b/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py
+index 8ce95a30f5232b9d8c141cad370dc076c1d18501..91a4f76c77d4991e62ecaaa03d3dee74d79f3974 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/servo_guard.py
+@@ -81,6 +81,21 @@ def validate_servo_stream_setpoint(
+     return bounded
+ 
+ 
++def anchored_servo_stream_target(names, velocities, start, previous, elapsed, horizon):
++    """Integrate bounded Servo velocity from the previous command reference."""
++    if len(names) != len(velocities) or len(set(names)) != len(names):
++        raise ValueError('Servo 速度维数不匹配')
++    reference = start if previous is None else previous
++    if set(reference) != set(names):
++        raise ValueError('连续点动起点关节不匹配')
++    dt = min(horizon, .05) if previous is None else elapsed
++    if dt is None or not math.isfinite(dt) or not 0 < dt <= .2:
++        raise ValueError('连续点动帧间隔无效')
++    if any(not math.isfinite(v) for v in velocities):
++        raise ValueError('Servo 速度无效')
++    return [reference[name] + velocity * dt for name, velocity in zip(names, velocities)]
++
++
+ def intersect_position_limits(hardware, model, margin=0.002):
+     """Honor the tighter hardware/model limit with the Servo stopping margin."""
+     if set(hardware) != set(model) or not math.isfinite(margin) or margin < 0:

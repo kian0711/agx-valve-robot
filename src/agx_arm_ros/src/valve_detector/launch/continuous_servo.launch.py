@@ -24,14 +24,16 @@ def setup(context):
                  joint_command_in_topic=f'/{name}/delta_joint_cmds',status_topic=f'/{name}/status')
     return [Node(package='moveit_servo',executable='servo_node_main',name=name,output='screen',
                  parameters=[config.robot_description,config.robot_description_semantic,
-                             config.robot_description_kinematics,{'moveit_servo':servo}])]
+                             {'moveit_servo':servo}])]
 
 
 def generate_launch_description():
+    from agx_studio_common.site_config import load_site
+    site = load_site()
     return LaunchDescription([
         DeclareLaunchArgument('namespace',default_value=''),
-        DeclareLaunchArgument('arm_type',default_value='nero'),
-        DeclareLaunchArgument('effector_type',default_value='agx_gripper'),
+        DeclareLaunchArgument('arm_type',default_value=site.arm_type),
+        DeclareLaunchArgument('effector_type',default_value=site.effector_type),
         DeclareLaunchArgument('revo2_type',default_value='left'),
         DeclareLaunchArgument('tcp_offset',default_value='[0.0,0.0,0.0,0.0,0.0,0.0]'),
         DeclareLaunchArgument('initial_positions_file',default_value=''),

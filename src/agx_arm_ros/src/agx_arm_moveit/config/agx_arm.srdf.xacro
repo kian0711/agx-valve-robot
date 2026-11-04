@@ -396,13 +396,6 @@
     <disable_collisions link1="link4" link2="link7" reason="Never" />
     <disable_collisions link1="link5" link2="link7" reason="Never" />
     <disable_collisions link1="link6" link2="link7" reason="Adjacent" />
-    <xacro:if value="$(eval effector_type == 'none')">
-      <disable_collisions link1="base_link" link2="end_effector" reason="Never" />
-      <disable_collisions link1="end_effector" link2="link1" reason="Never" />
-      <disable_collisions link1="end_effector" link2="link2" reason="Never" />
-      <disable_collisions link1="end_effector" link2="link3" reason="Never" />
-      <disable_collisions link1="end_effector" link2="link4" reason="Never" />
-      <disable_collisions link1="end_effector" link2="link7" reason="Adjacent" />
-    </xacro:if>
+    <!-- Bare Nero has no end_effector link; no phantom collision pairs. -->
   </xacro:if>
 </robot>

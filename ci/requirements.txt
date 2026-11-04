@@ -1,0 +1,11 @@
+# Public source pin for offline CI, not an installation instruction for the robot.
+# SDK is not published at the recorded pyAgxArm==1.0.0 PyPI name.
+# This historical commit matches all 236 installed Python/stub files (excluding .log).
+pyAgxArm @ https://api.github.com/repos/agilexrobotics/pyAgxArm/tarball/841a625f5f4920e776f20b934eb13048b747e6d0#sha256=b991aee1c106b787fead92b7d393f8c9ae8629413ba2fcc301ab2186c235757b
+python-can==4.6.1
+scipy==1.8.0
+websocket-client==1.9.0
+websockets==16.1
+pytest==6.2.5
+pytest-cov==3.0.0
+coverage==6.2

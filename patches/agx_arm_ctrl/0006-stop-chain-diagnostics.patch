@@ -1,0 +1,41 @@
+diff --git a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+index 5ae4e80..bc728cc 100644
+--- a/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
++++ b/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+@@ -478,10 +478,18 @@ class AgxArmRosNode(Node):
+         return response
+ 
+     def _halt_servo(self, reason):
++        from agx_studio_common.stop_trace import trace_stop
+         was_active = self.servo_active
+         self.servo_active = False
+         self.control_enabled = False
+         if was_active:
++            trace_stop(self, 'driver_gate_closed',
++                       session_started_at=self.servo_diagnostics.get('started_at'),
++                       sdk_frames=self.servo_diagnostics.get('sdk_frames'),
++                       last_sdk_target_wall_ns=self.servo_diagnostics.get(
++                           'last_sdk_target_wall_ns'),
++                       last_sdk_target_monotonic_ns=self.servo_diagnostics.get(
++                           'last_sdk_target_monotonic_ns'))
+             self.agx_arm.set_auto_set_motion_mode_enabled(True)
+             self.servo_error = reason
+             q = self.agx_arm.get_joint_angles()
+@@ -490,6 +498,8 @@ class AgxArmRosNode(Node):
+                 self.servo_diagnostics["final_q"] = list(q.msg)
+             if q is not None and q.hz >= 10 and self.agx_arm.is_ok():
+                 self.agx_arm.move_j(list(q.msg))
++                trace_stop(self, 'driver_hold_submitted')
++            trace_stop(self, 'driver_halt_complete')
+             self.get_logger().info(reason)
+ 
+     def _servo_lease(self, msg):
+@@ -566,6 +576,8 @@ class AgxArmRosNode(Node):
+             )
+             # Joint position mode is selected once; each bounded sample follows it.
+             self.agx_arm.move_j(target)
++            from agx_studio_common.stop_trace import stamp_target
++            stamp_target(self.servo_diagnostics)
+             self.servo_diagnostics["command_mode"] = "J bounded Servo stream"
+             self.servo_diagnostics["sdk_frames"] = self.servo_diagnostics.get("sdk_frames", 0) + 1
+             self.servo_diagnostics["last_command_q"] = list(target)
