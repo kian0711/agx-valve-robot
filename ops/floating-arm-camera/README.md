@@ -1,0 +1,5 @@
+﻿# Floating arm camera
+
+Targets the verified live #chassisDirectionVisionCamera inside .vision-camera on the studio page. Adds a floating toggle in the camera heading and a shortcut at the arm control panel. Moves the original section without replacing or cloning the image, preserving its ongoing update loop, handlers and IntersectionObserver target. Drag by heading; collapse/expand; return to original sibling position. Initial placement considers visible stop buttons and collapses if expanded positions overlap them. The user may reposition the window; inspect its placement before operating controls. Responsive width and resize clamping included.
+
+No fetch calls, control requests, new stream, parameter changes or robot restarts. Installer adds an authenticated script to existing Nginx HTML injection, checks the current baseline, backs up configuration and asset and validates/reloads only Nginx. Install at /home/dog/floating_arm_camera_20261104 and run sudo python3 install.py. Refresh studio afterwards. Browser interaction/visual acceptance is pending deployment; JavaScript syntax validated.
