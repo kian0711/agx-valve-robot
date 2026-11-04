@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from agx_chassis_bridge.chassis_localization import LocalizationFeed
 from agx_studio_common.boot_gate import require_boot_home
+from agx_chassis_bridge.execution_feedback import run_feedback
 
 
 def business(result):
@@ -101,6 +102,8 @@ class ChassisWeb:
         self.localization = LocalizationFeed('ws://'+self.HOST+':'+str(self.port)+'/api/rt') if factory is None else None
         self.auto_login_stop = threading.Event()
         self.auto_login_thread = None
+        self.posture_feedback = None
+        self.posture_observer = None
 
     def start_auto_login(self, credentials_path, safe_to_rotate=lambda: True):
         """Keep the chassis session available after boot or a chassis restart.
@@ -210,6 +213,7 @@ class ChassisWeb:
                 pose = {**pose, 'time': localization['source_time']}
         return {'ok': True, 'connected': True, 'state': state, 'pose': pose,
                 'localization': localization,
+                'posture_feedback': self.posture_feedback,
                 'received_at': time.time()}
 
     def map(self, map_id):
@@ -311,6 +315,26 @@ class ChassisWeb:
             raise ValueError('单次姿态任务创建后未通过校验，未执行动作')
         return verified
 
+    def _observe_posture(self, client, receipt, posture):
+        """A bounded read-only observer; no retries of the motion command."""
+        run_id = receipt.get('run_id') if isinstance(receipt, dict) else None
+        started = time.monotonic()
+        self.posture_feedback = {**run_feedback(run_id, {}, 0), 'posture': posture}
+        def observe():
+            while True:
+                error = False
+                try:
+                    run = business(client.tasks_current_run())
+                except Exception:
+                    run, error = {}, True
+                feedback = run_feedback(run_id, run, time.monotonic()-started, error)
+                self.posture_feedback = {**feedback, 'posture': posture}
+                if feedback['terminal']:
+                    return
+                time.sleep(1)
+        self.posture_observer = threading.Thread(target=observe, daemon=True, name='posture-feedback')
+        self.posture_observer.start()
+
     def command(self, data):
         if data.get('cmd') not in ('stop','stop_nav'):
             guard=getattr(self,'limit_guard',None)
@@ -393,6 +417,8 @@ class ChassisWeb:
                         raise ValueError(localization['reason'])
                 result = c.nav_resume_goto_waypoint()
             elif cmd == 'posture':
+                if self.posture_observer and self.posture_observer.is_alive():
+                    raise ValueError('上次姿态请求仍在等待执行反馈，请勿重复下发')
                 desired = {'stand': 'robot_stand', 'sit': 'robot_crouch'}.get(data.get('posture'))
                 if not desired: raise ValueError('姿态指令无效')
                 run = business(c.tasks_current_run())
@@ -400,6 +426,10 @@ class ChassisWeb:
                     raise ValueError('请先停止导航及运行中的任务')
                 task_id = self._ensure_posture_task(c, desired)
                 result = c.task_run(task_id, dry_run=False, mock_ai='yes')
+                receipt = business(result)
+                self._observe_posture(c, receipt, data.get('posture'))
+                return {'ok': True, 'result': result, 'posture_feedback': self.posture_feedback,
+                        'message': '姿态请求已接受；正在跟踪执行反馈，不代表机器狗已完成动作'}
             else: raise ValueError('不支持的底盘操作')
             business(result)
             return {'ok': True, 'result': result, 'message': '底盘已接受请求，请核对状态及现场动作'}

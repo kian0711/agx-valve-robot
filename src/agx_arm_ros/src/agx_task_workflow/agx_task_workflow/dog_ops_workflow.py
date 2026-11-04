@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 
 from agx_task_workflow.point_valve_task import validate_valve
+from agx_chassis_bridge.execution_feedback import run_feedback
 
 class WorkflowError(ValueError):
     pass
@@ -605,15 +606,22 @@ class DogOps:
                     job['phase'],job['error'] = 'failed','实时定位30秒未恢复，请恢复定位后重新开始；已完成点位不代表剩余点位完成'
                     self._event(job, job['error'], localization=state.get('localization'))
             elif phase == "standing":
-                run = self.bridge.chassis_current_run()
-                if run.get("run_id") == job.get("stand_run_id") and run.get("state") == "finished":
+                try:
+                    run = self.bridge.chassis_current_run()
+                    read_error = False
+                except Exception:
+                    run, read_error = {}, True
+                feedback = run_feedback(job.get('stand_run_id'), run,
+                                        time.time()-job.get('phase_started_at', time.time()), read_error)
+                job['execution_feedback'] = feedback
+                if feedback['phase'] == 'software_complete':
                     job["phase"] = "confirm_stand"
                     self._event(job, "站立任务软件完成，等待现场确认")
-                elif run.get("state") in ("failed", "cancelled", "error"):
+                elif feedback['phase'] == 'failed':
                     job["phase"], job["error"] = "failed", "站立任务失败"
                     self._event(job, "站立任务失败", run=run)
-                elif time.time() - job.get("phase_started_at", time.time()) > 20:
-                    job["phase"], job["error"] = "failed", "站立任务超时，未确认实际站稳"
+                elif feedback['phase'] == 'unconfirmed':
+                    job["phase"], job["error"] = "failed", feedback["message"]
                     self._event(job, "站立任务超时", run=run)
             elif phase == "localizing":
                 pose = state.get("pose") or {}

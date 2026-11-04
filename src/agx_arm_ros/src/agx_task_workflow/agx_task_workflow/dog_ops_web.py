@@ -27,7 +27,9 @@ class DogOpsWeb:
         point_id = job['profile']['points'][job['point_index']]['waypoint_id']
         state = self.bridge.chassis_state()
         pose = state.get('pose') or {}
-        nav = state.get('nav_serial') or {}
+        # Use the same fresh SDK arrival evidence as poll/confirm; otherwise an
+        # SDK-only arrival advances poll and is immediately rejected here.
+        nav = self.ops._arrival_feedback(job, state)
         if nav.get('target_id') != point_id or nav.get('arrived') is not True:
             raise WorkflowError('底盘到达反馈已变化')
         if not isinstance(pose.get('time'), (int, float)) or abs(time.time() - pose['time']) > 5:

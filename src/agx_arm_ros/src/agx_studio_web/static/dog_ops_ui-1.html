@@ -305,6 +305,11 @@ function renderJob(job) {
   const point=job.profile.points[job.point_index];
   $('jobSummary').innerHTML='';
   $('jobSummary').textContent=`阶段：${labels[job.phase]||job.phase} · 第 ${Math.min(job.point_index+1,job.profile.points.length)}/${job.profile.points.length} 点 · 工作点 ID ${point?.waypoint_id??'-'}${job.error?' · '+job.error:''}`;
+  if(job.execution_feedback && (['standing','confirm_stand'].includes(job.phase) || (job.phase==='failed' && job.execution_feedback.phase!=='software_complete'))) $('jobSummary').textContent+='\n执行反馈：'+job.execution_feedback.message;
+  if(job.phase==='navigating' || (job.phase==='failed' && job.arrival_diagnostic)) {
+    const d=job.arrival_diagnostic;
+    $('jobSummary').textContent+='\n到点反馈：'+(d?.error?'读取失败；请检查底盘连接':d?.arrived===true?'SDK 报告到达；仍需本次目标及时间校验':'尚未确认到达本次目标，机械臂暂不启动');
+  }
   $('startJob').disabled=job.phase!=='ready';
   $('accept').disabled=!gates.has(job.phase) || (job.auto_mode && job.phase!=='confirm_localization');
   $('reject').disabled=!gates.has(job.phase);

@@ -162,6 +162,7 @@ async function poll(){
   connected=d.connected;connectNotice.hidden=connected;
   if(!connected)connectText.textContent=d.message||'底盘未连接，控制按钮已禁用';
   driveActive=!!d.active;el('Status').textContent=d.message;
+  if(d.posture_feedback){const f=d.posture_feedback;el('PostureStatus').textContent=(f.posture==='stand'?'站立':'坐下')+'：'+f.message+' · '+f.elapsed_s+' 秒';}
   buttons.forEach(b=>b.disabled=!connected||posturePending||(d.active&&d.client!==client));
   if(held?.accepted&&d.client===client&&d.seq===held.seq&&!d.active)release();
  }catch(e){

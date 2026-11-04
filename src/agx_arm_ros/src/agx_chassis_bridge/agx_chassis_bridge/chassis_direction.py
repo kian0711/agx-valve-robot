@@ -41,7 +41,8 @@ class ChassisDirection:
             return {'ok':True,'connected':connected,'active':bool(self.worker and self.worker.is_alive()),
                     'phase':self.phase,'message':self.message if connected else '请先在机器狗移动操作页连接底盘',
                     'client':self.job['client'] if self.job else None,'seq':self.job['seq'] if self.job else None,
-                    'report':dict(self.report)}
+                    'report':dict(self.report),
+                    'posture_feedback':getattr(self.node.chassis, 'posture_feedback', None)}
 
     def command(self,data):
         client=data.get('client');seq=data.get('seq');action=data.get('action')
