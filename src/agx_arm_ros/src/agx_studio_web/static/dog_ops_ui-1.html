@@ -283,6 +283,12 @@ async function loadPoints() {
       cb.type='checkbox'; cb.className=key; label.append(cb,' '+text); row.append(label);
     }
     div.append(row);
+    const arrivalRow=document.createElement('div');arrivalRow.className='row';
+    for(const [key,text,max,step] of [['distance_tolerance','到达位置容差（米）',10,.01],['angle_tolerance','到达朝向容差（度）',180,.1]]){
+      const label=document.createElement('label'),input=document.createElement('input');label.textContent=text;input.type='number';input.className=key;input.min=step;input.max=max;input.step='any';input.placeholder=p[key]!=null?'底盘点位值：'+p[key]:'留空沿用底盘设置';label.append(input);arrivalRow.append(label);
+    }
+    div.append(arrivalRow);
+    const arrivalHint=document.createElement('p');arrivalHint.className='hint';arrivalHint.textContent='到达容差：例如 0.10 米表示 10 厘米，5 度表示朝向误差阈值。留空不覆盖底盘设置；仍须收到本次目标到达反馈才执行点位动作。';div.append(arrivalHint);
     const postureLabel=document.createElement('label');postureLabel.textContent='到点姿态（机械臂动作前）';
     const posture=document.createElement('select');posture.className='point-posture';posture.append(new Option('保持不变','none'),new Option('站立','stand'),new Option('坐下','sit'));postureLabel.append(posture);div.append(postureLabel);
     const postureConfirmLabel=document.createElement('label'),postureConfirm=document.createElement('input');postureConfirm.type='checkbox';postureConfirm.className='posture-confirm';postureConfirmLabel.append(postureConfirm,' 姿态完成后需要现场确认');div.append(postureConfirmLabel);
@@ -345,6 +351,7 @@ function renderJob(job) {
   const point=job.profile.points[job.point_index];
   $('jobSummary').innerHTML='';
   $('jobSummary').textContent=`阶段：${labels[job.phase]||job.phase} · 第 ${Math.min(job.point_index+1,job.profile.points.length)}/${job.profile.points.length} 点 · 工作点 ID ${point?.waypoint_id??'-'}${job.error?' · '+job.error:''}`;
+  if(point?.distance_tolerance!=null||point?.angle_tolerance!=null)$('jobSummary').textContent+=`\n到达容差：位置 ${point.distance_tolerance!=null?point.distance_tolerance+' 米':'底盘设置'} · 朝向 ${point.angle_tolerance!=null?point.angle_tolerance+' 度':'底盘设置'}`;
   if(job.execution_feedback && (['standing','confirm_stand'].includes(job.phase) || (job.phase==='failed' && job.execution_feedback.phase!=='software_complete'))) $('jobSummary').textContent+='\n执行反馈：'+job.execution_feedback.message;
   if(job.phase==='navigating' || (job.phase==='failed' && job.arrival_diagnostic)) {
     const d=job.arrival_diagnostic;
@@ -361,9 +368,19 @@ function renderJob(job) {
   $('events').replaceChildren(...(job.events||[]).slice().reverse().map(e=>{const div=document.createElement('div');div.textContent=`${new Date(e.at*1000).toLocaleString()} · ${e.message}`;return div;}));
 }
 async function pollJob() { if (selectedJob) renderJob(await api('jobs/'+selectedJob+'/poll')); await refreshJobs(); await refreshQueue(); }
+function readPointTolerances(div){
+  const result={};for(const [key,max,label] of [['distance_tolerance',10,'位置容差（米）'],['angle_tolerance',180,'朝向容差（度）']]){
+    const input=div.querySelector('.'+key),raw=input.value.trim();
+    if(input.validity?.badInput)throw Error(label+'请输入有效数字');
+    if(!raw)continue;const value=Number(raw);
+    if(!Number.isFinite(value)||value<=0||value>max){input.focus();throw Error(label+'必须大于 0 且不超过 '+max);}
+    result[key]=value;
+  }return result;
+}
 function formProfile() {
   const points=[...$('pointChoices').querySelectorAll('.point')].filter(div=>div.querySelector('.use-point').checked).map(div=>({
     waypoint_id:Number(div.dataset.id),
+    ...readPointTolerances(div),
     posture:div.querySelector('.point-posture').value,
     posture_confirm:div.querySelector('.posture-confirm').checked,
     camera:{start:div.querySelector('.camera').checked,valve_detection:div.querySelector('.detector').checked},
@@ -389,6 +406,7 @@ async function fillEditor(profile, mode, id) {
     const div=[...box.querySelectorAll('.point')].find(p=>Number(p.dataset.id)===point.waypoint_id);
     if (!div) throw new Error(`地图中找不到工作点 ${point.waypoint_id}`);
     div.querySelector('.use-point').checked=true;
+    for(const key of ['distance_tolerance','angle_tolerance'])div.querySelector('.'+key).value=point[key]??'';
     div.querySelector('.point-posture').value=point.posture||'none';
     div.querySelector('.posture-confirm').checked=Boolean(point.posture_confirm);
     div.querySelector('.camera').checked=Boolean(point.camera?.start);

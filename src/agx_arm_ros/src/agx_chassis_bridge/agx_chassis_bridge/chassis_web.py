@@ -408,7 +408,14 @@ class ChassisWeb:
                 if isinstance(points, dict): points = points.get('waypoints', [])
                 if not any(p.get('id') == target and p.get('is_active', True) for p in points):
                     raise ValueError('目标点位不属于所选地图或已停用')
-                result = c.nav_goto_waypoint(target)
+                tolerances = {}
+                for key, maximum in (('distance_tolerance', 10.), ('angle_tolerance', 180.)):
+                    value = data.get(key)
+                    if value is not None:
+                        if isinstance(value, bool) or not isinstance(value, (int,float)) or not math.isfinite(value) or not 0 < value <= maximum:
+                            raise ValueError('导航容差无效：'+key)
+                        tolerances[key] = float(value)
+                result = c.nav_goto_waypoint(target, **tolerances)
             elif cmd == 'pause': result = c.nav_pause_goto_waypoint()
             elif cmd == 'resume':
                 if self.localization:

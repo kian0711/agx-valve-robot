@@ -41,6 +41,7 @@ class DogOpsWeb:
                    (pose.get('x'), pose.get('y'), coords.get('x'), coords.get('y'))):
             raise WorkflowError('缺少实时定位或目标坐标，不能自动确认到达')
         tolerance = max(.2, min(.35, float(target.get('distance_tolerance') or .1) + .1))
+        tolerance = job['profile']['points'][job['point_index']].get('distance_tolerance', tolerance)
         if math.hypot(pose['x'] - coords['x'], pose['y'] - coords['y']) > tolerance:
             raise WorkflowError('底盘报告到达，但定位位置偏离工作点')
 
