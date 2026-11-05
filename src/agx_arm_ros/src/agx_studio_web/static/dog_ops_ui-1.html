@@ -105,7 +105,7 @@
   <div class="row"><button id="moveUp" class="secondary">任务上移</button><button id="moveDown" class="secondary">任务下移</button><button id="startQueue">按队列顺序连续执行</button><button id="stopQueue" class="danger">停止连续队列</button><button id="stopNavigation" class="danger" type="button">停止导航</button></div>
   <p class="hint">站立、坐下或方向控制前，可点击“停止导航”关闭导航；正在执行的导航任务将中止。</p>
   </div>
-  <div class="ops-group"><h3 class="ops-group-title"><span>3</span>执行与确认</h3>
+  <div class="ops-group" id="executionConfirmGroup"><h3 class="ops-group-title"><span>3</span>执行与确认</h3>
   <div id="queueStatus">连续队列未启动。待开始任务按上方显示顺序执行。</div>
   <div id="jobSummary">尚未选择任务</div>
   <div class="row execution-actions">
@@ -116,7 +116,7 @@
   </div>
   <p class="safety-note">站立并收到定位后，请现场核对站姿、位置、朝向、行走路径和机械臂空间，再确认连续执行。异常反馈会停止流程；前往下一点前机械臂须处于开机行走姿态。任务完成后仍需核对实物动作。</p>
   </div>
-  <details class="event-details" open><summary>执行记录</summary>
+  <details class="event-details" id="executionEventDetails" open><summary>执行记录</summary>
   <div id="events" aria-live="polite"></div></details>
 </section>
 </div>

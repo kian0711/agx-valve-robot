@@ -45,6 +45,10 @@
 <p class="hint">按住发送 Servo 短周期指令：X／Y／Z 沿 base_link，Rx／Ry／Rz 调整末端姿态。松开立即停止发送并关闭驱动入口，等待真实关节反馈确认停稳；确认前禁止新运动。若松开后仍移动，请使用实体急停。</p>
 <button class="secondary" id="previewButton" onclick="armPreview()">按所选步长预览 X+</button><pre id="tcpReadout">TCP：--</pre>
 <div id="jointReadout"></div>
+<div class="arm-task-panel" style="margin-top:16px;border-top:1px solid #dfe6ef;padding-top:12px">
+<p id="armTaskLoadStatus" class="hint" role="status">正在加载执行与确认…</p>
+<iframe id="armTaskFrame" title="任务执行与确认" src="/dog-ops?embed=execution" style="display:block;width:100%;height:650px;border:0;background:white;border-radius:8px" onload="armTaskLoaded(this)"></iframe>
+</div>
 </div>
 <div class="arm-viewer"><div class="viewer-stage" style="position:relative;aspect-ratio:600/380;background:#f5f5f7">
 <canvas id="armMeshCanvas" width="600" height="380" style="width:100%;height:100%;position:absolute;inset:0"></canvas>
@@ -56,6 +60,16 @@
 <a href="/hm-motor" class="hint">电机连接、反馈与高级调试 →</a>
 </div></div></div></section>
 <script>
+function armTaskLoaded(frame){
+ const status=document.getElementById('armTaskLoadStatus');
+ if(frame._sizeObserver)frame._sizeObserver.disconnect();
+ try{
+  const panel=frame.contentDocument?.getElementById('taskExecutionPanel');
+  if(!panel){status.textContent='任务面板未加载，请检查登录状态，或前往机器狗移动操作页。';return;}
+  const resize=()=>{const height=Math.ceil(panel.getBoundingClientRect().height)+4;if(height>0)frame.style.height=height+'px';};
+  frame._sizeObserver=new ResizeObserver(resize);frame._sizeObserver.observe(panel);resize();status.hidden=true;
+ }catch{status.textContent='任务面板暂不可用，请前往机器狗移动操作页。';}
+}
 function armMotorLoaded(frame){
   const status=document.getElementById('armMotorLoadStatus');
   if(frame._sizeObserver)frame._sizeObserver.disconnect();

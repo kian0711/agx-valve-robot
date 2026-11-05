@@ -49,7 +49,7 @@ from agx_studio_web.jetson_network import JetsonNetwork
 from agx_studio_web.jetson_network_ui import NETWORK_HTML
 from agx_task_workflow.dog_ops_web import DogOpsWeb
 from valve_perception.handeye_coordinates import CameraArmCoordinates
-from agx_studio_web.dog_ops_ui import DOG_OPS_HTML
+from agx_studio_web.dog_ops_ui import DOG_OPS_HTML, execution_panel_html
 from agx_task_workflow.valve_workflow import ValveWorkflow
 from agx_studio_web.console_theme import APP_STYLE, app_header, style_motor_page
 from agx_studio_web.xyz_ui import XYZ_HTML
@@ -498,7 +498,8 @@ class ValveWebNode(Node):
                     self.send_header('Cache-Control', 'no-store')
                     self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw); return
                 if path == '/dog-ops':
-                    raw = DOG_OPS_HTML.encode('utf-8')
+                    embedded = parse_qs(urlparse(self.path).query).get('embed') == ['execution']
+                    raw = (execution_panel_html() if embedded else DOG_OPS_HTML).encode('utf-8')
                     raw = node.security.render_html(raw)
                     self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
                     self.send_header('Cache-Control', 'no-store')
