@@ -12,9 +12,24 @@ def app_header(active):
     return '<div class="app-topbar"><div class="app-topbar-inner"><div class="system-brand"><span class="brand-mark" aria-hidden="true">HRS</span><span class="brand-copy">涵锐杉 · 机器人控制台<small>四足机器人与机械臂协同作业</small></span></div><nav class="app-nav" aria-label="操作界面">'+nav+'</nav>'+NETWORK_SIGNAL+'</div></div>'+PRODUCT_TOOLS
 
 
-def style_motor_page(raw):
+def style_motor_page(raw, embedded=False):
     """Use the shared theme without changing motor scripts or control fields."""
     html=raw.decode('utf-8') if isinstance(raw,bytes) else raw
+    if embedded:
+        # Keep the original document and all control nodes/scripts intact so the
+        # enable gate, ownership, heartbeat and stop-on-leave retain their behavior.
+        compact = '''<style>
+html,body{margin:0!important;padding:0!important;background:white!important;min-height:0!important}
+main{max-width:none!important;padding:10px!important;margin:0!important}
+main> :not(section:nth-of-type(3)):not(#message){display:none!important}
+main>section:nth-of-type(3){margin:8px 0 0!important;padding:0!important;border:0!important;box-shadow:none!important}
+h2{font-size:14px!important;margin:12px 0 8px!important}
+.row{gap:8px!important}.row>label:not(.check){flex:1 1 130px;min-width:0}
+input:not([type=checkbox]),select{width:100%;max-width:none!important;min-width:0}
+button{padding:8px 10px!important;font-size:12px!important}
+.hint,label{font-size:12px!important}.status{font-size:12px;padding:8px}
+</style>'''
+        return html.replace('</head>', APP_STYLE+compact+'</head>',1).encode('utf-8')
     html=html.replace('</head>',APP_STYLE+'</head>',1)
     html=html.replace('<body>','<body class="studio-page motor-page">'+app_header('motor'),1)
     html=html.replace('<a href="/">← 返回控制台</a>','',1)

@@ -49,7 +49,24 @@
 <div class="arm-viewer"><div class="viewer-stage" style="position:relative;aspect-ratio:600/380;background:#f5f5f7">
 <canvas id="armMeshCanvas" width="600" height="380" style="width:100%;height:100%;position:absolute;inset:0"></canvas>
 <canvas id="armCanvas" width="600" height="380" style="width:100%;height:100%;position:absolute;inset:0;touch-action:none"></canvas></div>
-<p class="hint">拖动旋转 · 滚轮缩放 · 橙色线条为末端轨迹</p><p id="armModelStatus" class="hint">加载 agx_arm_ws URDF 模型...</p></div></div></section>
+<p class="hint">拖动旋转 · 滚轮缩放 · 橙色线条为末端轨迹</p><p id="armModelStatus" class="hint">加载 agx_arm_ws URDF 模型...</p>
+<div class="arm-motor-panel" style="margin-top:12px;border-top:1px solid #e1e7ef;padding-top:8px">
+<p id="armMotorLoadStatus" class="hint" role="status">正在加载使能与旋转任务…</p>
+<iframe id="armMotorFrame" title="电机使能与旋转任务" src="/hm-motor?embed=arm" style="display:block;width:100%;height:840px;border:0;background:white" onload="armMotorLoaded(this)"></iframe>
+<a href="/hm-motor" class="hint">电机连接、反馈与高级调试 →</a>
+</div></div></div></section>
+<script>
+function armMotorLoaded(frame){
+  const status=document.getElementById('armMotorLoadStatus');
+  if(frame._sizeObserver)frame._sizeObserver.disconnect();
+  try{
+    const doc=frame.contentDocument,main=doc?.querySelector('main');
+    if(!main||!doc.getElementById('runJob')){status.textContent='电机操作区未加载，请检查登录状态或打开电机调试页。';return;}
+    const resize=()=>{const height=Math.ceil(main.getBoundingClientRect().height)+4;if(height>0)frame.style.height=height+'px';};
+    frame._sizeObserver=new ResizeObserver(resize);frame._sizeObserver.observe(main);resize();status.hidden=true;
+  }catch{status.textContent='电机操作区暂不可用，请打开电机调试页检查。';}
+}
+</script>
 <script>
 let lastArmUiError='';
 function reportArmUiError(error){let message=String(error&&error.message||error);let box=document.getElementById('armBlock');if(box)box.textContent='页面状态更新失败：'+message;if(message===lastArmUiError)return;lastArmUiError=message;fetch('/api/ui-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})}).catch(()=>{});}

@@ -512,7 +512,8 @@ class ValveWebNode(Node):
                     return
                 if path == '/hm-motor':
                     try:
-                        raw = node.security.render_html(style_motor_page(motor_request('/')))
+                        embedded = parse_qs(urlparse(self.path).query).get('embed') == ['arm']
+                        raw = node.security.render_html(style_motor_page(motor_request('/'), embedded=embedded))
                         self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
                         self.send_header('Cache-Control', 'no-store'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
                     except Exception as exc:
