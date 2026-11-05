@@ -129,7 +129,7 @@ let editingProfile = null;
 let editingJob = null;
 let shownQueueIndex = -1;
 let readyJobCount=0,pointLoadSequence=0;
-const gates = new Set(['confirm_stand','confirm_localization','confirm_arrival','confirm_arm','confirm_point','confirm_retract','confirm_travel']);
+const gates = new Set(['confirm_stand','confirm_localization','confirm_arrival','confirm_arm','confirm_point','confirm_retract','confirm_travel','confirm_point_posture']);
 const queueActive = new Set(['pre_retract','waiting_confirmation','running']);
 const labels = {valve_running:"自动阀门作业",ready:'待开始',standing:'等待站立反馈',confirm_stand:'确认实际站稳',localizing:'等待定位',waiting_localization:'点位动作完成，等待定位恢复',confirm_localization:'核对位置与朝向',navigating:'前往工作点',confirm_arrival:'核对实际到位',confirm_arm:'确认机械臂空间安全',arm_running:'机械臂执行中',confirm_point:'确认本点任务完成',confirm_retract:'确认机械臂回收路径安全',arm_retracting:'机械臂回开机位置',confirm_travel:'确认机械臂已收纳，可前往下一点',done:'全部完成',failed:'失败',cancelled:'已取消'};
 // Same API and POST semantics; only readonly GETs are bounded and coalesced.
@@ -165,6 +165,7 @@ async function api(path, data) {
   finally { if (pendingReads.get(path) === promise) pendingReads.delete(path); }
 }
 
+Object.assign(labels,{point_stopping_navigation:'到点姿态：等待导航停止',point_posture_running:'执行所选站立/坐下动作',confirm_point_posture:'请现场确认站立/坐下实际完成',point_relocalizing:'姿态已确认，等待定位恢复'});
 function message(value, bad=false) { $('message').textContent=value; $('message').className=bad?'error':'good'; }
 async function run(fn) { try { await fn(); } catch(error) { message(error.message,true); } }
 const operatorPending=new Set();
@@ -282,6 +283,10 @@ async function loadPoints() {
       cb.type='checkbox'; cb.className=key; label.append(cb,' '+text); row.append(label);
     }
     div.append(row);
+    const postureLabel=document.createElement('label');postureLabel.textContent='到点姿态（机械臂动作前）';
+    const posture=document.createElement('select');posture.className='point-posture';posture.append(new Option('保持不变','none'),new Option('站立','stand'),new Option('坐下','sit'));postureLabel.append(posture);div.append(postureLabel);
+    const postureConfirmLabel=document.createElement('label'),postureConfirm=document.createElement('input');postureConfirm.type='checkbox';postureConfirm.className='posture-confirm';postureConfirmLabel.append(postureConfirm,' 姿态完成后需要现场确认');div.append(postureConfirmLabel);
+    const postureHint=document.createElement('p');postureHint.className='hint';postureHint.textContent='姿态切换前机械臂须已收纳。不勾选确认时，本次姿态任务 SDK 反馈完成后自动继续；失败或超时会停止。坐下后若有后续点位，会先收臂并站立。';div.append(postureHint);
     const sequence=document.createElement('div');sequence.className='position-steps';
     const add=document.createElement('button');add.type='button';add.textContent='添加常用位置动作';add.className='secondary';add.onclick=async()=>{add.disabled=true;try{await refreshSequencePoses();if(sequence.children.length<30)addPositionStep(div);}catch(e){alert(e.message);}finally{add.disabled=false;}};
     const hint=document.createElement('p');hint.className='hint';hint.textContent='位置动作按列表顺序执行，到位后开始等待。列表非空时替代固定识别位动作；自动阀门作业要求最后一步为识别位置。位置使用常用位置中最新保存的数据。';
@@ -346,9 +351,10 @@ function renderJob(job) {
     $('jobSummary').textContent+='\n到点反馈：'+(d?.error?'读取失败；请检查底盘连接':d?.arrived===true?'SDK 报告到达；仍需本次目标及时间校验':'尚未确认到达本次目标，机械臂暂不启动');
   }
   $('startJob').disabled=job.phase!=='ready';
-  $('accept').disabled=!gates.has(job.phase) || (job.auto_mode && job.phase!=='confirm_localization');
+  $('accept').disabled=!gates.has(job.phase) || (job.auto_mode && !['confirm_localization','confirm_point_posture'].includes(job.phase));
   $('reject').disabled=!gates.has(job.phase);
-  $('accept').textContent=job.auto_mode?'现场确认一次，连续执行全部动作':'现场确认，通过并继续';
+  $('accept').textContent=job.phase==='confirm_point_posture'?'确认实际姿态完成，继续':job.auto_mode?'现场确认一次，连续执行全部动作':'现场确认，通过并继续';
+  if(job.phase==='confirm_point_posture')$('jobSummary').textContent+=' · 所选姿态：'+(job.point_posture==='sit'?'坐下':'站立');
   $('cancel').disabled=['done','cancelled'].includes(job.phase);
   $('editJob').disabled=job.phase!=='ready';
   $('deleteJob').disabled=!['ready','done','failed','cancelled'].includes(job.phase);
@@ -358,6 +364,8 @@ async function pollJob() { if (selectedJob) renderJob(await api('jobs/'+selected
 function formProfile() {
   const points=[...$('pointChoices').querySelectorAll('.point')].filter(div=>div.querySelector('.use-point').checked).map(div=>({
     waypoint_id:Number(div.dataset.id),
+    posture:div.querySelector('.point-posture').value,
+    posture_confirm:div.querySelector('.posture-confirm').checked,
     camera:{start:div.querySelector('.camera').checked,valve_detection:div.querySelector('.detector').checked},
     arm:{steps:[...div.querySelectorAll('.position-step')].map(row=>({pose_id:row.querySelector('.step-pose').value,delay_s:Number(row.querySelector('.step-delay').value)})),action:div.querySelector('.arm').checked?'saved_pose':'none',
       pose_name:div.querySelector('.arm').checked?'阀门识别位置':'',
@@ -381,6 +389,8 @@ async function fillEditor(profile, mode, id) {
     const div=[...box.querySelectorAll('.point')].find(p=>Number(p.dataset.id)===point.waypoint_id);
     if (!div) throw new Error(`地图中找不到工作点 ${point.waypoint_id}`);
     div.querySelector('.use-point').checked=true;
+    div.querySelector('.point-posture').value=point.posture||'none';
+    div.querySelector('.posture-confirm').checked=Boolean(point.posture_confirm);
     div.querySelector('.camera').checked=Boolean(point.camera?.start);
     div.querySelector('.detector').checked=Boolean(point.camera?.valve_detection);
     div.querySelector('.arm').checked=point.arm?.action==='saved_pose';

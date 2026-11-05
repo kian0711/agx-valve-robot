@@ -551,8 +551,8 @@ class DogOpsBridge:
             raise ValueError('机械臂正在恢复，暂时禁止底盘动作')
         if command == 'goto' and not self.arm_status().get('travel_ready'):
             raise ValueError('机械臂未在已核验的开机行走姿态，请先恢复回位')
-        if command == 'stand':
-            request = {'cmd': 'posture', 'posture': 'stand'}
+        if command in ('stand', 'sit'):
+            request = {'cmd': 'posture', 'posture': command}
         elif command in ('start', 'goto', 'relocalize'):
             request = {'cmd': command, **data}
         elif command in ('stop', 'stop_nav'):
