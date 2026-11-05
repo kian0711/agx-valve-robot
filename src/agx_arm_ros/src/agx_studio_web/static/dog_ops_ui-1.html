@@ -102,7 +102,8 @@
   <div class="ops-group"><h3 class="ops-group-title"><span>2</span>配置与任务队列</h3><p class="ops-group-note">选取已保存配置创建任务，再按队列顺序执行。</p>
   <div class="row"><label>已保存配置 <select id="profiles"></select></label><button id="editProfile" class="secondary">编辑配置</button><button id="deleteProfile" class="danger">删除配置</button><button id="createJob">创建任务</button></div>
   <div class="row"><label>任务队列 <select id="jobs"></select></label><button id="loadJob" class="secondary">查看</button><button id="editJob" class="secondary">编辑任务</button><button id="deleteJob" class="danger">删除任务</button></div>
-  <div class="row"><button id="moveUp" class="secondary">任务上移</button><button id="moveDown" class="secondary">任务下移</button><button id="startQueue">按队列顺序连续执行</button><button id="stopQueue" class="danger">停止连续队列</button></div>
+  <div class="row"><button id="moveUp" class="secondary">任务上移</button><button id="moveDown" class="secondary">任务下移</button><button id="startQueue">按队列顺序连续执行</button><button id="stopQueue" class="danger">停止连续队列</button><button id="stopNavigation" class="danger" type="button">停止导航</button></div>
+  <p class="hint">站立、坐下或方向控制前，可点击“停止导航”关闭导航；正在执行的导航任务将中止。</p>
   </div>
   <div class="ops-group"><h3 class="ops-group-title"><span>3</span>执行与确认</h3>
   <div id="queueStatus">连续队列未启动。待开始任务按上方显示顺序执行。</div>
@@ -168,7 +169,7 @@ function message(value, bad=false) { $('message').textContent=value; $('message'
 async function run(fn) { try { await fn(); } catch(error) { message(error.message,true); } }
 const operatorPending=new Set();
 async function runAction(id,fn){
-  const key=['stopRecovery','stopQueue','reject','cancel'].includes(id)?id:'operator';
+  const key=['stopRecovery','stopQueue','stopNavigation','reject','cancel'].includes(id)?id:'operator';
   if(operatorPending.has(key)){message('上一项操作正在提交，请等待结果，勿重复点击。',true);return;}
   operatorPending.add(key);const button=$(id);button?.setAttribute('data-product-busy','true');button?.setAttribute('aria-busy','true');
   const notice=setTimeout(()=>message('仍在等待本次请求结果；请先核对状态，不要重复提交。停止操作仍可使用。',true),15000);
@@ -481,6 +482,16 @@ $('moveUp').onclick=()=>runAction('moveUp',async()=>{const id=$('jobs').value;if
 $('moveDown').onclick=()=>runAction('moveDown',async()=>{const id=$('jobs').value;if(!id)throw new Error('请选择待开始任务');await api('jobs/'+id+'/move',{direction:'down'});await refreshJobs();$('jobs').value=id;message('任务已下移');});
 $('startQueue').onclick=()=>runAction('startQueue',async()=>{if(!confirm('确认全部待开始任务的行走路径和机械臂运动区域安全、实体急停可用？将按列表顺序连续执行同一地图任务。'))return;const q=await api('queue/start',{site_safe:true,speed_deg_s:Number($('armSpeedDeg').value)});selectedJob=q.job_ids[0];renderJob(await api('jobs/'+selectedJob));await refreshJobs();await refreshQueue();message(q.state==='pre_retract'?'正在先让机械臂回开机位置':'首任务已开始；定位后现场确认一次即可连续执行队列');});
 $('stopQueue').onclick=()=>runAction('stopQueue',async()=>{if(!confirm('停止连续队列并请求停止当前底盘和机械臂动作？'))return;await api('queue/stop',{});await refreshJobs();await refreshQueue();message('已请求停止连续队列');});
+async function stopNavigation(){
+  const response=await fetch('/api/chassis/command',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'stop_nav'})});
+  if(response.status===401||response.redirected)throw Error('登录已失效，请重新登录后停止导航');
+  if(!(response.headers.get('Content-Type')||'').includes('application/json'))throw Error('停止导航结果未确认，请核对设备状态');
+  const result=await response.json();
+  if(!response.ok||result.ok===false)throw Error(result.error||result.message||'停止导航请求失败');
+  message('底盘已接受停止导航请求，请等待状态更新；实际停止请以设备反馈为准。');
+  await Promise.allSettled([refreshState(),refreshJobs(),refreshQueue()]);
+}
+$('stopNavigation').onclick=()=>runAction('stopNavigation',stopNavigation);
 $('startJob').onclick=()=>runAction('startJob',async()=>{if(!confirm('已确认运动区域安全、实体急停可用，开始任务准备？已有同地图有效定位时会复用定位，仍需核对站稳、位置与朝向。')) return;const job=await api('jobs/'+selectedJob+'/start',{site_safe:true,auto_mode:true});renderJob(job);message(job.reused_localization?'已复用当前定位，请现场核对站稳、位置与朝向并确认一次':'已启动站立；定位出现后请现场核对并确认一次');});
 $('accept').onclick=()=>runAction('accept',async()=>{const job=await api('jobs/'+selectedJob);const runAll=job.auto_mode&&job.phase==='confirm_localization';const prompt=runAll?'确认机器狗实际站稳、地图位置和朝向准确，全部工作点的行走路径与机械臂运动区域安全，开始连续执行？':`现场确认：${labels[job.phase]}？`;if(!confirm(prompt))return;renderJob(await api('jobs/'+selectedJob+'/confirm',{accepted:true,run_all:runAll}));await refreshJobs();message(runAll?'已确认，正在连续执行全部工作点':'已记录现场确认');});
 $('reject').onclick=()=>runAction('reject',async()=>{renderJob(await api('jobs/'+selectedJob+'/confirm',{accepted:false}));await refreshJobs();message('已停止流程');});
