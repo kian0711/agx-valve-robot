@@ -40,6 +40,10 @@ for item in DATA['files']:
     elif '/src/agx_arm_ros/src/' in '/'+item['path'] and target.suffix=='.py' and '/test/' not in item['path']:
         package=item['path'].split('/')[3]
         installed=(ROOT/'install'/package/'lib/python3.10/site-packages'/package/target.name).resolve()
+    if installed is not None and target.suffix=='.py' and not installed.exists():
+        links=list(installed.parent.parent.glob('*.egg-link'))
+        assert any((Path(link.read_text().splitlines()[0])/package/target.name).resolve()==target for link in links), 'Missing installed module without verified source link'
+        installed=None
     if installed is not None:
         assert installed.is_relative_to(ROOT)
         if installed!=target:
