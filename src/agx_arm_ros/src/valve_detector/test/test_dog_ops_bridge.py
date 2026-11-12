@@ -138,13 +138,13 @@ class BridgeTests(unittest.TestCase):
         self.arm.at_initial_position.return_value = False
         with patch('valve_detector.dog_ops_bridge.threading.Thread') as thread:
             self.bridge.recover_arm()
-        self.assertEqual(thread.call_args.kwargs['args'], (True,))
+        self.assertEqual(thread.call_args.kwargs['args'], (True, False))  # planned, align_only
 
     def test_unready_recovery_keeps_boot_recovery(self):
         self.arm.snapshot.return_value['execution_ready'] = False
         with patch('valve_detector.dog_ops_bridge.threading.Thread') as thread:
             self.bridge.recover_arm()
-        self.assertEqual(thread.call_args.kwargs['args'], (False,))
+        self.assertEqual(thread.call_args.kwargs['args'], (False, False))  # planned, align_only
 
     def test_return_uses_web_ros_domain(self):
         with patch('valve_detector.saved_pose.select_pose'):

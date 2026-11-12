@@ -86,12 +86,13 @@
     <div class="row"><label>识别位／回位关节速度（°/s） <input id="armSpeedDeg" type="number" min="0" step="any" value="30" required></label></div>
     <div id="pointChoices" class="muted">选择地图后显示工作点</div>
     <div id="editorMode" class="muted">新建配置</div>
+    <div class="product-draft-row"><span id="editorDraftStatus" role="status">配置修改后请保存，再创建任务。</span><button id="restoreDraft" class="secondary" hidden>恢复浏览器草稿</button><button id="exportProfile" class="secondary">导出配置备份</button></div>
     <div class="actions editor-actions"><button id="saveProfile">另存为新配置</button><button id="updateProfile" class="secondary">保存配置修改</button><button id="updateJob" class="secondary">保存队列任务修改</button></div>
   </section>
 </div>
 <section class="operations" id="task-execution">
   <div class="section-heading"><span class="section-number">02</span><h2>任务与执行</h2></div>
-  <div id="message" role="status" aria-live="polite"></div>
+  <div id="message" role="status" aria-live="polite"></div><div id="opsRefreshStatus" class="product-live-status" role="status"></div>
   <div class="ops-group"><h3 class="ops-group-title"><span>1</span>运行准备</h3>
   <div id="armAlarms" class="status-panel" role="status" aria-live="polite">正在读取机械臂状态</div>
   <div id="localizationAlarm" class="status-panel" role="status" aria-live="polite">正在读取定位状态</div>
@@ -101,9 +102,10 @@
   <div class="ops-group"><h3 class="ops-group-title"><span>2</span>配置与任务队列</h3><p class="ops-group-note">选取已保存配置创建任务，再按队列顺序执行。</p>
   <div class="row"><label>已保存配置 <select id="profiles"></select></label><button id="editProfile" class="secondary">编辑配置</button><button id="deleteProfile" class="danger">删除配置</button><button id="createJob">创建任务</button></div>
   <div class="row"><label>任务队列 <select id="jobs"></select></label><button id="loadJob" class="secondary">查看</button><button id="editJob" class="secondary">编辑任务</button><button id="deleteJob" class="danger">删除任务</button></div>
-  <div class="row"><button id="moveUp" class="secondary">任务上移</button><button id="moveDown" class="secondary">任务下移</button><button id="startQueue">按队列顺序连续执行</button><button id="stopQueue" class="danger">停止连续队列</button></div>
+  <div class="row"><button id="moveUp" class="secondary">任务上移</button><button id="moveDown" class="secondary">任务下移</button><button id="startQueue">按队列顺序连续执行</button><button id="stopQueue" class="danger">停止连续队列</button><button id="stopNavigation" class="danger" type="button">停止导航</button></div>
+  <p class="hint">站立、坐下或方向控制前，可点击“停止导航”关闭导航；正在执行的导航任务将中止。</p>
   </div>
-  <div class="ops-group"><h3 class="ops-group-title"><span>3</span>执行与确认</h3>
+  <div class="ops-group" id="executionConfirmGroup"><h3 class="ops-group-title"><span>3</span>执行与确认</h3>
   <div id="queueStatus">连续队列未启动。待开始任务按上方显示顺序执行。</div>
   <div id="jobSummary">尚未选择任务</div>
   <div class="row execution-actions">
@@ -114,7 +116,7 @@
   </div>
   <p class="safety-note">站立并收到定位后，请现场核对站姿、位置、朝向、行走路径和机械臂空间，再确认连续执行。异常反馈会停止流程；前往下一点前机械臂须处于开机行走姿态。任务完成后仍需核对实物动作。</p>
   </div>
-  <details class="event-details" open><summary>执行记录</summary>
+  <details class="event-details" id="executionEventDetails" open><summary>执行记录</summary>
   <div id="events" aria-live="polite"></div></details>
 </section>
 </div>
@@ -126,7 +128,8 @@ let selectedJob = null;
 let editingProfile = null;
 let editingJob = null;
 let shownQueueIndex = -1;
-const gates = new Set(['confirm_stand','confirm_localization','confirm_arrival','confirm_arm','confirm_point','confirm_retract','confirm_travel']);
+let readyJobCount=0,pointLoadSequence=0;
+const gates = new Set(['confirm_stand','confirm_localization','confirm_arrival','confirm_arm','confirm_point','confirm_retract','confirm_travel','confirm_point_posture']);
 const queueActive = new Set(['pre_retract','waiting_confirmation','running']);
 const labels = {valve_running:"自动阀门作业",ready:'待开始',standing:'等待站立反馈',confirm_stand:'确认实际站稳',localizing:'等待定位',waiting_localization:'点位动作完成，等待定位恢复',confirm_localization:'核对位置与朝向',navigating:'前往工作点',confirm_arrival:'核对实际到位',confirm_arm:'确认机械臂空间安全',arm_running:'机械臂执行中',confirm_point:'确认本点任务完成',confirm_retract:'确认机械臂回收路径安全',arm_retracting:'机械臂回开机位置',confirm_travel:'确认机械臂已收纳，可前往下一点',done:'全部完成',failed:'失败',cancelled:'已取消'};
 // Same API and POST semantics; only readonly GETs are bounded and coalesced.
@@ -162,8 +165,31 @@ async function api(path, data) {
   finally { if (pendingReads.get(path) === promise) pendingReads.delete(path); }
 }
 
+Object.assign(labels,{point_stopping_navigation:'到点姿态：等待导航停止',point_posture_running:'执行所选站立/坐下动作',confirm_point_posture:'请现场确认站立/坐下实际完成',point_relocalizing:'姿态已确认，等待定位恢复'});
 function message(value, bad=false) { $('message').textContent=value; $('message').className=bad?'error':'good'; }
 async function run(fn) { try { await fn(); } catch(error) { message(error.message,true); } }
+const operatorPending=new Set();
+async function runAction(id,fn){
+  const key=['stopRecovery','stopQueue','stopNavigation','reject','cancel'].includes(id)?id:'operator';
+  if(operatorPending.has(key)){message('上一项操作正在提交，请等待结果，勿重复点击。',true);return;}
+  operatorPending.add(key);const button=$(id);button?.setAttribute('data-product-busy','true');button?.setAttribute('aria-busy','true');
+  const notice=setTimeout(()=>message('仍在等待本次请求结果；请先核对状态，不要重复提交。停止操作仍可使用。',true),15000);
+  try{await fn();}catch(error){message(error.message||'操作未完成，请核对状态。',true);}
+  finally{clearTimeout(notice);operatorPending.delete(key);button?.removeAttribute('data-product-busy');button?.removeAttribute('aria-busy');}
+}
+const editorDraftKey='agx.operator.draft.v1';
+let editorDirty=false,editorRevision=0,editorDraftTimer=null,lastRenderedJob=null;
+function draftRead(){try{const d=JSON.parse(localStorage.getItem(editorDraftKey)||'null');return d?.schema_version===1&&d.profile&&Number.isFinite(d.saved_at)&&Date.now()-d.saved_at<7*86400000?d:null;}catch{return null;}}
+function markEditorDirty(){editorDirty=true;editorRevision++;$('editorDraftStatus').textContent='有未保存的修改';clearTimeout(editorDraftTimer);editorDraftTimer=setTimeout(()=>{try{const raw=JSON.stringify({schema_version:1,saved_at:Date.now(),profile:formProfile()});if(raw.length>131072)throw Error('draft too large');localStorage.setItem(editorDraftKey,raw);$('editorDraftStatus').textContent='有未保存的修改 · 已暂存到此浏览器';}catch{$('editorDraftStatus').textContent='有未保存的修改 · 浏览器暂存不可用，请保存或导出备份';}},350);}
+function markEditorSaved(revision){if(revision!==editorRevision)return;editorDirty=false;clearTimeout(editorDraftTimer);try{localStorage.removeItem(editorDraftKey);}catch{}$('restoreDraft').hidden=true;$('editorDraftStatus').textContent='配置已保存';}
+function confirmEditorReplace(){return !editorDirty||confirm('当前编辑内容尚未保存，是否载入其他配置？现有暂存草稿保留，直到新内容被保存。');}
+function validatedProfile(){const p=formProfile();const fail=(id,text)=>{$(id).focus();throw Error(text);};if(!p.name.trim()||p.name.trim().length>80)fail('profileName','任务名称请输入 1–80 个字符');if(!Number.isInteger(p.map_id)||p.map_id<=0)fail('map','请先选择地图');if(!Number.isFinite(p.minimum_soc_percent)||p.minimum_soc_percent<5||p.minimum_soc_percent>100)fail('minimumSoc','最低电量应在 5%–100% 之间');if(!Number.isFinite(p.arm_speed_deg_s)||p.arm_speed_deg_s<=0||!$('armSpeedDeg').checkValidity())fail('armSpeedDeg','请输入当前允许范围内的正数关节速度');if(!p.points.length)throw Error('请至少勾选一个工作点');if(p.points.length>50)throw Error('单个任务最多选择 50 个工作点');for(const point of p.points){for(const step of point.arm.steps||[])if(!Number.isFinite(step.delay_s)||step.delay_s<0||step.delay_s>600)throw Error('完成等待时间应为 0–600 秒');if(point.valve.enabled&&(!Number.isFinite(point.valve.torque_stop_nm)||point.valve.torque_stop_nm<=0))throw Error('启用阀门作业的工作点必须填写停止扭矩');}return p;}
+window.addEventListener('beforeunload',event=>{if(editorDirty){event.preventDefault();event.returnValue='';}});
+$('task-config').addEventListener('input',markEditorDirty);$('task-config').addEventListener('change',markEditorDirty);
+$('pointChoices').addEventListener('click',event=>{if(event.target.closest('button'))setTimeout(markEditorDirty,0);});
+$('restoreDraft').hidden=!draftRead();
+$('restoreDraft').onclick=()=>runAction('restoreDraft',async()=>{const draft=draftRead();if(!draft)throw Error('没有可恢复的七天内草稿');if(!confirmEditorReplace())return;await fillEditor(draft.profile,'new',null);markEditorDirty();message('草稿已恢复到编辑区；尚未保存到设备，也没有创建或执行任务');});
+$('exportProfile').onclick=()=>runAction('exportProfile',async()=>{const profile=validatedProfile();if(!window.agxProduct)throw Error('支持工具尚未加载，请稍后重试');window.agxProduct.download({schema_version:1,exported_at:new Date().toISOString(),profile},'hrs-task-profile-'+Date.now()+'.json');message('配置备份已生成，仅下载到当前电脑');});
 function renderState(s) {
   const estop=s.estop||{}, nav=s.nav_serial||{};
   $('chassisState').textContent=`连接：${s.connected?'在线':'离线'} · 电量：${s.battery_percent??'未知'}% · 急停：${estop.active?'已触发':estop.available?'未触发':'不可用'} · 地图：${s.map_id??'无'} · 导航：${s.running?'运行':'停止'} · 路点：${nav.target_id??'无'}`;
@@ -182,7 +208,7 @@ async function refreshRecovery() {
   $('returnArm').disabled=$('recoverArm').disabled=opsReturnPending||Boolean(s.active);
   $('stopRecovery').disabled=!s.active&&!opsReturnPending;
 }
-$('returnArm').onclick=()=>run(async()=>{
+$('returnArm').onclick=()=>runAction('returnArm',async()=>{
   if(opsReturnPending)return;
   if(!confirm('将等待机械臂停稳后回到开机位置。请确认底盘已停止、回位空间空旷、急停可用。'))return;
   opsReturnSeq=++opsReturnCounter;opsReturnPending=true;
@@ -191,14 +217,14 @@ $('returnArm').onclick=()=>run(async()=>{
   try{const s=await api('recovery/return',{client:opsReturnClient,seq:opsReturnSeq,site_safe:true,speed_deg_s:Number($('armSpeedDeg').value)});message(s.message||'回位请求已接收');}
   finally{opsReturnPending=false;await refreshRecovery();}
 });
-$('recoverArm').onclick=()=>run(async()=>{
+$('recoverArm').onclick=()=>runAction('recoverArm',async()=>{
   if(opsReturnPending)return;
   opsReturnSeq=null;
   if(!confirm('恢复将让机械臂按填写的关节速度回到已记录的开机位置。请确认底盘已停止、回位空间无人无障碍、急停可用。恢复后不会自动继续导航。'))return;
   await api('recovery/start',{site_safe:true,speed_deg_s:Number($('armSpeedDeg').value)});await refreshRecovery();
 });
-$('stopRecovery').onclick=()=>run(async()=>{await api('recovery/stop',(opsReturnPending||opsOwnReturnActive)?{client:opsReturnClient,seq:opsReturnSeq}:{});await refreshRecovery();});
-$('relocalize').onclick=()=>run(async()=>{
+$('stopRecovery').onclick=()=>runAction('stopRecovery',async()=>{await api('recovery/stop',(opsReturnPending||opsOwnReturnActive)?{client:opsReturnClient,seq:opsReturnSeq}:{});await refreshRecovery();});
+$('relocalize').onclick=()=>runAction('relocalize',async()=>{
   const mapId=Number($('map').value), pointId=Number($('currentLocation').value);
   if(!mapId||!pointId)throw new Error('请选择地图和机器狗当前实际所在点');
   if(!confirm('确认机器狗已停止，实际位置和朝向均与所选参考点一致、急停可用？此操作重启定位，不会让机器狗走回该点，也不会执行任务。'))return;
@@ -233,13 +259,16 @@ function addPositionStep(div,step={pose_id:'recognition',delay_s:0}){
  const label=document.createElement('label');label.textContent='完成后等待（秒）';const delay=document.createElement('input');delay.className='step-delay';delay.type='number';delay.min=0;delay.max=600;delay.step=.1;delay.value=step.delay_s;label.append(delay);row.append(select,label);
  for(const [text,action] of [['上移',()=>{if(row.previousElementSibling)list.insertBefore(row,row.previousElementSibling)}],['下移',()=>{if(row.nextElementSibling)list.insertBefore(row.nextElementSibling,row)}],['删除',()=>row.remove()]]){const button=document.createElement('button');button.type='button';button.textContent=text;button.className='secondary';button.onclick=action;row.append(button);}
  list.append(row);
+ if(editorDirty)markEditorDirty();
 }
 
 async function loadPoints() {
+  const sequence=++pointLoadSequence;
   const id=Number($('map').value);
-  if (!id) return;
+  if (!id) {$('pointChoices').replaceChildren();$('pointChoices').textContent='请先选择地图，再选择工作点';return false;}
   const map=await api('maps/'+id);
   await refreshSequencePoses();
+  if(sequence!==pointLoadSequence||Number($('map').value)!==id)return false;
   $('currentLocation').replaceChildren(new Option('选择当前实际所在点',''),...(map.waypoints||[]).filter(p=>p.is_active!==false).map(p=>new Option(`${p.name||'工作点'} (ID ${p.id})`,p.id)));
   const box=$('pointChoices'); box.replaceChildren();
   for (const p of map.waypoints||[]) {
@@ -254,6 +283,16 @@ async function loadPoints() {
       cb.type='checkbox'; cb.className=key; label.append(cb,' '+text); row.append(label);
     }
     div.append(row);
+    const arrivalRow=document.createElement('div');arrivalRow.className='row';
+    for(const [key,text,max,step] of [['distance_tolerance','到达位置容差（米）',10,.01],['angle_tolerance','到达朝向容差（度）',180,.1]]){
+      const label=document.createElement('label'),input=document.createElement('input');label.textContent=text;input.type='number';input.className=key;input.min=step;input.max=max;input.step='any';input.placeholder=p[key]!=null?'底盘点位值：'+p[key]:'留空沿用底盘设置';label.append(input);arrivalRow.append(label);
+    }
+    div.append(arrivalRow);
+    const arrivalHint=document.createElement('p');arrivalHint.className='hint';arrivalHint.textContent='到达容差：例如 0.10 米表示 10 厘米，5 度表示朝向误差阈值。留空不覆盖底盘设置；仍须收到本次目标到达反馈才执行点位动作。';div.append(arrivalHint);
+    const postureLabel=document.createElement('label');postureLabel.textContent='到点姿态（机械臂动作前）';
+    const posture=document.createElement('select');posture.className='point-posture';posture.append(new Option('保持不变','none'),new Option('站立','stand'),new Option('坐下','sit'));postureLabel.append(posture);div.append(postureLabel);
+    const postureConfirmLabel=document.createElement('label'),postureConfirm=document.createElement('input');postureConfirm.type='checkbox';postureConfirm.className='posture-confirm';postureConfirmLabel.append(postureConfirm,' 姿态完成后需要现场确认');div.append(postureConfirmLabel);
+    const postureHint=document.createElement('p');postureHint.className='hint';postureHint.textContent='姿态切换前机械臂须已收纳。不勾选确认时，本次姿态任务 SDK 反馈完成后自动继续；失败或超时会停止。坐下后若有后续点位，会先收臂并站立。';div.append(postureHint);
     const sequence=document.createElement('div');sequence.className='position-steps';
     const add=document.createElement('button');add.type='button';add.textContent='添加常用位置动作';add.className='secondary';add.onclick=async()=>{add.disabled=true;try{await refreshSequencePoses();if(sequence.children.length<30)addPositionStep(div);}catch(e){alert(e.message);}finally{add.disabled=false;}};
     const hint=document.createElement('p');hint.className='hint';hint.textContent='位置动作按列表顺序执行，到位后开始等待。列表非空时替代固定识别位动作；自动阀门作业要求最后一步为识别位置。位置使用常用位置中最新保存的数据。';
@@ -276,16 +315,22 @@ async function loadPoints() {
     details.append(body);details.ontoggle=()=>{summary.textContent=details.open?'收起动作设置':'展开动作设置';};
     div.append(details,up,down); box.append(div);
   }
+  return true;
 }
 async function refreshProfiles() {
   const profiles=await api('profiles');
   const selected=$('profiles').value;
-  $('profiles').replaceChildren(...profiles.map(p=>new Option(`${p.name} · ${p.points.length} 点`,p.id)));
+  $('profiles').replaceChildren(new Option(profiles.length?'请选择配置':'暂无配置，请先保存左侧配置',''),...profiles.map(p=>new Option(`${p.name} · ${p.points.length} 点`,p.id)));
+  ['editProfile','deleteProfile','createJob'].forEach(id=>$(id).disabled=!profiles.length);
   if (profiles.some(p=>p.id===selected)) $('profiles').value=selected;
 }
 async function refreshJobs() {
   const jobs=await api('jobs');
-  $('jobs').replaceChildren(...jobs.map(j=>new Option(`${j.profile.name} · ${labels[j.phase]||j.phase}`,j.id)));
+  readyJobCount=jobs.filter(j=>j.phase==='ready').length;
+  if(document.activeElement===$('jobs'))return;
+  $('jobs').replaceChildren(new Option(jobs.length?'请选择任务':'暂无任务，请选择配置后创建',''),...jobs.map(j=>new Option(`${j.profile.name} · ${labels[j.phase]||j.phase}`,j.id)));
+  $('loadJob').disabled=!jobs.length;
+  ['moveUp','moveDown'].forEach(id=>$(id).disabled=!jobs.some(j=>j.id===selectedJob&&j.phase==='ready'));
   if (selectedJob) $('jobs').value=selectedJob;
 }
 async function refreshQueue() {
@@ -295,29 +340,49 @@ async function refreshQueue() {
   if(queueActive.has(q.state) && current && shownQueueIndex!==q.index){shownQueueIndex=q.index;renderJob(await api('jobs/'+current));$('jobs').value=current;}
   if(!queueActive.has(q.state)) shownQueueIndex=-1;
   $('queueStatus').textContent=`连续队列：${names[q.state]||q.state} · ${q.job_ids?.length||0} 项${current?' · 当前任务 '+((q.index||0)+1):''}${q.error?' · '+q.error:''}`;
-  $('startQueue').disabled=queueActive.has(q.state);
+  $('startQueue').disabled=queueActive.has(q.state)||!readyJobCount;
   $('stopQueue').disabled=!queueActive.has(q.state);
   $('moveUp').disabled=$('moveDown').disabled=queueActive.has(q.state)||!$('jobs').value;
   if(queueActive.has(q.state)) $('startJob').disabled=true;
 }
 function renderJob(job) {
+  lastRenderedJob=job;document.dispatchEvent(new CustomEvent('agx-job-updated',{detail:job}));
   selectedJob=job.id;
   const point=job.profile.points[job.point_index];
   $('jobSummary').innerHTML='';
   $('jobSummary').textContent=`阶段：${labels[job.phase]||job.phase} · 第 ${Math.min(job.point_index+1,job.profile.points.length)}/${job.profile.points.length} 点 · 工作点 ID ${point?.waypoint_id??'-'}${job.error?' · '+job.error:''}`;
+  if(point?.distance_tolerance!=null||point?.angle_tolerance!=null)$('jobSummary').textContent+=`\n到达容差：位置 ${point.distance_tolerance!=null?point.distance_tolerance+' 米':'底盘设置'} · 朝向 ${point.angle_tolerance!=null?point.angle_tolerance+' 度':'底盘设置'}`;
+  if(job.execution_feedback && (['standing','confirm_stand'].includes(job.phase) || (job.phase==='failed' && job.execution_feedback.phase!=='software_complete'))) $('jobSummary').textContent+='\n执行反馈：'+job.execution_feedback.message;
+  if(job.phase==='navigating' || (job.phase==='failed' && job.arrival_diagnostic)) {
+    const d=job.arrival_diagnostic;
+    $('jobSummary').textContent+='\n到点反馈：'+(d?.error?'读取失败；请检查底盘连接':d?.arrived===true?'SDK 报告到达；仍需本次目标及时间校验':'尚未确认到达本次目标，机械臂暂不启动');
+  }
   $('startJob').disabled=job.phase!=='ready';
-  $('accept').disabled=!gates.has(job.phase) || (job.auto_mode && job.phase!=='confirm_localization');
+  $('accept').disabled=!gates.has(job.phase) || (job.auto_mode && !['confirm_localization','confirm_point_posture'].includes(job.phase));
   $('reject').disabled=!gates.has(job.phase);
-  $('accept').textContent=job.auto_mode?'现场确认一次，连续执行全部动作':'现场确认，通过并继续';
+  $('accept').textContent=job.phase==='confirm_point_posture'?'确认实际姿态完成，继续':job.auto_mode?'现场确认一次，连续执行全部动作':'现场确认，通过并继续';
+  if(job.phase==='confirm_point_posture')$('jobSummary').textContent+=' · 所选姿态：'+(job.point_posture==='sit'?'坐下':'站立');
   $('cancel').disabled=['done','cancelled'].includes(job.phase);
   $('editJob').disabled=job.phase!=='ready';
   $('deleteJob').disabled=!['ready','done','failed','cancelled'].includes(job.phase);
   $('events').replaceChildren(...(job.events||[]).slice().reverse().map(e=>{const div=document.createElement('div');div.textContent=`${new Date(e.at*1000).toLocaleString()} · ${e.message}`;return div;}));
 }
 async function pollJob() { if (selectedJob) renderJob(await api('jobs/'+selectedJob+'/poll')); await refreshJobs(); await refreshQueue(); }
+function readPointTolerances(div){
+  const result={};for(const [key,max,label] of [['distance_tolerance',10,'位置容差（米）'],['angle_tolerance',180,'朝向容差（度）']]){
+    const input=div.querySelector('.'+key),raw=input.value.trim();
+    if(input.validity?.badInput)throw Error(label+'请输入有效数字');
+    if(!raw)continue;const value=Number(raw);
+    if(!Number.isFinite(value)||value<=0||value>max){input.focus();throw Error(label+'必须大于 0 且不超过 '+max);}
+    result[key]=value;
+  }return result;
+}
 function formProfile() {
   const points=[...$('pointChoices').querySelectorAll('.point')].filter(div=>div.querySelector('.use-point').checked).map(div=>({
     waypoint_id:Number(div.dataset.id),
+    ...readPointTolerances(div),
+    posture:div.querySelector('.point-posture').value,
+    posture_confirm:div.querySelector('.posture-confirm').checked,
     camera:{start:div.querySelector('.camera').checked,valve_detection:div.querySelector('.detector').checked},
     arm:{steps:[...div.querySelectorAll('.position-step')].map(row=>({pose_id:row.querySelector('.step-pose').value,delay_s:Number(row.querySelector('.step-delay').value)})),action:div.querySelector('.arm').checked?'saved_pose':'none',
       pose_name:div.querySelector('.arm').checked?'阀门识别位置':'',
@@ -328,17 +393,22 @@ function formProfile() {
   return {name:$('profileName').value,map_id:Number($('map').value),minimum_soc_percent:Number($('minimumSoc').value),arm_speed_deg_s:Number($('armSpeedDeg').value),points};
 }
 async function fillEditor(profile, mode, id) {
-  if (!$('map').querySelector(`option[value="${profile.map_id}"]`)) await refreshMaps();
+  if (!Number.isInteger(Number(profile.map_id))||Number(profile.map_id)<=0||!Array.isArray(profile.points)||profile.points.length>50)throw Error('配置格式无效，请重新选择已保存配置');
+  if (!$('map').querySelector(`option[value="${Number(profile.map_id)}"]`)) await refreshMaps();
+  if (!$('map').querySelector(`option[value="${Number(profile.map_id)}"]`))throw Error('配置对应的地图不存在，未覆盖当前编辑内容');
   $('profileName').value=profile.name;
   $('map').value=String(profile.map_id);
   $('minimumSoc').value=profile.minimum_soc_percent;
   $('armSpeedDeg').value=profile.arm_speed_deg_s??9;
-  await loadPoints();
+  if(await loadPoints()===false)throw Error('地图已切换，请重新载入配置');
   const box=$('pointChoices');
   for (const point of profile.points) {
     const div=[...box.querySelectorAll('.point')].find(p=>Number(p.dataset.id)===point.waypoint_id);
     if (!div) throw new Error(`地图中找不到工作点 ${point.waypoint_id}`);
     div.querySelector('.use-point').checked=true;
+    for(const key of ['distance_tolerance','angle_tolerance'])div.querySelector('.'+key).value=point[key]??'';
+    div.querySelector('.point-posture').value=point.posture||'none';
+    div.querySelector('.posture-confirm').checked=Boolean(point.posture_confirm);
     div.querySelector('.camera').checked=Boolean(point.camera?.start);
     div.querySelector('.detector').checked=Boolean(point.camera?.valve_detection);
     div.querySelector('.arm').checked=point.arm?.action==='saved_pose';
@@ -359,6 +429,7 @@ async function fillEditor(profile, mode, id) {
   $('editorMode').textContent=mode==='profile'?'正在编辑已保存配置':mode==='job'?'正在编辑待执行任务':'新建配置';
   $('updateProfile').disabled=!editingProfile;
   $('updateJob').disabled=!editingJob;
+  editorDirty=false;clearTimeout(editorDraftTimer);$('editorDraftStatus').textContent='已载入配置；修改后请保存';
 }
 const loginStorageKey='agx.chassis.login.v1';
 function rememberedLogin(){try{const v=JSON.parse(localStorage.getItem(loginStorageKey)||'null');if(v&&typeof v.username==='string'){const saved={username:v.username};localStorage.setItem(loginStorageKey,JSON.stringify(saved));return saved;}
@@ -382,49 +453,51 @@ localStorage.setItem(loginStorageKey,JSON.stringify({username}));
     await refreshState();await refreshMaps();message(remembered?'底盘已连接，浏览器仅保存用户名':'底盘已连接；浏览器未允许保存登录信息');
   }finally{$('login').disabled=false;}
 }
-$('login').onclick=()=>run(connectRemembered);
+$('login').onclick=()=>runAction('login',connectRemembered);
 $('forgetLogin').onclick=()=>{try{
 localStorage.removeItem(loginStorageKey);
 }catch{}$('password').value='';$('password').placeholder='底盘密码';message('已清除此浏览器保存的登录信息');};
-$('refresh').onclick=()=>run(refreshState);
+$('refresh').onclick=()=>runAction('refresh',refreshState);
 $('map').onchange=()=>run(loadPoints);
-$('profiles').onchange=()=>{editingProfile=null;$('updateProfile').disabled=true;$('editorMode').textContent='新建配置';};
-$('jobs').onchange=()=>run(async()=>{editingJob=null;$('updateJob').disabled=true;renderJob(await api('jobs/'+$('jobs').value));});
-$('saveProfile').onclick=()=>run(async()=>{
-  const p=await api('profiles',formProfile());
+$('profiles').onchange=()=>{const selected=!!$('profiles').value;['editProfile','deleteProfile','createJob'].forEach(id=>$(id).disabled=!selected);};
+$('jobs').onchange=()=>run(async()=>{if(!$('jobs').value)return;renderJob(await api('jobs/'+$('jobs').value));});
+$('saveProfile').onclick=()=>runAction('saveProfile',async()=>{
+  const revision=editorRevision;const p=await api('profiles',validatedProfile());markEditorSaved(revision);
   editingProfile=null;editingJob=null;$('updateProfile').disabled=true;$('updateJob').disabled=true;$('editorMode').textContent='新建配置';
   await refreshProfiles(); $('profiles').value=p.id; message('已创建新配置');
 });
-$('editProfile').onclick=()=>run(async()=>{
+$('editProfile').onclick=()=>runAction('editProfile',async()=>{
+  if(!confirmEditorReplace())return;
   const profile=(await api('profiles')).find(p=>p.id===$('profiles').value);
   if(!profile) throw new Error('请选择已保存配置');
   await fillEditor(profile,'profile',profile.id);message('已载入配置，可修改后点击“保存配置修改”');
 });
-$('updateProfile').onclick=()=>run(async()=>{
+$('updateProfile').onclick=()=>runAction('updateProfile',async()=>{
   if(!editingProfile) throw new Error('请先点击“编辑配置”');
-  const p=await api('profiles/'+editingProfile+'/update',formProfile());
+  const revision=editorRevision;const p=await api('profiles/'+editingProfile+'/update',validatedProfile());markEditorSaved(revision);
   await refreshProfiles();$('profiles').value=p.id;message('配置修改已保存；已创建任务不会被改动');
 });
-$('deleteProfile').onclick=()=>run(async()=>{
+$('deleteProfile').onclick=()=>runAction('deleteProfile',async()=>{
   const id=$('profiles').value;if(!id) throw new Error('请选择配置');
   if(!confirm('删除所选配置？已创建任务的独立快照仍保留。'))return;
   await api('profiles/'+id+'/delete',{});
   if(editingProfile===id){editingProfile=null;$('updateProfile').disabled=true;$('editorMode').textContent='新建配置';}
   await refreshProfiles();message('配置已删除');
 });
-$('createJob').onclick=()=>run(async()=>{const job=await api('jobs',{profile_id:$('profiles').value});renderJob(job);await refreshJobs();message('已创建待执行任务');});
-$('loadJob').onclick=()=>run(async()=>renderJob(await api('jobs/'+$('jobs').value)));
-$('editJob').onclick=()=>run(async()=>{
+$('createJob').onclick=()=>runAction('createJob',async()=>{if(!$('profiles').value)throw Error('请先选择已保存配置');const job=await api('jobs',{profile_id:$('profiles').value});renderJob(job);await refreshJobs();message('已创建待执行任务');});
+$('loadJob').onclick=()=>runAction('loadJob',async()=>renderJob(await api('jobs/'+$('jobs').value)));
+$('editJob').onclick=()=>runAction('editJob',async()=>{
+  if(!confirmEditorReplace())return;
   const job=await api('jobs/'+$('jobs').value);
   if(job.phase!=='ready') throw new Error('只能编辑待开始任务');
   renderJob(job);await fillEditor(job.profile,'job',job.id);message('已载入队列任务，可修改后点击“保存队列任务修改”');
 });
-$('updateJob').onclick=()=>run(async()=>{
+$('updateJob').onclick=()=>runAction('updateJob',async()=>{
   if(!editingJob) throw new Error('请先点击“编辑任务”');
-  const job=await api('jobs/'+editingJob+'/update',formProfile());
+  const revision=editorRevision;const job=await api('jobs/'+editingJob+'/update',validatedProfile());markEditorSaved(revision);
   renderJob(job);await refreshJobs();message('待执行任务已修改；原已保存配置未改动');
 });
-$('deleteJob').onclick=()=>run(async()=>{
+$('deleteJob').onclick=()=>runAction('deleteJob',async()=>{
   const id=$('jobs').value;if(!id) throw new Error('请选择任务');
   const job=await api('jobs/'+id);if(!['ready','done','failed','cancelled'].includes(job.phase)) throw new Error('运行中的任务不能删除，请先取消并确认停止');
   if(!confirm('删除所选队列任务及其执行记录？'))return;
@@ -433,14 +506,24 @@ $('deleteJob').onclick=()=>run(async()=>{
   if(editingJob===id){editingJob=null;$('updateJob').disabled=true;$('editorMode').textContent='新建配置';}
   await refreshJobs();message('队列任务已删除');
 });
-$('moveUp').onclick=()=>run(async()=>{const id=$('jobs').value;if(!id)throw new Error('请选择待开始任务');await api('jobs/'+id+'/move',{direction:'up'});await refreshJobs();$('jobs').value=id;message('任务已上移');});
-$('moveDown').onclick=()=>run(async()=>{const id=$('jobs').value;if(!id)throw new Error('请选择待开始任务');await api('jobs/'+id+'/move',{direction:'down'});await refreshJobs();$('jobs').value=id;message('任务已下移');});
-$('startQueue').onclick=()=>run(async()=>{if(!confirm('确认全部待开始任务的行走路径和机械臂运动区域安全、实体急停可用？将按列表顺序连续执行同一地图任务。'))return;const q=await api('queue/start',{site_safe:true,speed_deg_s:Number($('armSpeedDeg').value)});selectedJob=q.job_ids[0];renderJob(await api('jobs/'+selectedJob));await refreshJobs();await refreshQueue();message(q.state==='pre_retract'?'正在先让机械臂回开机位置':'首任务已开始；定位后现场确认一次即可连续执行队列');});
-$('stopQueue').onclick=()=>run(async()=>{if(!confirm('停止连续队列并请求停止当前底盘和机械臂动作？'))return;await api('queue/stop',{});await refreshJobs();await refreshQueue();message('已请求停止连续队列');});
-$('startJob').onclick=()=>run(async()=>{if(!confirm('已确认运动区域安全、实体急停可用，开始任务准备？已有同地图有效定位时会复用定位，仍需核对站稳、位置与朝向。')) return;const job=await api('jobs/'+selectedJob+'/start',{site_safe:true,auto_mode:true});renderJob(job);message(job.reused_localization?'已复用当前定位，请现场核对站稳、位置与朝向并确认一次':'已启动站立；定位出现后请现场核对并确认一次');});
-$('accept').onclick=()=>run(async()=>{const job=await api('jobs/'+selectedJob);const runAll=job.auto_mode&&job.phase==='confirm_localization';const prompt=runAll?'确认机器狗实际站稳、地图位置和朝向准确，全部工作点的行走路径与机械臂运动区域安全，开始连续执行？':`现场确认：${labels[job.phase]}？`;if(!confirm(prompt))return;renderJob(await api('jobs/'+selectedJob+'/confirm',{accepted:true,run_all:runAll}));await refreshJobs();message(runAll?'已确认，正在连续执行全部工作点':'已记录现场确认');});
-$('reject').onclick=()=>run(async()=>{renderJob(await api('jobs/'+selectedJob+'/confirm',{accepted:false}));await refreshJobs();message('已停止流程');});
-$('cancel').onclick=()=>run(async()=>{if(!confirm('取消任务并请求停止底盘和机械臂动作？'))return;renderJob(await api('jobs/'+selectedJob+'/cancel',{}));await refreshJobs();message('已请求取消');});
+$('moveUp').onclick=()=>runAction('moveUp',async()=>{const id=$('jobs').value;if(!id)throw new Error('请选择待开始任务');await api('jobs/'+id+'/move',{direction:'up'});await refreshJobs();$('jobs').value=id;message('任务已上移');});
+$('moveDown').onclick=()=>runAction('moveDown',async()=>{const id=$('jobs').value;if(!id)throw new Error('请选择待开始任务');await api('jobs/'+id+'/move',{direction:'down'});await refreshJobs();$('jobs').value=id;message('任务已下移');});
+$('startQueue').onclick=()=>runAction('startQueue',async()=>{if(!confirm('确认全部待开始任务的行走路径和机械臂运动区域安全、实体急停可用？将按列表顺序连续执行同一地图任务。'))return;const q=await api('queue/start',{site_safe:true,speed_deg_s:Number($('armSpeedDeg').value)});selectedJob=q.job_ids[0];renderJob(await api('jobs/'+selectedJob));await refreshJobs();await refreshQueue();message(q.state==='pre_retract'?'正在先让机械臂回开机位置':'首任务已开始；定位后现场确认一次即可连续执行队列');});
+$('stopQueue').onclick=()=>runAction('stopQueue',async()=>{if(!confirm('停止连续队列并请求停止当前底盘和机械臂动作？'))return;await api('queue/stop',{});await refreshJobs();await refreshQueue();message('已请求停止连续队列');});
+async function stopNavigation(){
+  const response=await fetch('/api/chassis/command',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'stop_nav'})});
+  if(response.status===401||response.redirected)throw Error('登录已失效，请重新登录后停止导航');
+  if(!(response.headers.get('Content-Type')||'').includes('application/json'))throw Error('停止导航结果未确认，请核对设备状态');
+  const result=await response.json();
+  if(!response.ok||result.ok===false)throw Error(result.error||result.message||'停止导航请求失败');
+  message('底盘已接受停止导航请求，请等待状态更新；实际停止请以设备反馈为准。');
+  await Promise.allSettled([refreshState(),refreshJobs(),refreshQueue()]);
+}
+$('stopNavigation').onclick=()=>runAction('stopNavigation',stopNavigation);
+$('startJob').onclick=()=>runAction('startJob',async()=>{if(!confirm('已确认运动区域安全、实体急停可用，开始任务准备？已有同地图有效定位时会复用定位，仍需核对站稳、位置与朝向。')) return;const job=await api('jobs/'+selectedJob+'/start',{site_safe:true,auto_mode:true});renderJob(job);message(job.reused_localization?'已复用当前定位，请现场核对站稳、位置与朝向并确认一次':'已启动站立；定位出现后请现场核对并确认一次');});
+$('accept').onclick=()=>runAction('accept',async()=>{const job=await api('jobs/'+selectedJob);const runAll=job.auto_mode&&job.phase==='confirm_localization';const prompt=runAll?'确认机器狗实际站稳、地图位置和朝向准确，全部工作点的行走路径与机械臂运动区域安全，开始连续执行？':`现场确认：${labels[job.phase]}？`;if(!confirm(prompt))return;renderJob(await api('jobs/'+selectedJob+'/confirm',{accepted:true,run_all:runAll}));await refreshJobs();message(runAll?'已确认，正在连续执行全部工作点':'已记录现场确认');});
+$('reject').onclick=()=>runAction('reject',async()=>{renderJob(await api('jobs/'+selectedJob+'/confirm',{accepted:false}));await refreshJobs();message('已停止流程');});
+$('cancel').onclick=()=>runAction('cancel',async()=>{if(!confirm('取消任务并请求停止底盘和机械臂动作？'))return;renderJob(await api('jobs/'+selectedJob+'/cancel',{}));await refreshJobs();message('已请求取消');});
 $('updateProfile').disabled=true;$('updateJob').disabled=true;$('editJob').disabled=true;$('deleteJob').disabled=true;
 $('startJob').disabled=true;$('accept').disabled=true;$('reject').disabled=true;$('cancel').disabled=true;
 run(async()=>{await refreshProfiles();await refreshJobs();await refreshQueue();const saved=rememberedLogin();if(saved){$('username').value=saved.username;$('password').placeholder='仅记住用户名；会话由后端保持';}const state=await api('state');if(state.connected)await refreshMaps();});
@@ -451,11 +534,15 @@ async function pollOpsStatus() {
   opsPollBusy = true;
   try {
     // A task-list failure must not prevent the independent device status read.
-    await run(pollJob);
-    await run(refreshRecovery);
+    const results=await Promise.allSettled([pollJob(),refreshRecovery()]);
+    const failed=results.some(r=>r.status==='rejected');
+    $('opsRefreshStatus').dataset.state=failed?'warning':'ok';
+    $('opsRefreshStatus').textContent=failed?'部分状态暂未更新，请检查连接；已提交的操作不会自动重发':'状态更新于 '+new Date().toLocaleTimeString();
   } finally { opsPollBusy = false; }
 }
-setInterval(pollOpsStatus,2500);
+setInterval(()=>{if(!document.hidden)pollOpsStatus();},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollOpsStatus();});
+document.addEventListener('DOMContentLoaded',()=>{if(lastRenderedJob)window.agxProduct?.renderProgress(lastRenderedJob);});
 </script>
 </body>
 </html>

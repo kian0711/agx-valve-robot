@@ -4,9 +4,12 @@ from .protocol import number
 
 
 class RotationJob:
-    def __init__(self, data, limits, feedback, now):
+    def __init__(self, data, limits, feedback, now, *, continuous=False):
         self.mode=data.get('finish_mode')
         if self.mode not in ('time','turns','valve'):raise ValueError('请选择按时间、按圈数或阀门扭矩停止')
+        # Only the authenticated RC controller selects this internal mode.
+        # Web rotation jobs retain their existing duration and turn limits.
+        if continuous:self.mode='continuous'
         self.rpm=number(data.get('rpm',10))
         self.direction=data.get('direction')
         if self.direction not in ('positive','negative'):raise ValueError('请选择正转或反转')
@@ -14,10 +17,10 @@ class RotationJob:
         self.velocity=self.sign*self.rpm*2*math.pi/60
         # Keep the possible feedback travel below half the modulo range.
         if not 0<abs(self.velocity)<=min(limits['v_max'],limits['p_max']/1.6):raise ValueError('转速超出反馈可可靠计圈的范围')
-        self.seconds=number(data.get('duration_s',120))
-        if not 0<self.seconds<=600:raise ValueError('最长运行时间应在 0–600 秒内')
-        self.turn_limit=number(data.get('turns',20))
-        if not 0<self.turn_limit<=1000:raise ValueError('圈数应在 0–1000 内')
+        self.seconds=None if continuous else number(data.get('duration_s',120))
+        if not continuous and not 0<self.seconds<=600:raise ValueError('最长运行时间应在 0–600 秒内')
+        self.turn_limit=None if continuous else number(data.get('turns',20))
+        if not continuous and not 0<self.turn_limit<=1000:raise ValueError('圈数应在 0–1000 内')
         self.torque_limit=number(data.get('torque_stop_nm'))
         if not 0<self.torque_limit<=limits['t_max']:raise ValueError('停止扭矩必须大于 0 且不超过电机映射范围')
         self.kd=number(data.get('kd',2))
@@ -51,7 +54,7 @@ class RotationJob:
         if directed<-.1:return '实际旋转方向与设定不一致'
         if self.mode in ('turns','valve') and directed>=self.turn_limit*2*math.pi:
             return '达到目标圈数' if self.mode=='turns' else '达到最大圈数，未确认阀门到位'
-        if self.elapsed>=self.seconds:
+        if self.seconds is not None and self.elapsed>=self.seconds:
             return '达到设定时间' if self.mode=='time' else '达到最长运行时间，目标未完成'
         if now-self.last_motion>=5:return '连续 5 秒无实际转动'
         return None

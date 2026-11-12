@@ -25,8 +25,28 @@ def _handle_pose_cards():
         data=json.dumps({'name':name,'joint_names':list(target),'joint_rad':list(target.values())},ensure_ascii=False)
         angles=''.join(f'<div><dt>J{i}</dt><dd style="margin:0">{math.degrees(q):.3f}°</dd></div>' for i,q in enumerate(target.values(),1))
         paired_note = ('<p class="hint">已与 <a href="/hm-motor">HM 电机旋转任务</a>配对；到位并停稳后自动载入绑定参数，仍需在电机页确认安全并手动点击执行。</p>' if key == 'handle_horizontal' else '')
-        initial_control = (''.join([static_text('arm_ui-2.html', 'agx_studio_web'), f'{initial_data}', static_text('arm_ui-3.html', 'agx_studio_web')]) if key == 'handle_vertical' else '')
-        cards.append(''.join([static_text('arm_ui-4.html', 'agx_studio_web'), f'{prefix}', static_text('arm_ui-5.html', 'agx_studio_web'), f'{name}', static_text('arm_ui-6.html', 'agx_studio_web'), f'{prefix}', static_text('arm_ui-7.html', 'agx_studio_web'), f'{button}', static_text('arm_ui-8.html', 'agx_studio_web'), f'{key}', static_text('arm_ui-9.html', 'agx_studio_web'), f'{name}', static_text('arm_ui-10.html', 'agx_studio_web'), f'{prefix}', static_text('arm_ui-11.html', 'agx_studio_web'), f'{paired_note}', static_text('arm_ui-12.html', 'agx_studio_web'), f'{initial_control}', static_text('arm_ui-13.html', 'agx_studio_web'), f'{stamp}', static_text('arm_ui-14.html', 'agx_studio_web'), f'{angles}', static_text('arm_ui-15.html', 'agx_studio_web'), f'{prefix}', static_text('arm_ui-16.html', 'agx_studio_web'), f'{data}', static_text('arm_ui-17.html', 'agx_studio_web')]))
+        initial_control = ''
+        if key == 'handle_vertical':
+            initial_control = (
+                '<div class="toolbar" style="margin-top:12px"><label>初始位关节速度（°/s） '
+                '<input id="initialSpeed" type="number" min="0" step="any" value="10" required style="width:110px"></label>'
+                '<button id="goInitial" onclick="goValveRecognitionPosition(\'initial\')" disabled>一键机械臂回初始位置</button></div>\n'
+                '<p id="initialStatus" class="hint" role="status">使用已保存的初始位置；执行前请清空机械臂运动范围。</p>\n'
+                f'<pre id="initialJointData" hidden>\n{initial_data}</pre>\n'
+            )
+        cards.append(
+            f'<details id="{prefix}Position" open style="margin:18px 0;padding:16px;border:1px solid #e8e8ed;border-radius:14px;background:#fafafa">\n'
+            f'<summary style="cursor:pointer;font-weight:600">\n{name}</summary>\n'
+            f'<div class="toolbar" style="margin-top:12px"><label>关节速度（°/s） <input id="{prefix}Speed" type="number" min="0" step="any" value="30" required style="width:110px"></label>'
+            f'<button id="{button}" onclick="goValveRecognitionPosition(\'{key}\')" disabled>一键回到{name}</button></div>\n'
+            f'<p id="{prefix}Status" class="hint" role="status">等待控制状态与记录位置检查…</p>\n\n'
+            f'{paired_note}{initial_control}'
+            f'\n<p class="hint">已保存 · {stamp} · 以下为记录的七关节角度。</p>\n'
+            f'<dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:12px;margin:12px 0;font-size:13px">\n'
+            f'{angles}</dl>\n'
+            f'<details><summary class="hint">查看完整关节数据（弧度）</summary><pre id="{prefix}Data" style="white-space:pre-wrap;overflow-wrap:anywhere">\n'
+            f'{data}</pre></details>\n</details>\n'
+        )
     return '\n'.join(cards)
 
 

@@ -12,6 +12,7 @@ from trajectory_msgs.msg import JointTrajectory
 from std_msgs.msg import Bool, Int8, String
 from std_srvs.srv import SetBool, Trigger
 from agx_arm_bridge.rpy_control import rpy_angular_velocity
+from agx_arm_bridge.joystick_vector import vector_command, vector_deviation, vector_twist, signature
 from agx_arm_bridge.continuous_speed import directional_scale, position_velocity_hint
 
 
@@ -96,6 +97,9 @@ class ContinuousJog:
             raise ValueError('已有运动或规划进行中')
         if not self.continuous_ready():
             raise ValueError('连续点动服务未就绪')
+        vector = vector_command(data) if 'joystick_space' in data else None
+        if vector and data['cmd'] != 'jog_start':
+            raise ValueError('摇杆只能控制末端坐标')
         linear,angular = speed_values(data)
         direction = int(data.get('direction',0))
         if direction not in (-1,1):
@@ -113,6 +117,9 @@ class ContinuousJog:
         pose = self.tcp.pose
         self.continuous_origin_p = [pose.position.x, pose.position.y, pose.position.z]
         self.continuous_origin_q = [pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w]
+        self.joystick_vector = vector
+        self.joystick_segment_p = list(self.continuous_origin_p)
+        self.joystick_segment_q = list(self.continuous_origin_q)
         self.operation_generation += 1
         generation = self.operation_generation
         self.hold_seq = int(data['seq'])
@@ -136,6 +143,23 @@ class ContinuousJog:
                 and time.monotonic()-self.hold_heartbeat_at <= .6)
 
     def hold_heartbeat(self, command):
+        vector = getattr(self, 'joystick_vector', None)
+        if vector and self.hold_active and int(command.get('seq', -1)) == self.hold_seq:
+            try:
+                new = vector_command(command)
+                if new[0] != vector[0] or new[2] <= vector[2]:
+                    raise ValueError('摇杆模式改变或收到过期帧，已停止')
+                p,q = self._joystick_pose()
+                reason = vector_deviation(self.continuous_origin_p,self.continuous_origin_q,
+                    self.joystick_segment_p,self.joystick_segment_q,p,q,vector[0],vector[1])
+                if reason: raise ValueError(reason)
+                if signature(new[1]) != signature(vector[1]):
+                    self.joystick_segment_p,self.joystick_segment_q = p,q
+                self.joystick_vector = new
+            except (ValueError,TypeError) as exc:
+                self._stop(str(exc));return
+        elif 'joystick_space' in command and self.hold_active:
+            self._stop('禁止在运动中改变控制类型');return
         super().hold_heartbeat(command)
         if (self.continuous_active and self.hold_active
                 and int(command.get('seq', -1)) == self.hold_seq
@@ -288,7 +312,7 @@ class ContinuousJog:
             'controller_active': bool(self.arm_action_active),
             'servo_active': bool(self.servo_driver_active),
             'sample_valid': bool(valid),
-            'max_speed_rad_s': max((abs(v.get(k,float('inf'))) for k in names),default=None),
+            'max_speed_rad_s': max((abs(v[k]) for k in names if k in v and math.isfinite(v[k])), default=None),
             'window_samples': len(getattr(self,'stop_window',[])),
             'wait_seconds': round(now-self.stop_check_started,2)}
         if not hasattr(self, 'stop_window'):
@@ -330,6 +354,11 @@ class ContinuousJog:
             self.stop_fault_reported = True
             self.receive({'type':'error', 'message':'停止未确认：禁止新运动；若机械臂仍移动，请立即使用实体急停'})
 
+    def _joystick_pose(self):
+        pose = self.tcp.pose
+        return ([pose.position.x,pose.position.y,pose.position.z],
+                [pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w])
+
     def _continuous_tick(self):
         if self.continuous_starting and not self._still_pressed(self.operation_generation):
             self._stop('启动期间已松开或心跳超时，已请求停止')
@@ -353,8 +382,16 @@ class ContinuousJog:
             q = [pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w]
             self.continuous_report['frame'] = 'base_link'
             self.continuous_report['actual_tcp_delta_mm'] = [round((b-a)*1000., 4) for a,b in zip(self.continuous_origin_p,p)]
-            deviation = cartesian_jog_deviation(self.continuous_origin_p, self.continuous_origin_q,
-                                                p, q, self.hold_axis, self.hold_direction)
+            vector = getattr(self, 'joystick_vector', None)
+            if vector:
+                try:
+                    deviation = vector_deviation(self.continuous_origin_p,self.continuous_origin_q,
+                        self.joystick_segment_p,self.joystick_segment_q,p,q,vector[0],vector[1])
+                except ValueError as exc:
+                    self._stop(str(exc));return
+            else:
+                deviation = cartesian_jog_deviation(self.continuous_origin_p, self.continuous_origin_q,
+                                                    p, q, self.hold_axis, self.hold_direction)
             if deviation:
                 self._stop(deviation+'，连续控制已停止')
                 return
@@ -384,7 +421,17 @@ class ContinuousJog:
             msg = TwistStamped()
             msg.header.stamp = self.get_clock().now().to_msg()
             msg.header.frame_id = 'base_link'
-            if self.hold_axis < 3:
+            vector = getattr(self, 'joystick_vector', None)
+            if vector:
+                try:
+                    _,q = self._joystick_pose()
+                    v,w = vector_twist(vector[0],vector[1],linear,angular_speed,q)
+                except ValueError as exc:
+                    self._stop(str(exc));return
+                msg.twist.linear.x,msg.twist.linear.y,msg.twist.linear.z = v
+                msg.twist.angular.x,msg.twist.angular.y,msg.twist.angular.z = w
+                self.continuous_report.update(joystick_space=vector[0],joystick_axes=list(vector[1]),joystick_frame=vector[2])
+            elif self.hold_axis < 3:
                 setattr(msg.twist.linear,('x','y','z')[self.hold_axis],self.hold_direction*linear)
             else:
                 q = self.tcp.pose.orientation

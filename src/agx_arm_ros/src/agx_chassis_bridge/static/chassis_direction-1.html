@@ -2,18 +2,19 @@
 <section id="chassisDirection" style="margin:12px 0;padding:16px;border:1px solid #dedfe4;border-radius:12px;background:#fbfbfd">
 <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><strong>底盘方向控制</strong><a href="/dog-ops" target="_blank" rel="noopener" style="font-size:12px">连接底盘 / 关闭导航 ↗</a></div>
 <style>
-#chassisDirection .drive-layout{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
+#chassisDirection .drive-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
 #chassisDirection .drive-control-panel,#chassisDirection .vision-camera,#chassisDirection .dog-camera{min-width:0;border:1px solid #dfe3e8;border-radius:10px;background:#fff;overflow:hidden}
 #chassisDirection .drive-control-panel{padding:12px}
 #chassisDirection .drive-connect-notice{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:9px 10px;border:1px solid #edc7c7;border-radius:8px;background:#fff6f6;color:#9b2029;font-size:12px;line-height:1.45}
 #chassisDirection .drive-connect-notice[hidden]{display:none}
 #chassisDirection .drive-connect-notice a{flex:none;padding:7px 10px;border-radius:6px;background:#c92332;color:#fff;text-decoration:none;font-weight:600}
-#chassisDirection .drive-control-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(120px,.85fr);gap:10px;align-items:center}
+#chassisDirection .drive-control-top{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
 #chassisDirection .drive-pad{display:grid;grid-template-columns:repeat(3,minmax(58px,1fr));gap:6px}
 #chassisDirection button{min-height:42px;padding:8px 6px;border-radius:8px;touch-action:none;user-select:none}
 #chassisDirection .drive-held{background:#0758a4!important;color:white!important}
-#chassisDirection .drive-settings label{display:block;font-size:13px;margin:5px 0}
-#chassisDirection .drive-settings input{display:block;box-sizing:border-box;width:100%;padding:7px;border:1px solid #ccc;border-radius:6px;margin-top:3px}
+#chassisDirection .drive-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+#chassisDirection .drive-settings label{display:block;min-width:0;font-size:13px;margin:5px 0}
+#chassisDirection .drive-settings input{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:7px;border:1px solid #ccc;border-radius:6px;margin-top:3px}
 #chassisDirection .drive-posture{display:flex;gap:8px;margin-top:10px}
 #chassisDirection .drive-posture button{flex:1}
 #chassisDirectionStatus,#chassisDirectionPostureStatus{font-size:12px;line-height:1.5;margin:8px 0 0;color:#60656c;overflow-wrap:anywhere}
@@ -23,8 +24,8 @@
 #chassisDirection .dog-camera .camera-image{aspect-ratio:16/9}
 #chassisDirection .camera-image img{display:block;width:100%;height:100%;object-fit:contain;color:#626b76}
 @media(max-width:920px){#chassisDirection .drive-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#chassisDirection .drive-control-panel{grid-column:1/-1}}
-@media(max-width:620px){#chassisDirection{padding:12px!important}#chassisDirection .drive-layout{grid-template-columns:minmax(0,1fr)}#chassisDirection .drive-control-panel{grid-column:auto}#chassisDirection .drive-control-top{grid-template-columns:minmax(0,1.1fr) minmax(118px,.9fr)}}
-@media(max-width:420px){#chassisDirection .drive-control-top{grid-template-columns:minmax(0,1fr)}#chassisDirection .drive-pad{grid-template-columns:repeat(3,minmax(72px,1fr))}}
+@media(max-width:620px){#chassisDirection{padding:12px!important}#chassisDirection .drive-layout{grid-template-columns:minmax(0,1fr)}#chassisDirection .drive-control-panel{grid-column:auto}#chassisDirection .drive-control-top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){#chassisDirection .drive-control-top{grid-template-columns:minmax(0,1fr)}#chassisDirection .drive-pad{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
 <div class="drive-layout">
@@ -162,6 +163,7 @@ async function poll(){
   connected=d.connected;connectNotice.hidden=connected;
   if(!connected)connectText.textContent=d.message||'底盘未连接，控制按钮已禁用';
   driveActive=!!d.active;el('Status').textContent=d.message;
+  if(d.posture_feedback){const f=d.posture_feedback;el('PostureStatus').textContent=(f.posture==='stand'?'站立':'坐下')+'：'+f.message+' · '+f.elapsed_s+' 秒';}
   buttons.forEach(b=>b.disabled=!connected||posturePending||(d.active&&d.client!==client));
   if(held?.accepted&&d.client===client&&d.seq===held.seq&&!d.active)release();
  }catch(e){

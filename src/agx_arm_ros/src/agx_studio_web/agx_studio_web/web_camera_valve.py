@@ -6,6 +6,7 @@ _exception_logger = _exception_logging.getLogger('valve_detector.web_camera_valv
 _safety_logger = _exception_logging.getLogger("valve_detector.safety." + __name__)
 
 import json
+import math
 import os
 import subprocess
 import threading
@@ -22,6 +23,18 @@ from rclpy.executors import SingleThreadedExecutor, ExternalShutdownException
 from agx_studio_web.web_arm import WebArm
 from agx_studio_web.arm_ui import ARM_HTML
 from agx_chassis_bridge.chassis_direction import ChassisDirection, DIRECTION_HTML
+
+def json_safe(value):
+    """Convert non-finite floats so json.dumps never emits Infinity or NaN."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        converted = [json_safe(v) for v in value]
+        return tuple(converted) if isinstance(value, tuple) else converted
+    return value
+
 ARM_HTML = ARM_HTML.replace('<!-- CHASSIS_DIRECTION -->', DIRECTION_HTML)
 
 def split_arm_panel(html):
@@ -49,7 +62,7 @@ from agx_studio_web.jetson_network import JetsonNetwork
 from agx_studio_web.jetson_network_ui import NETWORK_HTML
 from agx_task_workflow.dog_ops_web import DogOpsWeb
 from valve_perception.handeye_coordinates import CameraArmCoordinates
-from agx_studio_web.dog_ops_ui import DOG_OPS_HTML
+from agx_studio_web.dog_ops_ui import DOG_OPS_HTML, execution_panel_html
 from agx_task_workflow.valve_workflow import ValveWorkflow
 from agx_studio_web.console_theme import APP_STYLE, app_header, style_motor_page
 from agx_studio_web.xyz_ui import XYZ_HTML
@@ -345,7 +358,7 @@ class ValveWebNode(Node):
                 return
 
             def _json(self, data, status=200):
-                raw = json.dumps(data, ensure_ascii=False).encode('utf-8')
+                raw = json.dumps(json_safe(data), ensure_ascii=False, allow_nan=False).encode('utf-8')
                 self._audit_ok = data.get('ok') if isinstance(data, dict) else None
                 self.send_response(status)
                 self.send_header('Cache-Control', 'no-store')
@@ -485,11 +498,8 @@ class ValveWebNode(Node):
                     self.send_response(302); self.send_header('Location','/dog-ops'); self.send_header('Content-Length','0')
                     self.send_header('Cache-Control','no-store'); self.end_headers(); return
                 if path == '/studio':
-                    raw = INDEX_HTML.replace('</head>', APP_STYLE+'</head>').replace('<!-- APP_HEADER -->', app_header('studio')).replace('<!-- HAND_EYE_CORRECTION -->', HAND_EYE_CORRECTION_HTML + ARM_CONTROL_HTML).replace('<!-- PHOTO_PANEL -->', PHOTO_HTML).replace('<!-- ARM_PANEL -->', ARM_HEADER_HTML).replace('<!-- XYZ_PANEL -->', XYZ_HTML + ARM_SCRIPT_HTML).replace('<!-- CHASSIS_PANEL -->', '').replace('<!-- WORKFLOW_PANEL -->', '').encode('utf-8')
-                    raw = raw.replace(b'<img id="chassisDirectionDogCamera" alt="\xe6\x9c\xba\xe6\xa2\xb0\xe7\x8b\x97\xe7\x9b\xb8\xe6\x9c\xba\xe5\xae\x9e\xe6\x97\xb6\xe7\x94\xbb\xe9\x9d\xa2"></div></section>', b'<img id="chassisDirectionDogCamera" alt="\xe6\x9c\xba\xe6\xa2\xb0\xe7\x8b\x97\xe7\x9b\xb8\xe6\x9c\xba\xe5\xae\x9e\xe6\x97\xb6\xe7\x94\xbb\xe9\x9d\xa2"></div><div id="gimbalControls" style="padding:12px;border-top:1px solid #dedfe4">\n<strong>\xe4\xba\x91\xe5\x8f\xb0\xe6\x96\xb9\xe5\x90\x91\xe4\xb8\x8e\xe5\xbc\x80\xe6\x9c\xba\xe4\xbd\x8d\xe7\xbd\xae</strong><small style="display:block;margin:6px 0">\xe6\xaf\x8f\xe6\xac\xa1\xe7\x82\xb9\xe5\x87\xbb\xe5\xbe\xae\xe8\xb0\x83 2\xc2\xb0\xef\xbc\x9b\xe4\xbf\x9d\xe5\xad\x98\xe8\xaf\xbb\xe5\x8f\x96\xe5\xae\x9e\xe9\x99\x85\xe8\xa7\x92\xe5\xba\xa6\xef\xbc\x8c\xe4\xb8\x8d\xe7\xab\x8b\xe5\x8d\xb3\xe8\xbd\xac\xe5\x8a\xa8\xe3\x80\x82</small>\n<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><span></span><button type="button" data-gimbal="up">\xe2\x86\x91 \xe4\xb8\x8a\xe4\xbb\xb0</button><span></span><button type="button" data-gimbal="left">\xe2\x86\x90 \xe5\xb7\xa6\xe8\xbd\xac</button><button type="button" data-gimbal="stop">\xe5\x81\x9c\xe6\xad\xa2\xe4\xba\x91\xe5\x8f\xb0</button><button type="button" data-gimbal="right">\xe5\x8f\xb3\xe8\xbd\xac \xe2\x86\x92</button><span></span><button type="button" data-gimbal="down">\xe2\x86\x93 \xe4\xb8\x8b\xe4\xbf\xaf</button></div>\n<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><button type="button" data-gimbal="save_home">\xe4\xbf\x9d\xe5\xad\x98\xe5\xbd\x93\xe5\x89\x8d\xe4\xbd\x8d\xe7\xbd\xae\xe5\xb9\xb6\xe8\xae\xbe\xe4\xb8\xba\xe5\xbc\x80\xe6\x9c\xba\xe4\xbd\x8d</button><button type="button" data-gimbal="restore_home">\xe5\x9b\x9e\xe5\x88\xb0\xe4\xbf\x9d\xe5\xad\x98\xe4\xbd\x8d\xe7\xbd\xae</button><button type="button" data-gimbal="disable_home">\xe5\x85\xb3\xe9\x97\xad\xe5\xbc\x80\xe6\x9c\xba\xe5\x9b\x9e\xe4\xbd\x8d</button></div>\n<p id="gimbalSavedState" role="status" style="margin:8px 0">\xe6\xad\xa3\xe5\x9c\xa8\xe8\xaf\xbb\xe5\x8f\x96\xe4\xbf\x9d\xe5\xad\x98\xe4\xbd\x8d\xe7\xbd\xae\xe2\x80\xa6</p><p id="gimbalControlState" role="status" style="margin:4px 0">\xe5\xbc\x80\xe6\x9c\xba\xe5\x9b\x9e\xe4\xbd\x8d\xe4\xbb\x85\xe5\x9c\xa8 AGX \xe6\x96\xb0\xe5\x90\xaf\xe5\x8a\xa8\xe6\x97\xb6\xe6\x89\xa7\xe8\xa1\x8c\xe4\xb8\x80\xe6\xac\xa1\xef\xbc\x9b\xe5\x88\xb7\xe6\x96\xb0\xe7\xbd\x91\xe9\xa1\xb5\xe4\xb8\x8d\xe8\xa7\xa6\xe5\x8f\x91\xe3\x80\x82</p>\n</div>\n</section>', 1)
-                    raw = raw.replace(b"</body>", b'<script>\n(()=>{\nconst panel=document.getElementById(\'gimbalControls\'),status=document.getElementById(\'gimbalControlState\'),saved=document.getElementById(\'gimbalSavedState\');let pending=0;\nasync function readHome(){try{const r=await fetch(\'/api/gimbal/home\',{cache:\'no-store\'});const j=await r.json();if(!r.ok||!j.ok)throw Error(\'\xe8\xaf\xbb\xe5\x8f\x96\xe5\xa4\xb1\xe8\xb4\xa5\');const h=j.data;saved.textContent=h.saved?`\xe5\xb7\xb2\xe4\xbf\x9d\xe5\xad\x98\xef\xbc\x9a\xe6\xb0\xb4\xe5\xb9\xb3 ${h.yaw}\xc2\xb0 \xc2\xb7 \xe4\xbf\xaf\xe4\xbb\xb0 ${h.pitch}\xc2\xb0 \xc2\xb7 \xe5\xbc\x80\xe6\x9c\xba\xe5\x9b\x9e\xe4\xbd\x8d${h.enabled?\'\xe5\xbc\x80\xe5\x90\xaf\':\'\xe5\x85\xb3\xe9\x97\xad\'}`:\'\xe5\xb0\x9a\xe6\x9c\xaa\xe4\xbf\x9d\xe5\xad\x98\xe5\xbc\x80\xe6\x9c\xba\xe4\xbd\x8d\';}catch(e){saved.textContent=\'\xe4\xbf\x9d\xe5\xad\x98\xe4\xbd\x8d\xe7\xbd\xae\xe6\x9a\x82\xe4\xb8\x8d\xe5\x8f\xaf\xe8\xaf\xbb\xef\xbc\x8c\xe8\xaf\xb7\xe5\x88\xb7\xe6\x96\xb0\xe5\x90\x8e\xe9\x87\x8d\xe8\xaf\x95\';}}\npanel.querySelectorAll(\'[data-gimbal]\').forEach(b=>b.onclick=async()=>{\nconst action=b.dataset.gimbal;if(pending&&action!==\'stop\')return;pending++;panel.querySelectorAll(\'[data-gimbal]:not([data-gimbal="stop"])\').forEach(x=>x.disabled=true);status.textContent=\'\xe6\xad\xa3\xe5\x9c\xa8\xe5\xa4\x84\xe7\x90\x86\xe4\xba\x91\xe5\x8f\xb0\xe8\xaf\xb7\xe6\xb1\x82\xe2\x80\xa6\';\ntry{const r=await fetch(\'/api/gimbal/command\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({action})});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.message||\'\xe8\xaf\xb7\xe6\xb1\x82\xe5\xa4\xb1\xe8\xb4\xa5\');status.textContent=action===\'save_home\'?\'\xe5\xbd\x93\xe5\x89\x8d\xe4\xbd\x8d\xe7\xbd\xae\xe5\xb7\xb2\xe4\xbf\x9d\xe5\xad\x98\xef\xbc\x8c\xe4\xb8\x8b\xe6\xac\xa1 AGX \xe5\xbc\x80\xe6\x9c\xba\xe8\x87\xaa\xe5\x8a\xa8\xe6\x81\xa2\xe5\xa4\x8d\xe4\xb8\x80\xe6\xac\xa1\':action===\'disable_home\'?\'\xe5\xb7\xb2\xe5\x85\xb3\xe9\x97\xad\xe5\xbc\x80\xe6\x9c\xba\xe8\x87\xaa\xe5\x8a\xa8\xe5\x9b\x9e\xe4\xbd\x8d\':action===\'stop\'?\'\xe5\x81\x9c\xe6\xad\xa2\xe8\xaf\xb7\xe6\xb1\x82\xe5\xb7\xb2\xe6\x8e\xa5\xe5\x8f\x97\':\'\xe8\xbd\xac\xe5\x8a\xa8\xe8\xaf\xb7\xe6\xb1\x82\xe5\xb7\xb2\xe6\x8e\xa5\xe5\x8f\x97\xef\xbc\x8c\xe8\xaf\xb7\xe8\xa7\x82\xe5\xaf\x9f\xe4\xba\x91\xe5\x8f\xb0\xe5\xae\x9e\xe9\x99\x85\xe4\xbd\x8d\xe7\xbd\xae\';if(action.includes(\'home\'))await readHome();}\ncatch(e){status.textContent=\'\xe4\xba\x91\xe5\x8f\xb0\xe6\x93\x8d\xe4\xbd\x9c\xe5\xa4\xb1\xe8\xb4\xa5\xef\xbc\x9a\'+e.message;}\nfinally{pending--;if(!pending)panel.querySelectorAll(\'[data-gimbal]\').forEach(x=>x.disabled=false);}\n});readHome();\n})();\n</script>\n' + b"</body>", 1)
-                    raw = raw.replace(b"function startVisionCamera(){if(visionCameraClosed||document.hidden)return;clearTimeout(visionCameraTimer);visionCameraStatus.textContent='\xe6\xad\xa3\xe5\x9c\xa8\xe8\xbf\x9e\xe6\x8e\xa5\xe7\x9b\xb8\xe6\x9c\xba\xe2\x80\xa6';visionCamera.onload=()=>{visionCameraStatus.textContent='\xe5\xae\x9e\xe6\x97\xb6\xe7\x94\xbb\xe9\x9d\xa2\xe5\xb7\xb2\xe8\xbf\x9e\xe6\x8e\xa5';};visionCamera.onerror=()=>{visionCameraStatus.textContent='\xe7\x9b\xb8\xe6\x9c\xba\xe6\x9a\x82\xe4\xb8\x8d\xe5\x8f\xaf\xe7\x94\xa8\xef\xbc\x8c\xe6\xad\xa3\xe5\x9c\xa8\xe9\x87\x8d\xe8\xbf\x9e\xe2\x80\xa6';visionCamera.removeAttribute('src');if(!visionCameraClosed&&!document.hidden)visionCameraTimer=setTimeout(startVisionCamera,1200);};visionCamera.src='/stream/color.mjpg?live='+Date.now();}\nfunction stopVisionCamera(){clearTimeout(visionCameraTimer);visionCamera.removeAttribute('src');}\n", b"let visionRequest=null,visionUrl=null,visionGeneration=0;\nasync function startVisionCamera(){\n if(visionCameraClosed||document.hidden||visionRequest)return;\n clearTimeout(visionCameraTimer);const generation=visionGeneration;\n const request=new AbortController();visionRequest=request;const timeout=setTimeout(()=>request.abort(),2500);\n try{\n  const response=await fetch('/api/gimbal/frame',{cache:'no-store',signal:request.signal});\n  if(!response.ok)throw Error(response.status===401?'\xe8\xaf\xb7\xe5\x85\x88\xe7\x99\xbb\xe5\xbd\x95\xe6\x8e\xa7\xe5\x88\xb6\xe7\xb3\xbb\xe7\xbb\x9f':'\xe4\xba\x91\xe5\x8f\xb0\xe7\x94\xbb\xe9\x9d\xa2\xe6\x9a\x82\xe4\xb8\x8d\xe5\x8f\xaf\xe7\x94\xa8');\n  const frame=await response.blob();if(frame.type!=='image/jpeg'||!frame.size)throw Error('\xe4\xba\x91\xe5\x8f\xb0\xe7\x94\xbb\xe9\x9d\xa2\xe6\xa0\xbc\xe5\xbc\x8f\xe9\x94\x99\xe8\xaf\xaf');\n  if(document.hidden||visionCameraClosed||generation!==visionGeneration)return;\n  const next=URL.createObjectURL(frame),previous=visionUrl;visionUrl=next;\n  visionCamera.onload=()=>{if(previous)URL.revokeObjectURL(previous);};visionCamera.src=next;\n  visionCameraStatus.textContent='\xe4\xba\x91\xe5\x8f\xb0\xe5\xae\x9e\xe6\x97\xb6\xe7\x94\xbb\xe9\x9d\xa2 \xc2\xb7 '+new Date().toLocaleTimeString();\n }catch(error){if(generation===visionGeneration&&!document.hidden){visionCameraStatus.textContent='\xe4\xba\x91\xe5\x8f\xb0\xe8\xbf\x9e\xe6\x8e\xa5\xe4\xb8\xad\xe6\x96\xad\xef\xbc\x8c\xe6\xad\xa3\xe5\x9c\xa8\xe9\x87\x8d\xe8\xaf\x95\xe2\x80\xa6';visionCamera.removeAttribute('src');}}\n finally{clearTimeout(timeout);visionRequest=null;if(!visionCameraClosed&&!document.hidden)visionCameraTimer=setTimeout(startVisionCamera,400);}\n}\nfunction stopVisionCamera(){visionGeneration++;clearTimeout(visionCameraTimer);visionRequest?.abort();visionCamera.removeAttribute('src');if(visionUrl){URL.revokeObjectURL(visionUrl);visionUrl=null;}}\n", 1)
-                    raw = raw.replace(b'<strong>\xe7\x9b\xb8\xe6\x9c\xba\xe8\xa7\x86\xe9\x87\x8e</strong>', b'<strong>\xe4\xba\x91\xe5\x8f\xb0\xe5\xae\x9e\xe6\x97\xb6\xe7\x94\xbb\xe9\x9d\xa2</strong>', 1)
+                    raw = INDEX_HTML.replace('</head>', APP_STYLE+'</head>').replace('<!-- APP_HEADER -->', app_header('studio')).replace('<!-- ARM_PANEL -->', ARM_HEADER_HTML).replace('<!-- ARM_LIVE_PANEL -->', ARM_CONTROL_HTML).replace('<!-- HAND_EYE_CORRECTION -->', HAND_EYE_CORRECTION_HTML).replace('<!-- PHOTO_PANEL -->', PHOTO_HTML).replace('<!-- XYZ_PANEL -->', XYZ_HTML + ARM_SCRIPT_HTML).replace('<!-- CHASSIS_PANEL -->', '').replace('<!-- WORKFLOW_PANEL -->', '').encode('utf-8')
+                    # Gimbal markup/script come from static/gimbal_ui-1.html via use_arm_camera.
                     from agx_studio_web.arm_camera_panel import use_arm_camera
                     raw = use_arm_camera(raw)
                     raw = node.security.render_html(raw)
@@ -498,7 +508,8 @@ class ValveWebNode(Node):
                     self.send_header('Cache-Control', 'no-store')
                     self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw); return
                 if path == '/dog-ops':
-                    raw = DOG_OPS_HTML.encode('utf-8')
+                    embedded = parse_qs(urlparse(self.path).query).get('embed') == ['execution']
+                    raw = (execution_panel_html() if embedded else DOG_OPS_HTML).encode('utf-8')
                     raw = node.security.render_html(raw)
                     self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
                     self.send_header('Cache-Control', 'no-store')
@@ -512,7 +523,8 @@ class ValveWebNode(Node):
                     return
                 if path == '/hm-motor':
                     try:
-                        raw = node.security.render_html(style_motor_page(motor_request('/')))
+                        embedded = parse_qs(urlparse(self.path).query).get('embed') == ['arm']
+                        raw = node.security.render_html(style_motor_page(motor_request('/'), embedded=embedded))
                         self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
                         self.send_header('Cache-Control', 'no-store'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
                     except Exception as exc:

@@ -26,6 +26,15 @@ def velocity_frame(value):
         'angular':{'x':0.,'y':0.,'z':value['angular']['z']}}}
 
 ZERO=velocity_frame({'linear':{'x':0.,'y':0.},'angular':{'z':0.}})
+
+def joystick_velocity(data):
+    values = [data.get(k) for k in ('vx','vy','wz')]
+    if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in values):
+        raise ValueError('摇杆速度无效')
+    x,y,z = values
+    if math.hypot(x,y) > .500001 or abs(z) > .5:
+        raise ValueError('摇杆速度超出上限')
+    return {'linear':{'x':x,'y':y},'angular':{'z':z}}
 HOLD_LEASE_SECONDS=1.5
 MAX_HOLD_SECONDS=300
 
@@ -41,7 +50,8 @@ class ChassisDirection:
             return {'ok':True,'connected':connected,'active':bool(self.worker and self.worker.is_alive()),
                     'phase':self.phase,'message':self.message if connected else '请先在机器狗移动操作页连接底盘',
                     'client':self.job['client'] if self.job else None,'seq':self.job['seq'] if self.job else None,
-                    'report':dict(self.report)}
+                    'report':dict(self.report),
+                    'posture_feedback':getattr(self.node.chassis, 'posture_feedback', None)}
 
     def command(self,data):
         client=data.get('client');seq=data.get('seq');action=data.get('action')
@@ -58,14 +68,25 @@ class ChassisDirection:
                 if self.job and not self.job['cancel'].is_set() and client==self.job['client'] and seq==self.job['seq']:
                     self.job['seen']=time.monotonic()
                 return self.snapshot()
-            if action!='start':raise ValueError('不支持的遥控操作')
-            command=velocity(data)
+            if action not in ('start','joystick'):raise ValueError('不支持的遥控操作')
+            analog=action=='joystick'
+            command=joystick_velocity(data) if analog else velocity(data)
             if seq<=self.cancelled.get(client,-1):raise ValueError('按键已松开，本次操作已取消')
+            if analog and self.job and self.worker and self.worker.is_alive() and self.job.get('analog') and client==self.job['client'] and seq==self.job['seq'] and not self.job['cancel'].is_set():
+                frame=data.get('frame')
+                if type(frame) is not int or frame<=self.job['frame']:raise ValueError('摇杆数据已过期')
+                self.job.update(command=velocity_frame(command),seen=time.monotonic(),frame=frame)
+                self.report['requested']=command
+                return self.snapshot()
+            if analog and self.job and client==self.job['client'] and seq<=self.job['seq']:
+                raise ValueError('摇杆会话已结束，请回中后重新操作')
             if self.worker and self.worker.is_alive():raise ValueError('已有遥控操作，请先松开并等待停止')
             if not getattr(self.node.chassis.client,'token',None):raise ValueError('请先连接底盘')
+            if analog and (type(data.get('frame')) is not int or data['frame']<0):raise ValueError('摇杆帧序号无效')
             now=time.monotonic()
             job={'client':client,'seq':seq,'seen':now,'started':now,'safe_at':0.,'cancel':threading.Event(),'ready':threading.Event(),
                  'error':None,'command':velocity_frame(command),'chassis_client':self.node.chassis.client}
+            job.update(analog=analog,lease=.6 if analog else HOLD_LEASE_SECONDS,frame=data.get('frame',0))
             self.report={'seq':seq,'requested':command,'sent_frames':0,'output_frames':0,'nonzero_output_frames':0}
             self.job=job;self.phase='checking';self.message='正在检查底盘连接和操作状态'
             self.worker=threading.Thread(target=self._run,args=(job,),daemon=True,name='chassis-direction')
@@ -108,7 +129,7 @@ class ChassisDirection:
     @staticmethod
     def alive(job,now):
         return (not job['cancel'].is_set() and
-                now-job['seen']<=HOLD_LEASE_SECONDS and
+                now-job['seen']<=job.get('lease',HOLD_LEASE_SECONDS) and
                 now-job['started']<=MAX_HOLD_SECONDS)
 
     def _run(self,job):

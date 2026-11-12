@@ -27,7 +27,9 @@ class DogOpsWeb:
         point_id = job['profile']['points'][job['point_index']]['waypoint_id']
         state = self.bridge.chassis_state()
         pose = state.get('pose') or {}
-        nav = state.get('nav_serial') or {}
+        # Use the same fresh SDK arrival evidence as poll/confirm; otherwise an
+        # SDK-only arrival advances poll and is immediately rejected here.
+        nav = self.ops._arrival_feedback(job, state)
         if nav.get('target_id') != point_id or nav.get('arrived') is not True:
             raise WorkflowError('底盘到达反馈已变化')
         if not isinstance(pose.get('time'), (int, float)) or abs(time.time() - pose['time']) > 5:
@@ -39,6 +41,7 @@ class DogOpsWeb:
                    (pose.get('x'), pose.get('y'), coords.get('x'), coords.get('y'))):
             raise WorkflowError('缺少实时定位或目标坐标，不能自动确认到达')
         tolerance = max(.2, min(.35, float(target.get('distance_tolerance') or .1) + .1))
+        tolerance = job['profile']['points'][job['point_index']].get('distance_tolerance', tolerance)
         if math.hypot(pose['x'] - coords['x'], pose['y'] - coords['y']) > tolerance:
             raise WorkflowError('底盘报告到达，但定位位置偏离工作点')
 

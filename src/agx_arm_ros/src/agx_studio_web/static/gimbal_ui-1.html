@@ -1,0 +1,79 @@
+<div id="gimbalControls" class="gimbal-panel">
+  <div class="gimbal-head">
+    <strong>云台方向与开机位置</strong>
+    <small>每次点击微调 2°。保存时读取云台当前实际角度，不会立刻转动。</small>
+  </div>
+  <div class="gimbal-pad" role="group" aria-label="云台微调">
+    <span></span>
+    <button type="button" data-gimbal="up">↑ 上仰</button>
+    <span></span>
+    <button type="button" data-gimbal="left">← 左转</button>
+    <button type="button" data-gimbal="stop" class="stop">停止云台</button>
+    <button type="button" data-gimbal="right">右转 →</button>
+    <span></span>
+    <button type="button" data-gimbal="down">↓ 下俯</button>
+  </div>
+  <div class="gimbal-actions">
+    <button type="button" data-gimbal="save_home">保存当前位置并设为开机位</button>
+    <button type="button" data-gimbal="restore_home">回到保存位置</button>
+    <button type="button" data-gimbal="disable_home">关闭开机回位</button>
+  </div>
+  <p id="gimbalSavedState" class="hint" role="status">正在读取保存位置…</p>
+  <p id="gimbalControlState" class="hint" role="status">开机回位仅在设备重新启动时执行一次；刷新网页不会触发转动。</p>
+</div>
+<script>
+(()=>{
+const panel=document.getElementById('gimbalControls');
+if(!panel||panel.dataset.bound==='1')return;
+panel.dataset.bound='1';
+const status=document.getElementById('gimbalControlState');
+const saved=document.getElementById('gimbalSavedState');
+let pending=0;
+function setBusy(on){
+  panel.querySelectorAll('[data-gimbal]').forEach(x=>{
+    if(x.dataset.gimbal==='stop')return;
+    x.disabled=on;
+    x.title=on?'正在处理上一条云台请求，请稍候':'';
+  });
+}
+async function readHome(){
+  try{
+    const r=await fetch('/api/gimbal/home',{cache:'no-store'});
+    const j=await r.json();
+    if(!r.ok||!j.ok)throw Error('读取失败');
+    const h=j.data;
+    saved.textContent=h.saved
+      ?`已保存：水平 ${h.yaw}° · 俯仰 ${h.pitch}° · 开机回位${h.enabled?'开启':'关闭'}`
+      :'尚未保存开机位';
+  }catch(e){
+    saved.textContent='当前不是实时状态：保存位置暂不可读，请刷新后重试';
+  }
+}
+panel.querySelectorAll('[data-gimbal]').forEach(b=>b.onclick=async()=>{
+  const action=b.dataset.gimbal;
+  if(pending&&action!=='stop')return;
+  pending++;
+  setBusy(true);
+  status.textContent='正在处理云台请求…';
+  try{
+    const r=await fetch('/api/gimbal/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+    const j=await r.json();
+    if(!r.ok||!j.ok)throw Error(j.message||'请求失败');
+    status.textContent=action==='save_home'
+      ?'当前位置已保存，下次设备开机时会自动恢复一次'
+      :action==='disable_home'
+        ?'已关闭开机自动回位'
+        :action==='stop'
+          ?'停止请求已接受'
+          :'转动请求已接受，请观察云台实际位置';
+    if(action.includes('home'))await readHome();
+  }catch(e){
+    status.textContent='云台操作失败：'+e.message;
+  }finally{
+    pending--;
+    if(!pending)setBusy(false);
+  }
+});
+readHome();
+})();
+</script>

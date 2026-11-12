@@ -165,6 +165,46 @@ class MotorController(SessionRecovery):
             if cmd=='heartbeat':
                 if data.get('client')==self.owner:self.heartbeat_at=time.monotonic()
                 return
+            if cmd=='rc_velocity':
+                if data.get('site_safe') is not True:raise ValueError('请确认电机转动空间安全、急停可用')
+                if not self.enabled_requested or data.get('client')!=self.owner:
+                    raise ValueError('遥控调速必须属于当前已使能会话')
+                if self._recover_stop or self.parameter_queue or self.pending:
+                    raise ValueError('电机恢复或参数读取中')
+                f=self._fresh();limits=self.limits();now=time.monotonic()
+                if not f.get('enabled') or now-self.feedback_at>.5:
+                    raise ValueError('遥控调速需要新鲜的使能反馈')
+                if self.command and self.command['mode']!='rc_velocity':
+                    raise ValueError('其他动作正在运行')
+                if self.command and now-self.command['started']>=.5:
+                    self._stop('遥控指令超时');raise ValueError('请回中位重新使能')
+                rpm=number(data.get('rpm'))
+                max_rpm=number(data.get('max_rpm',10))
+                torque_stop=number(data.get('torque_stop_nm',20.001))
+                hardware_rpm=min(limits['v_max'],limits['p_max']/1.6)*60/6.283185307179586
+                if not .1<=max_rpm<=min(74.6,hardware_rpm):raise ValueError('最高转速超出电机允许范围')
+                if not .1<=torque_stop<=min(54,limits['t_max']):raise ValueError('停止扭矩超出电机允许范围')
+                if not -max_rpm<=rpm<=max_rpm:raise ValueError('速度超过遥控器设置的最高转速')
+                if self.command and (max_rpm,torque_stop)!=(self.command['max_rpm'],self.command['torque_stop_nm']):
+                    self._stop('运行中参数变化');raise ValueError('请关闭旋钮控制后修改参数')
+                if rpm==0:self._stop('遥控中位停止');return
+                velocity=rpm*6.283185307179586/60
+                pack_control(0,velocity,0,2.001,0,limits)
+                if self.command and self.command['target_velocity']*velocity<0:
+                    self._stop('遥控换向需要回中位');raise ValueError('请回中位后换向')
+                if not self.command:
+                    self.operation=RotationJob(dict(finish_mode='time',rpm=abs(rpm),
+                        direction='positive' if rpm>0 else 'negative',
+                        torque_stop_nm=torque_stop,kd=2.001),limits,f,now,continuous=True)
+                    self.command=dict(mode='rc_velocity',position=0,velocity=0.,kp=0,kd=2.001,torque=0.,
+                                      started=now,seconds=.5,ramp_at=now,target_velocity=velocity,
+                                      max_rpm=max_rpm,torque_stop_nm=torque_stop)
+                    self.last_stop_reason=None
+                    self.event(f'启动 G11 比例调速：最高 {max_rpm:g} rpm，停止扭矩 {torque_stop:g} Nm，500ms 指令超时')
+                self.command.update(started=now,target_velocity=velocity)
+                self.operation.rpm=abs(rpm)
+                self.heartbeat_at=now
+                return
             if cmd in ('clear_error','zero'):
                 if self.enabled_requested or self.command:raise ValueError('请先停止并进入待机')
                 if data.get('confirmed') is not True:raise ValueError('请确认操作；置零会改变输出轴零点')
@@ -253,20 +293,40 @@ class MotorController(SessionRecovery):
             return
         try:
             f=self._fresh();self.limits()
+            if self.command and self.command['mode']=='rc_velocity':
+                if (not f.get('enabled') or now-self.feedback_at>.5
+                        or max(f['mos_temperature_c'],f['rotor_temperature_c'])>=60
+                        or abs(f['torque_nm'])>=self.command['torque_stop_nm']
+                        or abs(f['velocity_rad_s'])>self.command['max_rpm']*1.5*6.283185307179586/60):
+                    raise ValueError('G11 反馈、温度、扭矩或速度保护停止: '+json.dumps(dict(
+                        enabled=f.get('enabled'),age_s=now-self.feedback_at,
+                        mos_c=f['mos_temperature_c'],rotor_c=f['rotor_temperature_c'],
+                        torque_nm=f['torque_nm'],rpm=f['velocity_rad_s']*60/6.283185307179586)))
             if self.operation and self.operation.running:
                 reason=self.operation.observe(f,self.feedback_at,now)
                 if reason:self._stop(reason);return
             if now-self.heartbeat_at>1.5:raise ValueError('页面控制心跳失联')
-            if now-self.last_query>.2:
+            query_period=.01 if self.command and self.command['mode']=='rc_velocity' else .2
+            if now-self.last_query>query_period:
                 self._send(0x7FF,read_status(self.motor_id));self.last_query=now
             c=self.command
             if not c:return
             if now-c['started']>=c['seconds']:self._stop('调试时长结束');return
-            if now-self.last_send<.05:return
+            send_period=.01 if c['mode']=='rc_velocity' else .05
+            if now-self.last_send<send_period:return
             pos=c['position']
             if c['mode']=='position':
                 delta=pos-c['start_position'];travel=min(abs(delta),c['speed']*(now-c['started']))
                 pos=c['start_position']+(travel if delta>=0 else -travel)
+            if c['mode']=='rc_velocity':
+                step=5*6.283185307179586/60*min(.1,max(0,now-c['ramp_at']))
+                delta=c['target_velocity']-c['velocity']
+                c['velocity']+=max(-step,min(step,delta))
+                c['ramp_at']=now
+                self.operation.velocity=c['velocity']
+                if self.operation.sign*f['velocity_rad_s']>abs(c['velocity'])+.03:
+                    self.operation.assist=0.
+                c['torque']=self.operation.control_torque(f,now)
             if c['mode']=='rotation':c['torque']=self.operation.control_torque(f,now)
             self._send(self.motor_id,pack_control(pos,c['velocity'],c['kp'],c['kd'],c['torque'],self.limits()))
             self.last_send=now

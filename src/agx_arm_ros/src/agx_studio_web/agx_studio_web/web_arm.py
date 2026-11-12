@@ -184,6 +184,13 @@ class WebArm(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.Bridge):
                        browser_clock='untrusted_client')
         from agx_studio_common.speed_limits import validate_web_command
         validate_web_command(data)
+        if data.get('cmd') in ('jog_start','jog_heartbeat') and 'joystick_space' in data:
+            from agx_arm_bridge.joystick_vector import vector_command
+            vector_command(data)
+            for key,limit in (('speed_mm_s',12.5),('speed_deg_s',7.5)):
+                value=data.get(key)
+                if type(value) not in (int,float) or not 0 < value <= limit:
+                    raise ValueError('机械臂摇杆速度超出范围')
         if self.effector_type == "none" and data.get("cmd") in ("workflow_gripper", "workflow_gripper_preview"):
             raise ValueError("未安装末端执行器")
         if getattr(self, 'stop_verifying', False) and data.get('cmd') not in ('stop', 'disable', 'jog_stop', 'jog_heartbeat', 'xyz_heartbeat', 'saved_pose_heartbeat'):

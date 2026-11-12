@@ -1,7 +1,7 @@
 """Explicit, resumable workflow for chassis, camera and arm operations.
 
-The bridge is supplied by the host Web process. Reading status never starts motion;
-only start_job/confirm methods can submit a motion command.
+The bridge is supplied by the host Web process. Authorized tasks advance through
+start_job/confirm and poll; status snapshots alone never start a task.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 
 from agx_task_workflow.point_valve_task import validate_valve
+from agx_chassis_bridge.execution_feedback import run_feedback
 
 class WorkflowError(ValueError):
     pass
@@ -46,6 +47,7 @@ ACTIVE = {
     "navigating", "confirm_arrival", "confirm_arm", "arm_running",
     "confirm_point", "confirm_retract", "arm_retracting", "confirm_travel",
     "waiting_localization", "valve_running",
+    "point_stopping_navigation", "point_posture_running", "confirm_point_posture", "point_relocalizing",
 }
 TERMINAL = {"done", "failed", "cancelled"}
 
@@ -80,8 +82,20 @@ def validate_profile(raw: dict[str, Any]) -> dict[str, Any]:
         raise WorkflowError("至少选择一个、最多 50 个工作点")
     cleaned = []
     for item in points:
-        if not isinstance(item, dict) or set(item) - {"waypoint_id", "camera", "arm", "valve"}:
+        if not isinstance(item, dict) or set(item) - {"waypoint_id", "camera", "arm", "valve", "posture", "posture_confirm", "distance_tolerance", "angle_tolerance"}:
             raise WorkflowError("工作点配置格式错误")
+        tolerances = {}
+        for key, maximum, label in [('distance_tolerance', 10., '位置容差（米）'), ('angle_tolerance', 180., '角度容差（度）')]:
+            value = item.get(key)
+            if value is not None:
+                if isinstance(value, bool) or not isinstance(value, (int,float)) or not math.isfinite(value) or not 0 < value <= maximum:
+                    raise WorkflowError(f'{label}必须大于 0 且不超过 {maximum:g}')
+                tolerances[key] = float(value)
+        posture = item.get('posture', 'none')
+        if posture not in ('none', 'stand', 'sit'):
+            raise WorkflowError('到点姿态必须选择保持不变、站立或坐下')
+        if not isinstance(item.get('posture_confirm', False), bool):
+            raise WorkflowError('姿态现场确认开关必须是布尔值')
         waypoint_id = _int_id(item.get("waypoint_id"), "工作点 ID")
         camera = item.get("camera") or {}
         arm = item.get("arm") or {}
@@ -119,7 +133,7 @@ def validate_profile(raw: dict[str, Any]) -> dict[str, Any]:
             if arm_action != 'saved_pose':raise WorkflowError('自动阀门作业必须先到阀门识别位置')
             if not camera.get('start'):raise WorkflowError('自动阀门作业必须启用相机')
         cleaned.append({
-            "waypoint_id": waypoint_id, "valve": valve,
+            "waypoint_id": waypoint_id, "valve": valve, "posture": posture, "posture_confirm": item.get('posture_confirm', False), **tolerances,
             "camera": {"start": camera.get("start", False), "valve_detection": camera.get("valve_detection", False)},
             "arm": {"steps": copy.deepcopy(steps), "action": arm_action, "pose_name": pose_name if arm_action == "saved_pose" else "",
                     "return_initial_after": arm.get("return_initial_after", False),
@@ -388,7 +402,7 @@ class DogOps:
                        if int(item["id"]) == point_id), None)
             if not wp or wp.get("is_active") is False:
                 raise WorkflowError("下一任务工作点已停用或不在地图中")
-            result = self.bridge.chassis_command("goto", map_id=batch["map_id"], waypoint_id=point_id)
+            result = self.bridge.chassis_command("goto", map_id=batch["map_id"], waypoint_id=point_id, **self._point_tolerances(following['profile']['points'][0]))
             following.update(auto_mode=True, auto_authorized=True, phase="navigating", point_index=0,
                              phase_started_at=time.time(), nav_start_pose=pose, queue_run_id=batch["id"])
             if next_id in self.queue_order:
@@ -485,11 +499,15 @@ class DogOps:
                     localization=state.get('localization'))
         return True
 
-    def _goto_next_point(self, job, state, waypoint_id):
+    @staticmethod
+    def _point_tolerances(point):
+        return {key:point[key] for key in ('distance_tolerance','angle_tolerance') if point.get(key) is not None}
+
+    def _goto_next_point(self, job, state, point):
         if self._wait_before_next_navigation(job, state):
             return True, None
         try:
-            return False, self.bridge.chassis_command('goto', map_id=job['profile']['map_id'], waypoint_id=waypoint_id)
+            return False, self.bridge.chassis_command('goto', map_id=job['profile']['map_id'], waypoint_id=point['waypoint_id'], **self._point_tolerances(point))
         except ValueError as exc:
             if not str(exc).startswith('SLAM '):
                 raise
@@ -534,6 +552,8 @@ class DogOps:
                 return copy.deepcopy(job)
             stand = []
             for task in self.bridge.chassis_tasks():
+                if task.get("runnable") is not True or task.get("lifecycle") == "legacy":
+                    continue
                 blocks = ((task.get("program") or {}).get("blocks") or {}).get("blocks") or []
                 if len(blocks) == 1 and blocks[0].get("type") == "robot_stand" and not blocks[0].get("next") and not blocks[0].get("inputs"):
                     stand.append(task)
@@ -568,8 +588,92 @@ class DogOps:
             job['arrival_diagnostic']={'error':str(exc)}
         return nav
 
+    def _begin_point_posture(self, job, posture, resume='work'):
+        arm = self.bridge.arm_status()
+        if arm.get('travel_ready') is not True or arm.get('busy') or arm.get('fault_code', 0):
+            raise WorkflowError('切换站立/坐下前，机械臂必须已收纳且反馈正常')
+        job.update(phase='point_stopping_navigation', phase_started_at=time.time(),
+                   point_posture=posture, posture_resume=resume)
+        try:
+            self.bridge.chassis_command('stop')
+            self.bridge.chassis_command('stop_nav')
+        except Exception as exc:
+            job.update(phase='failed', error='停止导航失败，未执行姿态动作：'+str(exc))
+            self._event(job, job['error'])
+            return
+        self._event(job, '等待导航停止后执行点位姿态', posture=posture)
+
+    def _start_point_work(self, job):
+        point = job['profile']['points'][job['point_index']]
+        if point['camera']['start']:
+            self.bridge.camera_action('start_camera')
+        if point['camera']['valve_detection'] and not point.get('valve', {}).get('enabled'):
+            self.bridge.camera_action('start_detector')
+        job['phase'] = 'confirm_arm' if point['arm']['action'] == 'saved_pose' else 'confirm_point'
+        self._event(job, '点位准备完成，等待机械臂空间或本点任务确认', waypoint_id=point['waypoint_id'])
+
+    def _stand_before_travel(self, job, resume):
+        following = job['point_index']+1 < len(job['profile']['points']) or self._batch_has_next(job)
+        if following and job.get('confirmed_point_posture') == 'sit':
+            self._begin_point_posture(job, 'stand', resume)
+            return True
+        return False
+
+    def _poll_point_posture(self, job, state):
+        elapsed = time.time()-job['phase_started_at']
+        phase = job['phase']
+        try:
+            self._check_battery(state, job['profile']['minimum_soc_percent'])
+            if phase == 'point_stopping_navigation':
+                if state.get('running') is False and (state.get('nav_serial') or {}).get('active') is False:
+                    arm = self.bridge.arm_status()
+                    if arm.get('travel_ready') is not True or arm.get('busy') or arm.get('fault_code', 0):
+                        raise WorkflowError('姿态动作前机械臂收纳状态变化')
+                    result = self.bridge.chassis_command(job['point_posture'])
+                    job.update(phase='point_posture_running', phase_started_at=time.time(),
+                               point_posture_run_id=result.get('run_id'))
+                    self._event(job, '点位姿态请求已接受，等待本次执行反馈', posture=job['point_posture'])
+                elif elapsed > 20:
+                    raise WorkflowError('导航停止反馈超时，未执行姿态动作')
+            elif phase == 'point_posture_running':
+                try:
+                    run, read_error = self.bridge.chassis_current_run(), False
+                except Exception:
+                    run, read_error = {}, True
+                feedback = run_feedback(job.get('point_posture_run_id'), run, elapsed, read_error)
+                job['execution_feedback'] = feedback
+                if feedback['phase'] == 'software_complete':
+                    job['phase'] = 'confirm_point_posture'
+                    if job['profile']['points'][job['point_index']].get('posture_confirm', False):
+                        self._event(job, '姿态任务软件完成，请现场确认实际站立或坐下')
+                    else:
+                        self._event(job, '本次姿态任务 SDK 反馈完成，按配置自动继续')
+                        self.confirm(job['id'], True)
+                elif feedback['phase'] in ('failed', 'unconfirmed'):
+                    raise WorkflowError(feedback['message'])
+            elif phase == 'point_relocalizing':
+                pose = state.get('pose') or {}
+                fresh = all(isinstance(pose.get(k), (int,float)) and not isinstance(pose[k], bool) and math.isfinite(pose[k]) for k in ('x','y','yaw','time')) and 0 <= time.time()-pose['time'] <= 5 and pose['time'] >= job['phase_started_at']
+                if state.get('running') and state.get('map_id') == job['profile']['map_id'] and fresh and (state.get('localization') or {}).get('valid') is True:
+                    point = job['profile']['points'][job['point_index']]
+                    wp = next((p for p in self.bridge.chassis_map(state['map_id']).get('waypoints', []) if p['id'] == point['waypoint_id']), {})
+                    target = wp.get('point') or {}
+                    if not all(isinstance(target.get(k), (int,float)) and math.isfinite(target[k]) for k in ('x','y')) or math.hypot(pose['x']-target['x'],pose['y']-target['y']) > point.get('distance_tolerance', .35):
+                        raise WorkflowError('姿态切换后定位偏离工作点，请重新核对')
+                    if (state.get('nav_serial') or {}).get('active'):
+                        raise WorkflowError('姿态切换后底盘仍在移动')
+                    if job['posture_resume'] == 'work':
+                        self._start_point_work(job)
+                    else:
+                        job['phase'] = job['posture_resume']
+                elif elapsed > 90:
+                    raise WorkflowError('姿态切换后定位恢复超时，未继续作业或导航')
+        except Exception as exc:
+            job.update(phase='failed', error=str(exc))
+            self._event(job, '点位姿态流程中止', error=str(exc))
+
     def poll(self, job_id: str) -> dict[str, Any]:
-        """Observe progress; only stop commands may be sent on a failed guard."""
+        """Advance an authorized task; failed guards never start a new action."""
         with self._lock:
             job = self.jobs.get(job_id)
             if not job:
@@ -585,14 +689,17 @@ class DogOps:
                 job["phase"], job["error"] = "failed", str(exc)
                 self._event(job, "底盘连接或急停异常", error=str(exc))
                 return copy.deepcopy(job)
-            if phase == 'waiting_localization':
+            if phase in {'point_stopping_navigation', 'point_posture_running', 'point_relocalizing'}:
+                self._poll_point_posture(job, state)
+            elif phase == 'waiting_localization':
                 job['localization_diagnostic'] = state.get('localization')
                 if self._next_localization_ready(state) and state.get('running') and state.get('map_id') == job['profile']['map_id']:
                     pose = state.get('pose') or {}
                     wp = next((p for p in self.bridge.chassis_map(state['map_id']).get('waypoints', [])
                                if p['id'] == job['profile']['points'][job['point_index']]['waypoint_id']), None)
                     point = (wp or {}).get('point') or {}
-                    if not all(isinstance(point.get(k), (int,float)) and math.isfinite(point[k]) for k in ('x','y')) or math.hypot(pose['x']-point['x'],pose['y']-point['y']) > .35:
+                    tolerance = job['profile']['points'][job['point_index']].get('distance_tolerance', .35)
+                    if not all(isinstance(point.get(k), (int,float)) and math.isfinite(point[k]) for k in ('x','y')) or math.hypot(pose['x']-point['x'],pose['y']-point['y']) > tolerance:
                         job['phase'],job['error'] = 'failed','定位恢复后偏离已到工作点，请现场重新核对定位'
                         self._event(job, job['error'], pose=pose)
                     elif (state.get('nav_serial') or {}).get('active') or not self.bridge.arm_status().get('travel_ready'):
@@ -605,15 +712,22 @@ class DogOps:
                     job['phase'],job['error'] = 'failed','实时定位30秒未恢复，请恢复定位后重新开始；已完成点位不代表剩余点位完成'
                     self._event(job, job['error'], localization=state.get('localization'))
             elif phase == "standing":
-                run = self.bridge.chassis_current_run()
-                if run.get("run_id") == job.get("stand_run_id") and run.get("state") == "finished":
+                try:
+                    run = self.bridge.chassis_current_run()
+                    read_error = False
+                except Exception:
+                    run, read_error = {}, True
+                feedback = run_feedback(job.get('stand_run_id'), run,
+                                        time.time()-job.get('phase_started_at', time.time()), read_error)
+                job['execution_feedback'] = feedback
+                if feedback['phase'] == 'software_complete':
                     job["phase"] = "confirm_stand"
                     self._event(job, "站立任务软件完成，等待现场确认")
-                elif run.get("state") in ("failed", "cancelled", "error"):
+                elif feedback['phase'] == 'failed':
                     job["phase"], job["error"] = "failed", "站立任务失败"
                     self._event(job, "站立任务失败", run=run)
-                elif time.time() - job.get("phase_started_at", time.time()) > 20:
-                    job["phase"], job["error"] = "failed", "站立任务超时，未确认实际站稳"
+                elif feedback['phase'] == 'unconfirmed':
+                    job["phase"], job["error"] = "failed", feedback["message"]
                     self._event(job, "站立任务超时", run=run)
             elif phase == "localizing":
                 pose = state.get("pose") or {}
@@ -747,7 +861,7 @@ class DogOps:
             job = self.jobs.get(job_id)
             if not job or job["phase"] not in {
                 "confirm_stand", "confirm_localization", "confirm_arrival", "confirm_arm", "confirm_point",
-                "confirm_retract", "confirm_travel",
+                "confirm_retract", "confirm_travel", "confirm_point_posture",
             }:
                 raise WorkflowError("当前没有待确认的步骤")
             phase = job["phase"]
@@ -775,7 +889,16 @@ class DogOps:
             self._check_connected(state)
             if phase not in {'confirm_point', 'confirm_retract', 'confirm_travel'}:
                 self._check_battery(state, job["profile"]["minimum_soc_percent"])
-            if phase == "confirm_stand":
+            if phase == 'confirm_point_posture':
+                if state.get('running') or (state.get('nav_serial') or {}).get('active'):
+                    raise WorkflowError('确认姿态时导航状态发生变化，请先停止并核对')
+                # Automatic continuation requires the matched SDK completion above;
+                # optional on-site confirmation is independent of software completion.
+                job['confirmed_point_posture'] = job['point_posture']
+                result = self.bridge.chassis_command('start', map_id=job['profile']['map_id'])
+                job.update(phase='point_relocalizing', phase_started_at=time.time())
+                self._event(job, '姿态确认通过，恢复定位后继续', result=result)
+            elif phase == "confirm_stand":
                 result = self.bridge.chassis_command("start", map_id=job["profile"]["map_id"])
                 job["phase"] = "localizing"
                 job["phase_started_at"] = time.time()
@@ -784,7 +907,7 @@ class DogOps:
                 point = job["profile"]["points"][job["point_index"]]
                 if not state.get("running") or state.get("map_id") != job["profile"]["map_id"]:
                     raise WorkflowError("地图定位已停止或地图不匹配")
-                result = self.bridge.chassis_command("goto", map_id=job["profile"]["map_id"], waypoint_id=point["waypoint_id"])
+                result = self.bridge.chassis_command("goto", map_id=job["profile"]["map_id"], waypoint_id=point["waypoint_id"], **self._point_tolerances(point))
                 if run_all:
                     job["auto_authorized"] = True
                 job["phase"] = "navigating"
@@ -799,16 +922,10 @@ class DogOps:
                 # Arrival may have already ended the waypoint process. Keep localization running.
                 if nav.get("active") is not False:
                     self.bridge.chassis_command("stop")
-                if point["camera"]["start"]:
-                    self.bridge.camera_action("start_camera")
-                if point["camera"]["valve_detection"] and not point.get("valve",{}).get("enabled"):
-                    self.bridge.camera_action("start_detector")
-                if point["arm"]["action"] == "saved_pose":
-                    job["phase"] = "confirm_arm"
-                    self._event(job, "现场确认到位，相机任务已提交，等待机械臂展开确认", waypoint_id=point["waypoint_id"])
+                if point.get('posture', 'none') != 'none':
+                    self._begin_point_posture(job, point['posture'])
                 else:
-                    job["phase"] = "confirm_point"
-                    self._event(job, "现场确认到位，等待工作点任务完成确认", waypoint_id=point["waypoint_id"])
+                    self._start_point_work(job)
             elif phase == "confirm_arm":
                 if (state.get("nav_serial") or {}).get("active"):
                     raise WorkflowError("底盘仍在移动，机械臂不能展开")
@@ -835,6 +952,8 @@ class DogOps:
                         job["phase"] = "confirm_retract"
                         self._event(job, "请确认机械臂回到开机行走姿态的路径安全")
                         return copy.deepcopy(job)
+                if self._stand_before_travel(job, 'confirm_point'):
+                    return copy.deepcopy(job)
                 if next_index >= len(job["profile"]["points"]):
                     job["phase"] = "done"
                     self._event(job, "全部工作点已完成")
@@ -843,7 +962,7 @@ class DogOps:
                     self._check_battery(state, job['profile']['minimum_soc_percent'])
                     if not state.get("running") or state.get("map_id") != job["profile"]["map_id"]:
                         raise WorkflowError("地图定位已停止或地图不匹配")
-                    waiting, result = self._goto_next_point(job, state, point['waypoint_id'])
+                    waiting, result = self._goto_next_point(job, state, point)
                     if waiting:
                         return copy.deepcopy(job)
                     job["point_index"] = next_index
@@ -865,6 +984,8 @@ class DogOps:
                 arm = self.bridge.arm_status()
                 if arm.get("travel_ready") is not True:
                     raise WorkflowError("机械臂真实关节尚未到行走收纳姿态")
+                if self._stand_before_travel(job, 'confirm_travel'):
+                    return copy.deepcopy(job)
                 if job["point_index"] + 1 >= len(job["profile"]["points"]):
                     job["phase"] = "done"
                     self._event(job, "机械臂已回开机位置，全部工作点完成")
@@ -873,7 +994,7 @@ class DogOps:
                 self._check_battery(state, job['profile']['minimum_soc_percent'])
                 if not state.get("running") or state.get("map_id") != job["profile"]["map_id"]:
                     raise WorkflowError("地图定位已停止或地图不匹配")
-                waiting, result = self._goto_next_point(job, state, point['waypoint_id'])
+                waiting, result = self._goto_next_point(job, state, point)
                 if waiting:
                     return copy.deepcopy(job)
                 job["point_index"] += 1

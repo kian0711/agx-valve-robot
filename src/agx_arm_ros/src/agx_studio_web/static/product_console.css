@@ -1,0 +1,64 @@
+/* Product support tools; all motion controls retain their original gates. */
+.product-tools{max-width:1544px;margin:0 auto;padding:7px 0;display:flex;align-items:center;gap:8px;color:#64748b;font:12px/1.5 var(--ui-font,sans-serif)}
+.product-tools .product-release{margin-right:auto;font-variant-numeric:tabular-nums}
+.product-tools button{padding:4px 10px;min-height:30px;background:#fff;color:#334155;border:1px solid #dbe3ef;border-radius:6px;font:inherit;white-space:nowrap}
+.product-tools button:hover{background:#f1f5f9}
+.product-dialog{width:min(680px,calc(100vw - 32px));max-height:82vh;padding:24px;border:1px solid #dbe3ef;border-radius:14px;color:#263548;background:#fff;box-shadow:0 20px 70px #15243b40;font:14px/1.7 var(--ui-font,sans-serif);overflow:auto}
+.product-dialog::backdrop{background:#18263870}.product-dialog h2{font-size:20px;margin:0 0 12px}.product-dialog h3{font-size:15px;margin:18px 0 6px}.product-dialog p{color:#526175;margin:6px 0}.product-dialog ul{padding-left:22px}.product-dialog button{min-height:36px;padding:7px 14px;border:1px solid #dbe3ef;border-radius:7px;background:#f4f7fb;color:#263548;cursor:pointer}
+.product-dialog .product-close{float:right}.product-dialog .product-primary{background:#245be2;color:white;border-color:#245be2}
+.product-dialog .product-detail{background:#f5f7fb;padding:10px 12px;border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+.product-live-status{color:#526175;font-size:12px;padding:8px 0}.product-live-status[data-state=warning]{color:#9a5c00}.product-live-status:empty{display:none}
+.product-draft-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;padding:9px 12px;background:#f5f8ff;border:1px solid #e0e8f7;border-radius:8px;font-size:12px}
+.product-draft-row span{flex:1;min-width:150px}.product-draft-row button{font-size:12px;min-height:30px;padding:4px 9px}
+button[data-product-busy=true]{opacity:.6;cursor:wait;pointer-events:none}
+.product-progress{display:flex;gap:5px;list-style:none;padding:0;margin:14px 0 8px}.product-progress li{flex:1;min-width:0;padding:7px 3px;text-align:center;background:#f1f4f8;color:#64748b;border-radius:6px;font-size:12px}.product-progress li[aria-current=step]{background:#e8efff;color:#234fbd;font-weight:700;border:1px solid #b8ccff}.product-progress li[data-complete=true]{background:#edf7f2;color:#277249}
+.product-next{padding:10px 12px;border-left:3px solid #3968df;background:#f4f7ff;color:#334766;font-size:13px;line-height:1.6}.product-next[data-state=failed]{border-left-color:#c83b3b;background:#fff3f2;color:#a33030}.product-next[data-state=done]{border-left-color:#2d8a60;background:#edf8f2;color:#216446}
+#jobSummary{white-space:pre-line}#events:empty:before{content:'暂无执行记录。选择任务后在此查看。';display:block;padding:12px;color:#718096}
+.product-empty-option{color:#718096}
+@media(max-width:1600px){.product-tools{margin:0 28px}}@media(max-width:760px){.product-tools{margin:0 16px;gap:5px;flex-wrap:wrap}.product-tools .product-release{font-size:11px}.product-progress{flex-wrap:wrap}.product-progress li{flex:1 1 27%}.product-dialog{padding:18px}.product-draft-row{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+
+/* Studio product layout; motion gates stay in their original scripts. */
+.studio-page{--studio-safety-offset:88px}
+.studio-page main.studio-main{display:flex;flex-direction:column;gap:18px;padding-bottom:48px}
+.studio-page .console-header .eyebrow{display:none}
+.studio-page .console-title-row h1{font-size:clamp(28px,3vw,36px);letter-spacing:-1px}
+.studio-page .console-title-row p{color:#526175;font-size:15px;margin:6px 0 0}
+.studio-safety-bar{position:sticky;top:var(--studio-safety-offset,88px);z-index:9;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:0 0 14px;background:rgba(255,255,255,.96);border:1px solid #ead7d4;border-radius:12px;box-shadow:0 6px 20px rgba(80,20,16,.06);backdrop-filter:blur(12px)}
+.studio-safety-bar .emergency{margin-right:4px}
+.studio-safety-bar .studio-home-btn{background:#245be2}
+.studio-safety-bar .studio-home-btn:hover:not(:disabled){background:#1e4fc7}
+.studio-details{margin:12px 0;padding:10px 12px;border:1px solid #e5e5ea;border-radius:12px;background:#fbfbfd}
+.studio-details>summary{cursor:pointer;font-weight:600;color:#334155}
+.studio-details .hint,.studio-details .topic{font-size:12px;color:#6e6e73}
+.studio-kv{display:grid;gap:8px}
+.studio-page .vision-section .section-heading small,.studio-page .badge{display:none}
+.studio-page .camera-card .topic{display:none}
+.gimbal-panel{padding:12px 0 0;border-top:1px solid #dedfe4;margin-top:10px}
+.gimbal-head{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.gimbal-head small{color:#6e6e73;font-size:12px}
+.gimbal-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gimbal-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.studio-stale,.status.stale{background:#fff6e8;color:#9a5c00}
+#agx-web-login{width:min(420px,calc(100vw - 32px));padding:24px;border:1px solid #dbe3ef;border-radius:14px;background:#fff;color:#263548;box-shadow:0 20px 70px #15243b40;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+#agx-web-login::backdrop{background:#18263870}
+#agx-web-login h2{font-size:20px;margin:0 0 8px}
+#agx-web-login p{color:#526175;margin:6px 0}
+#agx-web-login input{width:100%;min-height:40px;padding:8px 10px;border:1px solid #d2d2d7;border-radius:10px}
+#agx-web-login button{margin-top:10px}
+.studio-page #arm .arm-header span{color:#6e6e73;font-size:13px}
+.studio-page #handeye-correction{order:4}
+@media(min-width:1100px){
+  .studio-page main.studio-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);align-items:start}
+  .studio-page #vision{grid-column:1;grid-row:1}
+  .studio-page #arm{grid-column:2;grid-row:1 / span 2}
+  .studio-page #arm-live-panel{grid-column:1;grid-row:2}
+  .studio-page #handeye-correction,.studio-page #saved-photos,.studio-page #xyz-move,.studio-page #detection,.studio-page .footer{grid-column:1 / -1}
+}
+@media(max-width:800px){
+  .studio-safety-bar{position:sticky;top:auto;bottom:0;z-index:20;margin:12px 0 0;border-radius:12px 12px 0 0}
+  .studio-page{scroll-padding-bottom:84px}
+  .studio-page .console-title-row h1{font-size:22px}
+}
+#savedPosePanel #goInitial:not(:disabled){background:#245be2;color:#fff;border-color:#245be2}
+#savedPosePanel #goInitial:not(:disabled):hover{background:#1e4fc7}
