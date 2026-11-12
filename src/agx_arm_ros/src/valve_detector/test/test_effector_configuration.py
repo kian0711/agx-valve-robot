@@ -80,7 +80,7 @@ def test_seed_uses_only_installed_joints(effector):
 @pytest.mark.parametrize('dry_run', [True, False])
 def test_absent_gripper_returns_rejection_without_io(method, dry_run):
     scope = methods('arm_bridge', ['_gripper_ready', method])
-    obj = SimpleNamespace(effector_type='none')
+    obj = SimpleNamespace(effector_type='none', emit=scope['emit'])
     obj._gripper_ready = lambda: scope['_gripper_ready'](obj)
     scope[method](obj, {'seq': 7, 'target_mm': 1.}, dry_run=dry_run)
     event = scope['emit'].call_args.args[0]
@@ -170,7 +170,7 @@ def test_workflow_absent_gripper_rejected_before_other_work(command):
 @pytest.mark.parametrize('effector', ['none', 'agx_gripper'])
 def test_web_visual_model_matches_site(effector):
     from ament_index_python.packages import get_package_share_directory
-    path = source_file('web_arm')
+    path = source_file('arm_model')
     tree = ast.parse(path.read_text())
     init = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == '__init__')
     block = next(n for n in init.body if isinstance(n, ast.Try) and any(

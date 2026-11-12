@@ -18,6 +18,6 @@ def test_fault_callback_cancels_active_hold(status,error,comm,holding,stop):
  fn=next(n for n in ast.walk(ast.parse(P.read_text())) if isinstance(n,ast.FunctionDef) and n.name=='_on_status')
  stopped=[];events=[];scope={'time':NS(monotonic=lambda:100.),'emit':events.append}
  exec(compile(ast.Module(body=[fn],type_ignores=[]),'status','exec'),scope)
- arm=NS(hold_active=holding,busy=None,_stop=lambda *a:stopped.append(a))
+ arm=NS(emit=events.append,hold_active=holding,busy=None,_stop=lambda *a:stopped.append(a))
  scope['_on_status'](arm,NS(arm_status=status,err_status=error,communication_status_joint=comm))
  assert bool(stopped)==stop

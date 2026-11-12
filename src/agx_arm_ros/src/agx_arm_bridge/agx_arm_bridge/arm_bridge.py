@@ -139,7 +139,13 @@ def joint_target(angles, joint, direction, step_deg):
 
 
 class Bridge(Node):
-    def __init__(self):
+    def emit(self, message):
+        """Publish to this arm's subscriber; command-line users retain stdout."""
+        sink = getattr(self, '_event_sink', None)
+        (emit if sink is None else sink)(message)
+
+    def __init__(self, *, event_sink=None):
+        self._event_sink = event_sink
         super().__init__("nero_tcp_local_gui_bridge")
         self.startup_mode = load_ros_mode(self.get_logger(), strict=False)
         site = load_site()
@@ -251,7 +257,7 @@ class Bridge(Node):
         abnormal = msg.arm_status != 0 or msg.err_status != 0 or any(msg.communication_status_joint)
         if abnormal and (self.hold_active or self.busy in ("executing", "verifying")):
             reason=f"机械臂驱动状态 {msg.arm_status}、故障码 {msg.err_status}，已请求停止"
-            emit({"type": "error", "message": reason})
+            self.emit({"type": "error", "message": reason})
             self._stop(reason)
 
     def _on_gripper(self, msg):
@@ -356,7 +362,7 @@ class Bridge(Node):
                 raise ValueError("每次夹爪开合最多 5 mm，请分次调整")
             frame = self._gripper_frame(target_mm, force_n)
             if dry_run:
-                emit({"type": "gripper", "state": "preview", "seq": seq,
+                self.emit({"type": "gripper", "state": "preview", "seq": seq,
                       "can_id": hex(frame.arbitration_id), "data": frame.data.hex(),
                       "target_mm": target_mm})
                 return
@@ -366,11 +372,11 @@ class Bridge(Node):
             self.gripper_final_mm = None
             self.gripper_deadline = time.monotonic() + 4.0
             self.gripper_stable_since = 0.0
-            emit({"type": "gripper", "state": "sent", "seq": seq,
+            self.emit({"type": "gripper", "state": "sent", "seq": seq,
                   "message": f"夹爪目标 {target_mm:.1f} mm / {force_n:.1f} N 已发送"})
         except Exception as exc:
             _exception_logger.warning('arm_bridge.Bridge.gripper_command: exception handled (details omitted)')
-            emit({"type": "gripper", "state": "rejected", "seq": seq, "message": str(exc)})
+            self.emit({"type": "gripper", "state": "rejected", "seq": seq, "message": str(exc)})
 
     def gripper_max_command(self, command, *, dry_run=False):
         seq = command.get("seq")
@@ -388,11 +394,11 @@ class Bridge(Node):
             if not 0.0 <= current_mm <= maximum_mm + 1.0:
                 raise ValueError("当前夹爪开口反馈超出设备最大行程")
             if dry_run:
-                emit({"type": "gripper", "state": "max_preview", "seq": seq,
+                self.emit({"type": "gripper", "state": "max_preview", "seq": seq,
                       "max_mm": maximum_mm, "current_mm": round(current_mm, 2)})
                 return
             if current_mm >= maximum_mm - 0.8:
-                emit({"type": "gripper", "state": "reached", "seq": seq,
+                self.emit({"type": "gripper", "state": "reached", "seq": seq,
                       "width_mm": round(current_mm, 2), "message": "夹爪已接近最大开口"})
                 return
             next_mm = min(maximum_mm, current_mm + 5.0)
@@ -402,11 +408,11 @@ class Bridge(Node):
             self.gripper_final_mm = maximum_mm
             self.gripper_deadline = time.monotonic() + 4.0
             self.gripper_stable_since = 0.0
-            emit({"type": "gripper", "state": "sent", "seq": seq,
+            self.emit({"type": "gripper", "state": "sent", "seq": seq,
                   "message": f"开始分段张开夹爪，目标最大 {maximum_mm:.0f} mm"})
         except Exception as exc:
             _exception_logger.warning('arm_bridge.Bridge.gripper_max_command: exception handled (details omitted)')
-            emit({"type": "gripper", "state": "rejected", "seq": seq, "message": str(exc)})
+            self.emit({"type": "gripper", "state": "rejected", "seq": seq, "message": str(exc)})
 
     def _hold_gripper(self):
         if self.gripper_busy and self.gripper_status is not None:
@@ -415,9 +421,9 @@ class Bridge(Node):
                     self._send_gripper_can(self.gripper_status.width * 1000.0, 0.5)
                 except Exception as exc:
                     _exception_logger.warning('arm_bridge.Bridge._hold_gripper: exception handled (details omitted)')
-                    emit({"type": "error", "message": f"夹爪停止请求失败：{exc}"})
+                    self.emit({"type": "error", "message": f"夹爪停止请求失败：{exc}"})
             else:
-                emit({"type": "error", "message": "夹爪反馈过期，无法可靠保持；请使用实体急停"})
+                self.emit({"type": "error", "message": "夹爪反馈过期，无法可靠保持；请使用实体急停"})
         self.gripper_busy = False
         self.gripper_target_mm = None
         self.gripper_final_mm = None
@@ -512,13 +518,13 @@ class Bridge(Node):
                                   self.tcp.pose.position.z]
             self.hold_origin_q = [self.tcp.pose.orientation.x, self.tcp.pose.orientation.y,
                                   self.tcp.pose.orientation.z, self.tcp.pose.orientation.w]
-            emit({"type": "jog", "state": "started", "seq": self.hold_seq,
+            self.emit({"type": "jog", "state": "started", "seq": self.hold_seq,
                   "message": "按住有效：正在规划连续运动轨迹"})
             self._plan_hold_trajectory()
         except Exception as exc:
             _safety_logger.error('arm_bridge.Bridge.start_hold: exception handled (details omitted)')
             self.hold_active = False
-            emit({"type": "jog", "state": "rejected", "seq": command.get('seq'), "message": str(exc)})
+            self.emit({"type": "jog", "state": "rejected", "seq": command.get('seq'), "message": str(exc)})
 
     def hold_heartbeat(self, command):
         if self.hold_active and int(command.get("seq", -1)) == self.hold_seq:
@@ -618,7 +624,7 @@ class Bridge(Node):
             self.plan_target({"seq": int(command["seq"]), "target": target})
         except Exception as exc:
             _exception_logger.warning('arm_bridge.Bridge.preview_hold: exception handled (details omitted)')
-            emit({"type": "plan", "ok": False, "seq": command.get("seq"), "message": str(exc)})
+            self.emit({"type": "plan", "ok": False, "seq": command.get("seq"), "message": str(exc)})
 
     def plan_target(self, command):
         seq = int(command["seq"])
@@ -656,14 +662,14 @@ class Bridge(Node):
             request.max_acceleration_scaling_factor = 1.0
             future = self.cartesian_service.call_async(request)
             future.add_done_callback(lambda done: self._plan_result(done, seq, command["target"], generation))
-            emit({"type": "progress", "message": "正在检查末端直线路径…"})
+            self.emit({"type": "progress", "message": "正在检查末端直线路径…"})
             return True
         except Exception as exc:
             _exception_logger.warning('arm_bridge.Bridge.plan_target: exception handled (details omitted)')
             self.busy = None
             self.preview_desired_duration = 0.0
             self.last_plan_error = str(exc)
-            emit({"type": "plan", "ok": False, "seq": seq, "message": str(exc)})
+            self.emit({"type": "plan", "ok": False, "seq": seq, "message": str(exc)})
             return False
 
     def _plan_result(self, future, seq, target, generation):
@@ -766,7 +772,7 @@ class Bridge(Node):
             display.trajectory_start.joint_state.position = list(self.plan_start.values())
             display.trajectory = [self.plan]
             self.visual_plan.publish(display)
-            emit({"type": "plan", "ok": True, "seq": seq,
+            self.emit({"type": "plan", "ok": True, "seq": seq,
                   "points": len(trajectory.points),
                   "duration_s": round(duration_s, 3),
                   "start_joints": len([name for name in self.plan_start if name in JOINT_LIMITS]),
@@ -779,7 +785,7 @@ class Bridge(Node):
             _safety_logger.error('arm_bridge.Bridge._plan_result: exception handled (details omitted)')
             self.plan = None
             self.preview_desired_duration = 0.0
-            emit({"type": "plan", "ok": False, "seq": seq, "message": str(exc)})
+            self.emit({"type": "plan", "ok": False, "seq": seq, "message": str(exc)})
             if self.hold_active:
                 self._stop(f"点动规划失败：{exc}")
 
@@ -811,10 +817,10 @@ class Bridge(Node):
             generation = self.operation_generation
             future = self.execute_action.send_goal_async(goal)
             future.add_done_callback(lambda done: self._execute_accepted(done, generation))
-            emit({"type": "progress", "message": "执行轨迹中，保持现场可急停"})
+            self.emit({"type": "progress", "message": "执行轨迹中，保持现场可急停"})
         except Exception as exc:
             _exception_logger.warning('arm_bridge.Bridge.execute_plan: exception handled (details omitted)')
-            emit({"type": "execute", "ok": False, "message": str(exc)})
+            self.emit({"type": "execute", "ok": False, "message": str(exc)})
 
     def _execute_accepted(self, future, generation):
         try:
@@ -835,7 +841,7 @@ class Bridge(Node):
             if generation != self.operation_generation:
                 return
             self.busy = None
-            emit({"type": "execute", "ok": False, "message": str(exc)})
+            self.emit({"type": "execute", "ok": False, "message": str(exc)})
             if self.hold_active:
                 self._stop(f"点动执行失败：{exc}")
 
@@ -850,11 +856,11 @@ class Bridge(Node):
             self.busy = "verifying"
             self.verify_deadline = time.monotonic() + 15.0
             self.verified_since = 0.0
-            emit({"type": "progress", "message": "控制器已结束，等待真实 TCP 到位…"})
+            self.emit({"type": "progress", "message": "控制器已结束，等待真实 TCP 到位…"})
         except Exception as exc:
             _exception_logger.warning('arm_bridge.Bridge._execute_result: exception handled (details omitted)')
             self.busy = None
-            emit({"type": "execute", "ok": False, "message": str(exc)})
+            self.emit({"type": "execute", "ok": False, "message": str(exc)})
             if self.hold_active:
                 self._stop(f"点动执行失败：{exc}")
 
@@ -885,9 +891,9 @@ class Bridge(Node):
         if not servo_only and self.stop_service.service_is_ready():
             self.stop_futures.append(self.stop_service.call_async(Empty.Request()))
         if was_holding:
-            emit({"type": "jog", "state": "stopped", "seq": hold_seq, "message": message})
+            self.emit({"type": "jog", "state": "stopped", "seq": hold_seq, "message": message})
         else:
-            emit({"type": "stopped", "message": message})
+            self.emit({"type": "stopped", "message": message})
 
     def pump(self):
         now = time.monotonic()
@@ -914,13 +920,13 @@ class Bridge(Node):
                             self.gripper_target_mm = next_mm
                             self.gripper_deadline = now + 4.0
                             self.gripper_stable_since = 0.0
-                            emit({"type": "gripper", "state": "progress",
+                            self.emit({"type": "gripper", "state": "progress",
                                   "width_mm": round(status.width * 1000.0, 2),
                                   "message": f"夹爪已到 {status.width * 1000.0:.1f} mm，继续到 {next_mm:.1f} mm"})
                         else:
                             self.gripper_busy = False
                             self.gripper_final_mm = None
-                            emit({"type": "gripper", "state": "reached",
+                            self.emit({"type": "gripper", "state": "reached",
                                   "width_mm": round(status.width * 1000.0, 2),
                                   "message": f"夹爪实测开口 {status.width * 1000.0:.2f} mm"})
                 else:
@@ -928,7 +934,7 @@ class Bridge(Node):
             except Exception as exc:
                 _exception_logger.warning('arm_bridge.Bridge.pump: exception handled (details omitted)')
                 self._hold_gripper()
-                emit({"type": "gripper", "state": "failed", "message": str(exc)})
+                self.emit({"type": "gripper", "state": "failed", "message": str(exc)})
         if self.hold_active:
             if now - self.hold_heartbeat_at > 1.5:
                 self._stop("按键心跳中断，已停止")
@@ -967,7 +973,7 @@ class Bridge(Node):
                     error = '位置误差 %.2f mm，姿态误差 %.2f°' % (
                         math.dist([p.x,p.y,p.z],target['p'])*1000,
                         math.degrees(orientation_distance([q.x,q.y,q.z,q.w],target['q'])))
-                emit({"type": "execute", "ok": False,
+                self.emit({"type": "execute", "ok": False,
                       "message": "控制器结束，15 秒核验未到位："+error})
                 if self.hold_active:
                     self._stop("点动目标未实际到位")
@@ -1009,7 +1015,7 @@ class Bridge(Node):
                         else:
                             from agx_studio_common.stop_trace import trace_stop
                             trace_stop(self, 'feedback_standstill', kind='planning')
-                            emit({"type": "execute", "ok": True, "message": "真实末端已到达目标附近"})
+                            self.emit({"type": "execute", "ok": True, "message": "真实末端已到达目标附近"})
                 else:
                     self.verified_since = 0.0
         # A bounded lease for the supervised XYZ final-target settling stage.
@@ -1023,7 +1029,7 @@ class Bridge(Node):
         self.last_telemetry = now
         pose = self.tcp.pose if self.tcp else None
         jog_aligned, jog_block_reason = self._arm_jog_alignment()
-        emit({
+        self.emit({
             "type": "telemetry",
             "fresh": now - self.tcp_at < 0.8 and now - self.joints_at < 0.8,
             "p": [pose.position.x, pose.position.y, pose.position.z] if pose else None,

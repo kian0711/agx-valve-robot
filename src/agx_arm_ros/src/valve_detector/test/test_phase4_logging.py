@@ -90,7 +90,7 @@ def test_every_broad_handler_has_context_logging():
             calls = [n for stmt in node.body for n in ast.walk(stmt) if isinstance(n, ast.Call)]
             # This audited helper emits first/every-50th full trace on the safety
             # channel; runtime failure-injection tests cover its logging contract.
-            snapshot_delegate = path.name == 'web_arm.py' and any(
+            snapshot_delegate = path.name in ('web_arm.py', 'arm_state.py') and any(
                 isinstance(n.func, ast.Name) and n.func.id == 'log_snapshot_exception'
                 and [ast.unparse(a) for a in n.args] == ['self', 'exc', '_safety_logger']
                 for n in calls)

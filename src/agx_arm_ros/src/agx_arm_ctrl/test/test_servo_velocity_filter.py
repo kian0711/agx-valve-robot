@@ -4,7 +4,7 @@ from types import SimpleNamespace as S
 import pytest
 from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
 from agx_arm_ctrl.rolling_segment import RollingSegment
-from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint, anchored_servo_stream_target
+from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint, anchored_servo_stream_target, CONTINUOUS_FEEDBACK_LEASH_RAD
 
 
 def test_vector_ratio_bounds_convergence_and_zero_reset():
@@ -37,7 +37,8 @@ def callback():
     tree=ast.parse(path.read_text())
     fn=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='_servo_trajectory')
     ns=dict(time=S(monotonic=lambda:.02),validate_servo_stream_setpoint=validate_servo_stream_setpoint,
-            anchored_servo_stream_target=anchored_servo_stream_target,RollingSegment=RollingSegment)
+            anchored_servo_stream_target=anchored_servo_stream_target,RollingSegment=RollingSegment,
+            CONTINUOUS_FEEDBACK_LEASH_RAD=CONTINUOUS_FEEDBACK_LEASH_RAD)
     exec(compile(ast.Module(body=[fn],type_ignores=[]),str(path),'exec'),ns)
     return ns[fn.name]
 

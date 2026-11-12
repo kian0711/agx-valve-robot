@@ -1,3 +1,9 @@
+> 当前运行目录：`/home/dog/agx_arm_accept_20261020`。
+> 当前维护分支：`refactor/arm-control-decoupling-20261113`，仓库：`kian0711/agx-valve-robot`。
+> 2026-11-13 已完成代码备份、活动 Git 版本库恢复和机械臂控制职责拆分。
+> 当前模块、验证范围及部署回退说明见 [机械臂控制模块记录](docs/ARM_CONTROL_MODULES_20261113.md)。
+> 以下 Phase 说明保留为历史记录，其“未部署”和旧工作区路径不能用于判断当前实机版本。
+
 # agx_arm_ws 工作空间目录说明
 
 运行仓库：`/home/dog/agx_arm_ws`，分支 `main`。开发工作树：

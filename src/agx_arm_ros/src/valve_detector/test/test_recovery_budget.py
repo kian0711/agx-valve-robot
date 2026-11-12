@@ -26,6 +26,8 @@ def fixture():
     c.workflow_sample = Mock(return_value={'execution_ready': True})
     c.sequence_cancelled = Mock(return_value=False)
     c.joint_plan_client = Mock(); c.joint_plan_client.service_is_ready.return_value = True
+    c.gate_service = Mock(); c.gate_service.service_is_ready.return_value = True
+    c._arm_jog_alignment = Mock(return_value=(True, ''))
     c.joints = JointState(name=list(actual), position=list(actual.values()))
     c.operation_generation = 0; c.tcp = PoseStamped()
     c.visual_plan = Mock(); c._check_execution_start = Mock(); c.execute_plan = Mock()
@@ -59,6 +61,9 @@ def test_recovery_budget_starts_with_planning_and_cannot_be_extended():
          patch('agx_arm_bridge.saved_pose.validate_path', return_value=(actual,2.,1.)), \
          patch('agx_arm_bridge.saved_pose.model_speed_limits', return_value={}):
         c.saved_pose_planned(result(actual,target),c.operation_generation,1,actual)
+        c.execute_plan.assert_not_called()
+        callback = c.gate_service.call_async.return_value.add_done_callback.call_args.args[0]
+        callback(NS(result=lambda: NS(success=True)))
     assert c.saved_pose_deadline == 15.
     c.execute_plan.assert_called_once_with({'seq':1})
 
@@ -103,7 +108,7 @@ def test_all_web_arm_motion_entries_reject_limit_before_queue(command):
     c=NS(effector_type='agx_gripper',saved_pose_active=False,xyz_active=False,xyz_client=None,
          teach_active=False,teach_pending=False,workflow_owner=None,busy=None,hold_active=False,
          assert_limits_ready=Mock(side_effect=ValueError('limit recovery required')),inbox=Mock())
-    with patch('agx_studio_web.web_arm.require_boot_home'), \
+    with patch('agx_arm_bridge.arm_commands.require_boot_home'), \
          patch('agx_studio_common.speed_limits.validate_web_command'):
         with pytest.raises(ValueError,match='limit recovery required'):
             WebArm.submit(c,{'cmd':command,'client':'operator','seq':1,'release_protocol':3})

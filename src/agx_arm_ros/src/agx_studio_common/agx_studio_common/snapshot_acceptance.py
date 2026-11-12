@@ -4,11 +4,15 @@
 ALLOWLIST = [{'exception_type': 'ValueError',
   'exception_module': 'builtins',
   'reason': '机械臂正在运动，请停稳后重试',
-  'location': {'file': 'agx_arm_bridge/arm_bridge.py', 'function': '_healthy', 'line': 446}},
+  'location': {'file': 'agx_arm_bridge/arm_bridge.py',
+               'function': '_healthy',
+               'line': 452}},
  {'exception_type': 'ValueError',
   'exception_module': 'builtins',
   'reason': '停止尚未确认，请等待停稳；仍移动请使用实体急停',
-  'location': {'file': 'agx_studio_web/web_arm.py', 'function': 'snapshot', 'line': 627}}]
+  'location': {'file': 'agx_arm_bridge/arm_state.py',
+               'function': 'snapshot',
+               'line': 17}}]
 
 
 class SnapshotReview:

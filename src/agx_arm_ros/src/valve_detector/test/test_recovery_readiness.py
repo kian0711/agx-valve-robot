@@ -9,7 +9,7 @@ import pytest
  ('planning','',1,True,False),('executing','',1,True,False),
  ('failed','关节起点超限',1,True,False),('idle','',2,True,False),('idle','',1,False,False),('idle','MoveIt 未对齐',1,True,False)])
 def test_actual_readiness_is_not_locked_by_a_historical_failure(phase,reason,mode,enabled,expected):
- source=source_file('web_arm')
+ source=source_file('arm_state')
  tree=ast.parse(source.read_text(encoding='utf-8-sig'))
  method=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='snapshot')
  result=next(n.value for n in method.body if isinstance(n,ast.Return))

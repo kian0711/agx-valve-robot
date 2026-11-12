@@ -4,7 +4,7 @@ from types import SimpleNamespace as S
 import math
 import pytest
 from agx_arm_ctrl.rolling_segment import RollingSegment
-from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint
+from agx_arm_ctrl.servo_guard import validate_servo_stream_setpoint, CONTINUOUS_FEEDBACK_LEASH_RAD
 
 
 def test_replacement_preserves_position_and_velocity_and_stops_at_finite_target():
@@ -48,7 +48,8 @@ def method(name, clock):
     source=Path(__file__).resolve().parents[1]/'agx_arm_ctrl/agx_arm_ctrl_single_node.py'
     tree=ast.parse(source.read_text())
     fn=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
-    ns={'time':S(monotonic=lambda:clock[0]),'validate_servo_stream_setpoint':validate_servo_stream_setpoint}
+    ns={'time':S(monotonic=lambda:clock[0]),'validate_servo_stream_setpoint':validate_servo_stream_setpoint,
+        'CONTINUOUS_FEEDBACK_LEASH_RAD':CONTINUOUS_FEEDBACK_LEASH_RAD}
     exec(compile(ast.Module(body=[fn],type_ignores=[]),str(source),'exec'),ns)
     return ns[name]
 

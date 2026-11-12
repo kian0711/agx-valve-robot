@@ -38,7 +38,7 @@ def test_bridge_stop_preserves_planned_cancel_and_servo_separation(servo_only):
     method = extracted('_stop','arm_bridge')
     scope = {'Bool':Mock(),'SetBool':Mock(),'Empty':Mock(),'CancelGoal':Mock(),'emit':Mock()}
     exec(compile(ast.Module(body=[method],type_ignores=[]),'stop','exec'),scope)
-    arm = NS(xyz_verification_lease=Mock(),operation_generation=0,hold_active=True,
+    arm = NS(emit=scope['emit'],xyz_verification_lease=Mock(),operation_generation=0,hold_active=True,
              hold_seq=1,_hold_gripper=Mock(),goal_handle=Mock(),stop_futures=[],
              arm_controller_cancel=Mock(),gate_service=Mock(),stop_service=Mock())
     goal = arm.goal_handle
@@ -97,22 +97,31 @@ def test_driver_validates_raw_and_integrated_targets_before_sdk_output(velocity)
     checked=Mock(wraps=guard.validate_servo_stream_setpoint)
     integrated=Mock(wraps=guard.anchored_servo_stream_target)
     scope={'time':NS(monotonic=lambda:1.),'validate_servo_stream_setpoint':checked,
-           'anchored_servo_stream_target':integrated}
+           'anchored_servo_stream_target':integrated,
+           'CONTINUOUS_FEEDBACK_LEASH_RAD':guard.CONTINUOUS_FEEDBACK_LEASH_RAD}
     exec(compile(ast.Module(body=[method],type_ignores=[]),'driver-stream','exec'),scope)
+    from agx_arm_ctrl.rolling_segment import RollingSegment
+    from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
+    scope['RollingSegment'] = RollingSegment
     sdk=Mock()
     sdk.get_joint_angles.return_value=NS(msg=[0.],hz=20)
     sdk.get_arm_status.return_value=NS(msg=NS(arm_status=0,ctrl_mode=1),hz=20)
     arm=NS(servo_active=True,drag_teach_active=False,servo_lease_at=1.,
            servo_packet_at=1.,agx_arm=sdk,arm_joint_names=['j'],
            arm_limits={'j':(-1.,1.)},arm_velocity_limits={'j':.1},
-           servo_diagnostics={'start_q':[0.]},_halt_servo=Mock())
+           servo_diagnostics={'start_q':[0.]},_halt_servo=Mock(),
+           servo_velocity_filter=ServoVelocityFilter(1),servo_segment=None)
     point=NS(positions=[.0004],velocities=[velocity],
              time_from_start=NS(sec=0,nanosec=20000000))
     scope['_servo_trajectory'](arm,NS(points=[point],joint_names=['j'],
                                      header=NS(stamp=NS(sec=0,nanosec=0))))
     if math.isfinite(velocity) and velocity<=.1:
         assert checked.call_count==2
-        sdk.move_j.assert_called_once_with(pytest.approx([.0004]))
+        # The validated trajectory updates the C2 segment. Only the dedicated
+        # sampling timer may send SDK targets, never the network callback.
+        sdk.move_j.assert_not_called()
+        assert arm.servo_segment is not None
+        assert 0 < arm.servo_diagnostics['filtered_velocity'][0] <= velocity
         arm._halt_servo.assert_not_called()
     else:
         arm._halt_servo.assert_called_once()
@@ -126,13 +135,14 @@ def test_driver_gate_checks_feedback_before_changing_sdk_mode(failed_feedback):
     path=Path(__file__).resolve().parents[2]/'agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py'
     tree=ast.parse(path.read_text())
     method=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='_servo_gate')
-    scope={'time':NS(monotonic=lambda:1.,time=lambda:1.)}
+    from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
+    scope={'time':NS(monotonic=lambda:1.,time=lambda:1.), 'ServoVelocityFilter':ServoVelocityFilter}
     exec(compile(ast.Module(body=[method],type_ignores=[]),'driver-gate','exec'),scope)
     sdk=Mock()
     sdk.get_arm_status.return_value=NS(hz=20,msg=NS(arm_status=0))
     sdk.get_joint_angles.return_value=None if failed_feedback else NS(hz=20,msg=[0.])
     arm=NS(drag_teach_active=False,_check_arm_ready=lambda:True,agx_arm=sdk,
-           speed_percent=100,servo_active=False)
+           speed_percent=100,servo_active=False,arm_joint_names=['j'])
     response=scope['_servo_gate'](arm,NS(data=True),NS())
     assert response.success is not failed_feedback
     assert arm.servo_active is not failed_feedback

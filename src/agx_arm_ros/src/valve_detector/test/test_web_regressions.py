@@ -1,11 +1,12 @@
-from source_layout import source_file, implementation_sources
+from source_layout import source_file, implementation_sources, function_source
 import ast,types,subprocess,logging
 from pathlib import Path
 import pytest
 BASE=Path(__file__).parents[1]/'valve_detector'
 def function(file,name):
- tree=ast.parse(source_file(file).read_text())
- return next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
+ path,actual_name=function_source(file,name)
+ tree=ast.parse(path.read_text())
+ return next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==actual_name)
 
 def test_service_timeout_is_reported_not_a_process_crash():
  fn=function('web_camera_valve.py','unit_action')

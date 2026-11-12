@@ -9,19 +9,19 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
-from source_layout import source_file
+from source_layout import source_file, function_source
 from agx_arm_bridge import arm_bridge
 from agx_studio_web.snapshot_diagnostics import log_snapshot_exception
 
 
 def extract(module, name, scope):
-    path = source_file(module)
+    path, actual_name = function_source(module, name)
     node = next(n for n in ast.walk(ast.parse(path.read_text()))
-                if isinstance(n, ast.FunctionDef) and n.name == name)
+                if isinstance(n, ast.FunctionDef) and n.name == actual_name)
     from agx_studio_web.snapshot_diagnostics import snapshot_boundary
     scope['snapshot_boundary'] = snapshot_boundary
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), 'exec'), scope)
-    return scope[name]
+    return scope[actual_name]
 
 
 def snapshot_arm(effector):

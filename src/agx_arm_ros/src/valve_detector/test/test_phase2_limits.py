@@ -55,14 +55,13 @@ def test_web_boundary(kind, limits):
                                  'saved_pose_move', 'workflow_plan'])
 def test_forged_requests_rejected_before_hardware(cmd, limits):
     # Extract the real entry point without importing ROS classes or calling init.
-    tree = ast.parse(source_file('web_arm').read_text())
-    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'WebArm')
-    submit = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'submit')
+    tree = ast.parse(source_file('arm_commands').read_text())
+    submit = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'submit_command')
     ns = {'__package__': 'valve_detector'}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[submit], type_ignores=[])), '<submit>', 'exec'), ns)
     robot = Mock()
     with pytest.raises(ValueError, match='exceeds'):
-        ns['submit'](robot, {'cmd': cmd, 'speed_mm_s': 11, 'speed_deg_s': 11})
+        ns['submit_command'](robot, {'cmd': cmd, 'speed_mm_s': 11, 'speed_deg_s': 11})
     assert robot.mock_calls == []
 
 

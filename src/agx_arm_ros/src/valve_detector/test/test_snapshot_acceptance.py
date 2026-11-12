@@ -70,7 +70,7 @@ def test_incomplete_evidence_fails_closed(problem):
 
 def test_allowlist_exact_throw_sites_match_current_source():
     for item in ALLOWLIST:
-        file=item['location']['file'];path=source_file('arm_bridge' if file.startswith('agx_arm_bridge/') else 'web_arm')
+        file=item['location']['file'];path=source_file(Path(file).stem)
         tree=ast.parse(path.read_text());function=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==item['location']['function'])
         node=next(n for n in ast.walk(function) if isinstance(n,ast.Raise) and n.lineno==item['location']['line'])
         assert node.exc.func.id=='ValueError' and node.exc.args[0].value==item['reason']
