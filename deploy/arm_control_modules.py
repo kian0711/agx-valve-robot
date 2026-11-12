@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
@@ -20,6 +21,57 @@ PROTECTED_UNITS = (
     'g11-camera-rtsp.service', 'g11-*.service',
 )
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+# These packages are installed as copies on this robot. Updating source alone
+# cannot expose new modules to the service's existing Python environment.
+RUNTIME_MODULES = {
+    'agx_arm_bridge': ('arm_application', 'arm_commands', 'arm_state', 'arm_model',
+                       'planning_lifecycle', 'snapshot_diagnostics', 'arm_bridge'),
+    'agx_studio_common': ('snapshot_acceptance',),
+}
+
+
+def runtime_entries(entries):
+    result = []
+    for entry in entries:
+        for package, names in RUNTIME_MODULES.items():
+            prefix = 'src/agx_arm_ros/src/' + package + '/' + package + '/'
+            if entry['path'].startswith(prefix) and entry['path'][len(prefix):] in [n + '.py' for n in names]:
+                result.append(dict(entry, source_path=entry['path'], path=(
+                    'install/' + package + '/lib/python3.10/site-packages/' + package + '/' +
+                    entry['path'][len(prefix):])))
+    return result
+
+
+def web_environment():
+    pid = subprocess.check_output(
+        ['systemctl', '--user', 'show', WEB_UNIT, '-p', 'MainPID', '--value'], text=True).strip()
+    if not pid.isdecimal() or int(pid) <= 0:
+        raise RuntimeError('The existing Web service must be running before deployment')
+    return dict(item.split('=', 1) for item in
+                Path('/proc/' + pid + '/environ').read_text().split('\0') if '=' in item)
+
+
+def verify_runtime_imports(root, environment):
+    code = '''import sys
+from pathlib import Path
+root = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(root / 'test_support'))
+import agx_test_guard
+agx_test_guard.install('/tmp/arm-deploy-import-isolation.jsonl')
+from agx_arm_bridge.arm_application import ArmApplication
+from agx_studio_web.web_arm import WebArm
+from valve_detector.web_arm import WebArm as LegacyArm
+from agx_arm_bridge import arm_bridge, arm_state
+from agx_studio_common import snapshot_acceptance
+assert WebArm is LegacyArm is ArmApplication
+assert hasattr(arm_bridge.Bridge, 'emit')
+for module in (arm_bridge, arm_state, snapshot_acceptance):
+    assert Path(module.__file__).resolve().is_relative_to(root), module.__name__
+print('runtime arm imports verified without creating a robot node')
+'''
+    subprocess.run([sys.executable, '-c', code, str(root)], check=True, timeout=30,
+                   env=dict(environment, PYTHONDONTWRITEBYTECODE='1'))
 
 
 def sha(data):
@@ -66,14 +118,13 @@ def read_json(path):
     return data.get('data', data) if isinstance(data, dict) else data
 
 
-def idle_snapshot():
+def idle_snapshot(config_dir):
     # Read arm last, after potentially slower SDK-backed status requests.
     routes = {'direction': '/api/chassis/direction', 'workflow': '/api/valve/workflow',
               'queue': '/api/dog-ops/queue', 'jobs': '/api/dog-ops/jobs',
               'motor': '/api/hm-motor/status', 'arm': '/api/arm/status'}
     values = {key: read_json(route) for key, route in routes.items()}
     check_idle(values)
-    config_dir = Path(os.environ.get('AGX_STUDIO_CONFIG_DIR', str(Path.home() / '.config/agx-studio')))
     check_gimbal_boot(config_dir / 'gimbal-home.json',
                       Path('/proc/sys/kernel/random/boot_id').read_text().strip())
     return values
@@ -103,7 +154,7 @@ def protected_pids():
 def validate_reports(directory):
     results = {}
     required = {'controls-production': 205, 'controls-debug': 205,
-                'motor-production': 99, 'driver-production': 156, 'installer-production': 19}
+                'motor-production': 99, 'driver-production': 156, 'installer-production': 24}
     for name, minimum in required.items():
         root = ET.parse(directory / (name + '.xml')).getroot()
         cases = list(root.iter('testcase'))
@@ -134,7 +185,7 @@ def atomic_write(path, data, mode):
 class FileTransaction:
     def __init__(self, root, candidate, manifest, backup):
         self.root, self.candidate, self.backup = root.resolve(), candidate.resolve(), backup
-        self.entries = manifest['files']
+        self.entries = list(manifest['files']) + runtime_entries(manifest['files'])
         self.applied = []
         seen = set()
         for entry in self.entries:
@@ -143,12 +194,17 @@ class FileTransaction:
             if rel.is_absolute() or '..' in rel.parts or name in seen:
                 raise ValueError('Invalid or duplicate manifest path')
             seen.add(name)
-            allowed = ((name.startswith('src/agx_arm_ros/src/') and rel.suffix == '.py')
+            is_runtime = 'source_path' in entry
+            expected = runtime_entries([dict(entry, path=entry.get('source_path', ''))])
+            allowed_runtime = is_runtime and len(expected) == 1 and expected[0]['path'] == name
+            allowed = (allowed_runtime or (not is_runtime and (
+                       (name.startswith('src/agx_arm_ros/src/') and rel.suffix == '.py')
                        or name in ('deploy/arm_control_modules.py', 'WORKSPACE_MAP.md')
-                       or name == 'docs/ARM_CONTROL_MODULES_20261113.md')
+                       or name == 'docs/ARM_CONTROL_MODULES_20261113.md')))
             if not allowed:
                 raise ValueError('Manifest path is outside the arm refactor scope: ' + name)
-            source, target = self.candidate / rel, self.root / rel
+            source = self.candidate / entry.get('source_path', name)
+            target = self.root / rel
             if not source.resolve().is_relative_to(self.candidate) or not target.parent.resolve().is_relative_to(self.root):
                 raise ValueError('Manifest path crosses a symlink boundary')
             if sha(source.read_bytes()) != entry['sha256']:
@@ -168,7 +224,7 @@ class FileTransaction:
             if target.exists():
                 old = self.backup / entry['path']
                 atomic_write(old, target.read_bytes(), mode)
-            atomic_write(target, (self.candidate / entry['path']).read_bytes(), mode)
+            atomic_write(target, (self.candidate / entry.get('source_path', entry['path'])).read_bytes(), mode)
             self.applied.append(entry)
 
     def rollback(self):
@@ -196,10 +252,12 @@ def main():
     manifest = json.loads(args.manifest.read_text())
     reports = validate_reports(args.reports)
     transaction = FileTransaction(args.root, args.candidate, manifest, args.backup / 'files')
+    environment = web_environment()
+    config_dir = Path(environment.get('AGX_STUDIO_CONFIG_DIR', str(Path.home() / '.config/agx-studio')))
     before = protected_pids()
-    idle_snapshot()
+    idle_snapshot(config_dir)
     time.sleep(.5)
-    idle_snapshot()
+    idle_snapshot(config_dir)
     if not args.apply:
         print(json.dumps({'phase': 'reviewed', 'files': len(transaction.entries), 'checks': reports,
                           'protected_service_pids': before}, ensure_ascii=False))
@@ -207,8 +265,9 @@ def main():
     restarted = False
     try:
         transaction.apply()
+        verify_runtime_imports(args.root, environment)
         if args.reload_web:
-            idle_snapshot()
+            idle_snapshot(config_dir)
             restarted = True
             subprocess.run(['systemctl', '--user', 'restart', WEB_UNIT], check=True, timeout=30)
             deadline = time.monotonic() + 35

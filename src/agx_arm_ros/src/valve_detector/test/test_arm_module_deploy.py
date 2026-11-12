@@ -124,6 +124,45 @@ def test_rollback_does_not_overwrite_a_later_operator_edit(tmp_path):
     assert target.read_bytes() == b'new operator edit\n'
 
 
+def test_installed_copies_are_updated_and_rolled_back_with_sources(tmp_path):
+    root, candidate, backup, _, _ = fixture(tmp_path)
+    rel = 'src/agx_arm_ros/src/agx_arm_bridge/agx_arm_bridge/arm_bridge.py'
+    live, source = root / rel, candidate / rel
+    live.parent.mkdir(parents=True, exist_ok=True)
+    source.parent.mkdir(parents=True, exist_ok=True)
+    live.write_bytes(b'old bridge\n')
+    source.write_bytes(b'new bridge\n')
+    entry = dict(path=rel, before_sha256=installer.sha(live.read_bytes()),
+                 sha256=installer.sha(source.read_bytes()))
+    installed = root / installer.runtime_entries([entry])[0]['path']
+    installed.parent.mkdir(parents=True)
+    installed.write_bytes(live.read_bytes())
+    transaction = installer.FileTransaction(root, candidate, dict(files=[entry]), backup)
+    assert len(transaction.entries) == 2
+    transaction.apply()
+    assert installed.read_bytes() == live.read_bytes() == b'new bridge\n'
+    transaction.rollback()
+    assert installed.read_bytes() == live.read_bytes() == b'old bridge\n'
+
+
+def test_different_installed_runtime_is_not_overwritten(tmp_path):
+    root, candidate, backup, _, _ = fixture(tmp_path)
+    rel = 'src/agx_arm_ros/src/agx_studio_common/agx_studio_common/snapshot_acceptance.py'
+    live, source = root / rel, candidate / rel
+    live.parent.mkdir(parents=True, exist_ok=True)
+    source.parent.mkdir(parents=True, exist_ok=True)
+    live.write_bytes(b'baseline\n')
+    source.write_bytes(b'new\n')
+    entry = dict(path=rel, before_sha256=installer.sha(live.read_bytes()),
+                 sha256=installer.sha(source.read_bytes()))
+    installed = root / installer.runtime_entries([entry])[0]['path']
+    installed.parent.mkdir(parents=True)
+    installed.write_bytes(b'unrelated runtime change\n')
+    with pytest.raises(RuntimeError, match='Live file changed'):
+        installer.FileTransaction(root, candidate, dict(files=[entry]), backup)
+    assert installed.read_bytes() == b'unrelated runtime change\n'
+
+
 @pytest.mark.parametrize('state', ['empty', 'skipped', 'failed'])
 def test_missing_or_nonpassing_validation_cannot_authorize_deployment(tmp_path, state):
     suite = ET.Element('testsuite')
