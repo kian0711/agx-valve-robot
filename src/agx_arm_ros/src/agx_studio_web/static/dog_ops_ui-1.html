@@ -83,7 +83,7 @@
   <section id="task-config">
     <div class="section-heading"><span class="section-number">01</span><h2>任务配置</h2></div>
     <div class="fields three"><label>任务名称 <input id="profileName" type="text" value="阀门巡检"></label><label>地图 <select id="map"><option value="">登录后读取地图</option></select></label><label>最低电量 (%) <input id="minimumSoc" type="number" min="5" max="100" value="20"></label></div>
-    <div class="row"><label>识别位／回位关节速度（°/s） <input id="armSpeedDeg" type="number" min="0" step="any" value="30" required></label></div>
+    <div class="row"><label>任务回位／默认关节速度（°/s） <input id="armSpeedDeg" type="number" min="0" step="any" value="30" required></label></div>
     <div id="pointChoices" class="muted">选择地图后显示工作点</div>
     <div id="editorMode" class="muted">新建配置</div>
     <div class="product-draft-row"><span id="editorDraftStatus" role="status">配置修改后请保存，再创建任务。</span><button id="restoreDraft" class="secondary" hidden>恢复浏览器草稿</button><button id="exportProfile" class="secondary">导出配置备份</button></div>
@@ -183,7 +183,7 @@ function draftRead(){try{const d=JSON.parse(localStorage.getItem(editorDraftKey)
 function markEditorDirty(){editorDirty=true;editorRevision++;$('editorDraftStatus').textContent='有未保存的修改';clearTimeout(editorDraftTimer);editorDraftTimer=setTimeout(()=>{try{const raw=JSON.stringify({schema_version:1,saved_at:Date.now(),profile:formProfile()});if(raw.length>131072)throw Error('draft too large');localStorage.setItem(editorDraftKey,raw);$('editorDraftStatus').textContent='有未保存的修改 · 已暂存到此浏览器';}catch{$('editorDraftStatus').textContent='有未保存的修改 · 浏览器暂存不可用，请保存或导出备份';}},350);}
 function markEditorSaved(revision){if(revision!==editorRevision)return;editorDirty=false;clearTimeout(editorDraftTimer);try{localStorage.removeItem(editorDraftKey);}catch{}$('restoreDraft').hidden=true;$('editorDraftStatus').textContent='配置已保存';}
 function confirmEditorReplace(){return !editorDirty||confirm('当前编辑内容尚未保存，是否载入其他配置？现有暂存草稿保留，直到新内容被保存。');}
-function validatedProfile(){const p=formProfile();const fail=(id,text)=>{$(id).focus();throw Error(text);};if(!p.name.trim()||p.name.trim().length>80)fail('profileName','任务名称请输入 1–80 个字符');if(!Number.isInteger(p.map_id)||p.map_id<=0)fail('map','请先选择地图');if(!Number.isFinite(p.minimum_soc_percent)||p.minimum_soc_percent<5||p.minimum_soc_percent>100)fail('minimumSoc','最低电量应在 5%–100% 之间');if(!Number.isFinite(p.arm_speed_deg_s)||p.arm_speed_deg_s<=0||!$('armSpeedDeg').checkValidity())fail('armSpeedDeg','请输入当前允许范围内的正数关节速度');if(!p.points.length)throw Error('请至少勾选一个工作点');if(p.points.length>50)throw Error('单个任务最多选择 50 个工作点');for(const point of p.points){for(const step of point.arm.steps||[])if(!Number.isFinite(step.delay_s)||step.delay_s<0||step.delay_s>600)throw Error('完成等待时间应为 0–600 秒');if(point.valve.enabled&&(!Number.isFinite(point.valve.torque_stop_nm)||point.valve.torque_stop_nm<=0))throw Error('启用阀门作业的工作点必须填写停止扭矩');}return p;}
+function validatedProfile(){const p=formProfile();const fail=(id,text)=>{$(id).focus();throw Error(text);};if(!p.name.trim()||p.name.trim().length>80)fail('profileName','任务名称请输入 1–80 个字符');if(!Number.isInteger(p.map_id)||p.map_id<=0)fail('map','请先选择地图');if(!Number.isFinite(p.minimum_soc_percent)||p.minimum_soc_percent<5||p.minimum_soc_percent>100)fail('minimumSoc','最低电量应在 5%–100% 之间');if(!Number.isFinite(p.arm_speed_deg_s)||p.arm_speed_deg_s<=0||!$('armSpeedDeg').checkValidity())fail('armSpeedDeg','请输入当前允许范围内的正数关节速度');if(!p.points.length)throw Error('请至少勾选一个工作点');if(p.points.length>50)throw Error('单个任务最多选择 50 个工作点');for(const point of p.points){for(const step of point.arm.steps||[]){if(!Number.isFinite(step.delay_s)||step.delay_s<0||step.delay_s>600)throw Error('完成等待时间应为 0–600 秒');if(!Number.isFinite(step.speed_deg_s)||step.speed_deg_s<=0)throw Error('每个动作须填写正数关节速度');}if(point.valve.enabled&&(!Number.isFinite(point.valve.torque_stop_nm)||point.valve.torque_stop_nm<=0))throw Error('启用阀门作业的工作点必须填写停止扭矩');}return p;}
 window.addEventListener('beforeunload',event=>{if(editorDirty){event.preventDefault();event.returnValue='';}});
 $('task-config').addEventListener('input',markEditorDirty);$('task-config').addEventListener('change',markEditorDirty);
 $('pointChoices').addEventListener('click',event=>{if(event.target.closest('button'))setTimeout(markEditorDirty,0);});
@@ -258,7 +258,8 @@ function addPositionStep(div,step={pose_id:'recognition',delay_s:0}){
  fillPositionOptions(select,step.pose_id);
  const label=document.createElement('label');label.textContent='完成后等待（秒）';const delay=document.createElement('input');delay.className='step-delay';delay.type='number';delay.min=0;delay.max=600;delay.step=.1;delay.value=step.delay_s;label.append(delay);row.append(select,label);
  for(const [text,action] of [['上移',()=>{if(row.previousElementSibling)list.insertBefore(row,row.previousElementSibling)}],['下移',()=>{if(row.nextElementSibling)list.insertBefore(row.nextElementSibling,row)}],['删除',()=>row.remove()]]){const button=document.createElement('button');button.type='button';button.textContent=text;button.className='secondary';button.onclick=action;row.append(button);}
- list.append(row);
+ const speedLabel=document.createElement('label');speedLabel.textContent='此步关节速度（°/s）';const speed=document.createElement('input');speed.className='step-speed';speed.type='number';speed.min='0';speed.step='any';speed.required=true;speed.value=step.speed_deg_s??$('armSpeedDeg').value;speed.dataset.motionSpeedKey='task-step.angular';speed.dataset.motionSpeedPersist='false';speedLabel.append(speed);row.insertBefore(speedLabel,label);
+ list.append(row);window.agxMotionSpeed?.bind(row);
  if(editorDirty)markEditorDirty();
 }
 
@@ -299,8 +300,8 @@ async function loadPoints() {
     const reload=document.createElement('button');reload.type='button';reload.className='secondary';reload.textContent='刷新常用位置';reload.onclick=async()=>{reload.disabled=true;try{await refreshSequencePoses();}catch(e){alert(e.message);}finally{reload.disabled=false;}};
     div.append(sequence,add,reload,hint);
     const settings=document.createElement('div');settings.className='row';
-    for(const [key,text,value,min,max] of [['valve-rpm','电机转速 rpm（最大74.6）',2,.1,74.6],['valve-torque','停止扭矩 Nm（必填）','',.001,54],['valve-time','最长旋转秒数',120,.1,600],['valve-turns','最大圈数',5,.001,1000],['valve-speed','末端速度 mm/s',5,0,null]]){
-      const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.className=key;input.value=value;input.min=min;if(max!==null)input.max=max;input.step='any';label.append(text,input);settings.append(label);
+    for(const [key,text,value,min,max] of [['valve-rpm','电机转速 rpm（最大74.6）',2,.1,74.6],['valve-torque','停止扭矩 Nm（必填）','',.001,54],['valve-time','最长旋转秒数',120,.1,600],['valve-turns','最大圈数',5,.001,1000],['valve-speed','此点末端速度 mm/s（最高10）',5,0,10]]){
+      const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.className=key;input.value=value;input.min=min;if(max!==null)input.max=max;input.step='any';if(key==='valve-speed'){input.required=true;input.dataset.motionSpeedKey='task-valve.linear';input.dataset.motionSpeedPersist='false';}label.append(text,input);settings.append(label);
     }
     const direction=document.createElement('select');direction.className='valve-direction';direction.append(new Option('正转','positive'),new Option('反转','negative'));settings.append(direction);
     const note=document.createElement('p');note.className='hint';note.textContent='到识别位 → 启动识别 → 稳定取值并应用已有手眼标定/补偿 → 末端保持姿态移动到基座坐标 → 电机达到扭矩停止 → 基座 Z+ 抬升200mm。超时、无转动或最大圈数停止均中止后续动作。';
@@ -313,7 +314,7 @@ async function loadPoints() {
     const body=document.createElement('div');body.className='point-action-body';
     for(const child of [...div.children])if(child!==title)body.append(child);
     details.append(body);details.ontoggle=()=>{summary.textContent=details.open?'收起动作设置':'展开动作设置';};
-    div.append(details,up,down); box.append(div);
+    div.append(details,up,down); box.append(div);window.agxMotionSpeed?.bind(div);
   }
   return true;
 }
@@ -384,7 +385,7 @@ function formProfile() {
     posture:div.querySelector('.point-posture').value,
     posture_confirm:div.querySelector('.posture-confirm').checked,
     camera:{start:div.querySelector('.camera').checked,valve_detection:div.querySelector('.detector').checked},
-    arm:{steps:[...div.querySelectorAll('.position-step')].map(row=>({pose_id:row.querySelector('.step-pose').value,delay_s:Number(row.querySelector('.step-delay').value)})),action:div.querySelector('.arm').checked?'saved_pose':'none',
+    arm:{steps:[...div.querySelectorAll('.position-step')].map(row=>({pose_id:row.querySelector('.step-pose').value,delay_s:Number(row.querySelector('.step-delay').value),speed_deg_s:Number(row.querySelector('.step-speed').value)})),action:div.querySelector('.arm').checked?'saved_pose':'none',
       pose_name:div.querySelector('.arm').checked?'阀门识别位置':'',
       return_initial_after:div.querySelector('.retract').checked,
       return_before_next:div.querySelector('.before-next').checked},
@@ -399,7 +400,7 @@ async function fillEditor(profile, mode, id) {
   $('profileName').value=profile.name;
   $('map').value=String(profile.map_id);
   $('minimumSoc').value=profile.minimum_soc_percent;
-  $('armSpeedDeg').value=profile.arm_speed_deg_s??9;
+  $('armSpeedDeg').value=profile.arm_speed_deg_s??9;window.agxMotionSpeed?.remember('armSpeedDeg');
   if(await loadPoints()===false)throw Error('地图已切换，请重新载入配置');
   const box=$('pointChoices');
   for (const point of profile.points) {
@@ -417,6 +418,7 @@ async function fillEditor(profile, mode, id) {
     div.querySelector('.before-next').checked=Boolean(point.arm?.return_before_next);
     const v=point.valve||{};div.querySelector('.valve-auto').checked=Boolean(v.enabled);div.querySelector('.valve-auto').onchange();
     for(const [cls,key] of [['valve-rpm','rpm'],['valve-torque','torque_stop_nm'],['valve-time','duration_s'],['valve-turns','turns'],['valve-speed','speed_mm_s'],['valve-direction','direction']])if(v[key]!==undefined)div.querySelector('.'+cls).value=v[key];
+    window.agxMotionSpeed?.remember(div.querySelector('.valve-speed'));
     box.append(div);
   }
   // Move selected points ahead in their saved execution order.

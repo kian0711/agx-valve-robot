@@ -9,13 +9,17 @@ import threading
 import time
 
 DIRECTIONS={'forward':(1,0,0),'back':(-1,0,0),'left':(0,1,0),'right':(0,-1,0),'turn_left':(0,0,1),'turn_right':(0,0,-1)}
+MAX_LINEAR_M_S = 1.5
 
 def velocity(data):
     if data.get('direction') not in DIRECTIONS:raise ValueError('方向无效')
     linear=data.get('linear',.2);angular=data.get('angular',.2)
     if isinstance(linear,bool) or isinstance(angular,bool):raise ValueError('速度无效')
-    linear=float(linear);angular=float(angular)
-    if not math.isfinite(linear) or not .2<=linear<=2.4:raise ValueError('平移速度范围 0.20–2.40 m/s')
+    try:
+        linear=float(linear);angular=float(angular)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError('速度无效') from None
+    if not math.isfinite(linear) or not .2<=linear<=MAX_LINEAR_M_S:raise ValueError('平移速度范围 0.20–1.50 m/s')
     if not math.isfinite(angular) or not .05<=angular<=1.0:raise ValueError('转向速度范围 0.05–1.00 rad/s')
     x,y,z=DIRECTIONS[data['direction']]
     return {'linear':{'x':x*linear,'y':y*linear},'angular':{'z':z*angular}}

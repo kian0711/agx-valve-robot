@@ -5,7 +5,7 @@
 <label>目标 X（mm）<input id="xyzDx" type="number" step=".1" required placeholder="读取当前末端位置"></label>
 <label>目标 Y（mm）<input id="xyzDy" type="number" step=".1" required placeholder="读取当前末端位置"></label>
 <label>目标 Z（mm）<input id="xyzDz" type="number" step=".1" required placeholder="读取当前末端位置"></label>
-<label>平移速度（mm/s）<input id="xyzSpeed" type="number" min="0" step="any" value="5"></label></div>
+<label>此动作平移速度（mm/s，最高10）<input id="xyzSpeed" type="number" min="0" max="10" step="any" value="5" required></label></div>
 <p class="hint">填写机械臂基座坐标系中的末端绝对位置（不是相机坐标）。从当前末端直线移动到目标，保持当前姿态；移动距离和时长由目标、速度及规划结果决定。实际速度受规划约束。执行前请在机械臂面板完成“一键启动 · 准备执行”。</p>
 <div class="toolbar"><button id="xyzCurrent" class="secondary">读取当前末端位置</button><button id="xyzPrepare" class="secondary" onclick="prepareArmExecution()">准备执行</button><button id="xyzPreview" class="secondary">预览路径</button><button id="xyzExecute">一键执行到目标位置</button><button id="xyzStop" class="emergency">停止</button></div>
 <p id="xyzReadiness" class="hint" role="status">正在读取执行条件…</p>

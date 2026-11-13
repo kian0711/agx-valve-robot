@@ -1,21 +1,60 @@
 
 <script>
 (()=>{
-function bind(){
- for(const [key,ids] of [['linear',['speedMm','xyzSpeed']],['jog-angular',['speedDeg']],['return-angular',['recognitionSpeedDeg','armSpeedDeg']],['rotation-angular',['rotationSpeedDeg']],['initial-angular',['initialSpeed']],['horizontal-angular',['handleHorizontalSpeed']],['vertical-angular',['handleVerticalSpeed']]]){
-  const inputs=ids.map(id=>document.getElementById(id)).filter(Boolean);if(!inputs.length)continue;
-  const storageKey='agx.motion.speed.'+key;
-  inputs.forEach(input=>{input.removeAttribute('max');input.title='输入目标速度；实际速度受机器人和电机能力约束';});
-  const valid=v=>Number.isFinite(Number(v))&&Number(v)>0;
-  try{const saved=localStorage.getItem(storageKey);if(saved!==null&&valid(saved))inputs.forEach(input=>input.value=saved);}catch{}
-  window.addEventListener('storage',event=>{if(event.key===storageKey&&event.newValue!==null&&valid(event.newValue))inputs.forEach(input=>{if(document.activeElement!==input)input.value=event.newValue;});});
-  for(const input of inputs)input.addEventListener('input',()=>{
-   if(!valid(input.value))return;
-   for(const other of inputs)if(other!==input)other.value=input.value;
-   try{localStorage.setItem(storageKey,input.value);}catch{}
-  });
- }
+if(window.agxMotionSpeed){window.agxMotionSpeed.bind();return;}
+const fields={speedMm:['jog-linear','linear'],xyzSpeed:['xyz-linear','linear'],
+ speedDeg:['jog-angular','jog-angular'],recognitionSpeedDeg:['recognition-angular','return-angular'],
+ armSpeedDeg:['task-return-angular','return-angular'],rotationSpeedDeg:['rotation-angular','rotation-angular'],
+ initialSpeed:['initial-angular','initial-angular'],handleHorizontalSpeed:['horizontal-angular','horizontal-angular'],
+ handleVerticalSpeed:['vertical-angular','vertical-angular'],chassisDirectionLinear:['chassis-linear',null],
+ chassisDirectionAngular:['chassis-angular',null]};
+const bindings=new Map(),prefix='agx.motion.speed.v2.';
+function valid(input,value){
+ const n=Number(value),min=Number(input.min||0),max=input.max===''||input.max==null?Infinity:Number(input.max);
+ return String(value).trim()!==''&&Number.isFinite(n)&&n>0&&n>=min&&n<=max;
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+function validate(input){
+ const ok=valid(input,input.value);
+ input.setCustomValidity(ok?'':'请输入大于零的有限速度'+(input.max?'，最高 '+input.max:''));
+ input.setAttribute('aria-invalid',String(!ok));return ok;
+}
+function remember(input){
+ if(typeof input==='string')input=document.getElementById(input);
+ if(!input||!validate(input))return false;
+ const b=bindings.get(input);
+ if(b?.persist)try{localStorage.setItem(prefix+b.key,input.value);}catch{}
+ return true;
+}
+function attach(input,key,legacy){
+ if(!input||bindings.has(input)||!/^[a-zA-Z0-9_.-]{1,120}$/.test(key))return;
+ const persist=input.dataset.motionSpeedPersist!=='false';
+ bindings.set(input,{key,persist});input.step='any';input.required=true;
+ input.title='此动作独立设置；实际速度受机器人模型和规划约束';
+ if(persist)try{
+  const saved=localStorage.getItem(prefix+key)??(legacy?localStorage.getItem('agx.motion.speed.'+legacy):null);
+  if(saved!==null&&valid(input,saved))input.value=saved;
+ }catch{}
+ validate(input);input.addEventListener('input',()=>remember(input));input.addEventListener('change',()=>remember(input));
+}
+function bind(root=document){
+ for(const input of bindings.keys())if(!input.isConnected)bindings.delete(input);
+ if(root===document)for(const [id,[key,legacy]] of Object.entries(fields))attach(document.getElementById(id),key,legacy);
+ const inputs=[...(root.querySelectorAll?.('[data-motion-speed-key]')||[])];
+ if(root.matches?.('[data-motion-speed-key]'))inputs.unshift(root);
+ for(const input of inputs)attach(input,input.dataset.motionSpeedKey,null);
+}
+window.addEventListener('storage',event=>{
+ for(const [input,b] of bindings){
+  if(!input.isConnected){bindings.delete(input);continue;}
+  if(b.persist&&event.key===prefix+b.key&&event.newValue!==null&&document.activeElement!==input&&!input.disabled&&valid(input,event.newValue)){
+   input.value=event.newValue;validate(input);
+  }
+ }
+});
+window.agxMotionSpeed=Object.freeze({bind,remember,read(input){
+ if(typeof input==='string')input=document.getElementById(input);
+ if(!input||!validate(input))throw Error('请输入此动作允许范围内的正数速度');return Number(input.value);
+}});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>bind(),{once:true});else bind();
 })();
 </script>

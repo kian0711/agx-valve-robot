@@ -1,15 +1,15 @@
 {
   "arm_ui.ARM_HTML": {
-    "sha256": "4212443480e88586084adc8bdf12aa0708d4935e69f568e2461770dbf8a8162f",
-    "size": 61552
+    "sha256": "30bc1f05301ae5b656199a2cf1df9e42afbfdeb1dc34c1cca25bbe5e0988ea6b",
+    "size": 64352
   },
   "arm_ui.SPEED_SETTINGS_HTML": {
-    "sha256": "81a823adbb976102c32d147736646eb1fba5f1fa601cc65dfa552cdd4889c7d5",
-    "size": 1403
+    "sha256": "8b8102d89f94c1af367be5ff17acfbf2a2000a01db18dc0ac48d05c4e0b2654b",
+    "size": 3253
   },
   "chassis_direction.DIRECTION_HTML": {
-    "sha256": "08ca8ac0ea1ebf54f36b8f416096d60e261774e680d946b42f2a6107765590ed",
-    "size": 17841
+    "sha256": "1d53ad77c5a894716854bdea436d8fb73919955a07a7874d6377c482899ca02d",
+    "size": 17853
   },
   "chassis_ui.CHASSIS_HTML": {
     "sha256": "eea4983f6a83dcb5d4ce19a44df1878aa73822eb058cc584071d594bdd579385",
@@ -24,16 +24,16 @@
     "size": 41266
   },
   "dog_ops_ui.DOG_OPS_HTML": {
-    "sha256": "30dfb3dbb4034ffa073b3e1cf53ac44ebf4a5b4d0a644a7307a0f60ef7bb58b7",
-    "size": 138435
+    "sha256": "92cc4f447ab9cd596895a70d0e27b6f7453d026435060e7ffa82694f84e6e6a8",
+    "size": 141253
   },
   "dog_ops_ui.ROBOT_LIVE_HTML": {
     "sha256": "41110799bd6f6164ee2fd4c08dec8abc2aa53256bb21b1e4d7002c4517ee1333",
     "size": 20193
   },
   "dog_ops_ui.SPEED_SETTINGS_HTML": {
-    "sha256": "81a823adbb976102c32d147736646eb1fba5f1fa601cc65dfa552cdd4889c7d5",
-    "size": 1403
+    "sha256": "8b8102d89f94c1af367be5ff17acfbf2a2000a01db18dc0ac48d05c4e0b2654b",
+    "size": 3253
   },
   "header.dog": {
     "sha256": "6efb23855476885d19165f19f7a1eace876a9f2103209f8578334a3b8b7eb5cb",
@@ -72,8 +72,8 @@
     "size": 20193
   },
   "speed_settings_ui.SPEED_SETTINGS_HTML": {
-    "sha256": "81a823adbb976102c32d147736646eb1fba5f1fa601cc65dfa552cdd4889c7d5",
-    "size": 1403
+    "sha256": "8b8102d89f94c1af367be5ff17acfbf2a2000a01db18dc0ac48d05c4e0b2654b",
+    "size": 3253
   },
   "web_auth_ui.AUTH_SCRIPT": {
     "sha256": "c80b77e6e7ce927ae71f620c7bd8746753069ac578db767b831e91f97389bc08",
@@ -88,24 +88,24 @@
     "size": 3647
   },
   "web_camera_valve.ARM_HEADER_HTML": {
-    "sha256": "0306c5040831567939063461257f63fc7e6fcef3e2d71344759eee21b6888071",
-    "size": 35136
+    "sha256": "ebc501f34c0ae72610d64b8335e28bd6282c2a61d93dfc020f661c2636495d95",
+    "size": 36099
   },
   "web_camera_valve.ARM_HTML": {
-    "sha256": "0b0cc6469fba17274d5e29f5410014d16e7e679f10350ca168958450c4186d50",
-    "size": 79367
+    "sha256": "05b2a6e0c92227b6c11abd6f00d3b21be3408f73b4698d8fea441fb076f55051",
+    "size": 82179
   },
   "web_camera_valve.ARM_SCRIPT_HTML": {
-    "sha256": "48d353e645575443f5fd615098e20f939b23a83f8a4d874c4eab32792dcbad47",
-    "size": 41226
+    "sha256": "dc800b4cfd2627e33ad018db6d258882b190a254dd860b4b15dc97ccfb9daceb",
+    "size": 43075
   },
   "web_camera_valve.DIRECTION_HTML": {
-    "sha256": "08ca8ac0ea1ebf54f36b8f416096d60e261774e680d946b42f2a6107765590ed",
-    "size": 17841
+    "sha256": "1d53ad77c5a894716854bdea436d8fb73919955a07a7874d6377c482899ca02d",
+    "size": 17853
   },
   "web_camera_valve.DOG_OPS_HTML": {
-    "sha256": "30dfb3dbb4034ffa073b3e1cf53ac44ebf4a5b4d0a644a7307a0f60ef7bb58b7",
-    "size": 138435
+    "sha256": "92cc4f447ab9cd596895a70d0e27b6f7453d026435060e7ffa82694f84e6e6a8",
+    "size": 141253
   },
   "web_camera_valve.HAND_EYE_CORRECTION_HTML": {
     "sha256": "f75d99506e2fc9b4a08262458caf3cbcd041503a1e762ed3049f0a1ec6acb296",
@@ -128,15 +128,15 @@
     "size": 9190
   },
   "web_camera_valve.XYZ_HTML": {
-    "sha256": "c33398530c8500b665fef3eb89f3ad637a1de7b6e6e1afc5963eb782296c6241",
-    "size": 6393
+    "sha256": "47d2f588f9f9cd18dd4a39b29f2a04309ee47c93dd7471488ba3e554ffca69c5",
+    "size": 6432
   },
   "workflow_ui.WORKFLOW_HTML": {
     "sha256": "d628c89ced1ae315bb1e91811ee8fc5b10740c0f7af44d583f6d222b8abb4b6c",
     "size": 9615
   },
   "xyz_ui.XYZ_HTML": {
-    "sha256": "c33398530c8500b665fef3eb89f3ad637a1de7b6e6e1afc5963eb782296c6241",
-    "size": 6393
+    "sha256": "47d2f588f9f9cd18dd4a39b29f2a04309ee47c93dd7471488ba3e554ffca69c5",
+    "size": 6432
   }
 }

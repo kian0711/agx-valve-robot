@@ -116,7 +116,12 @@ def validate_profile(raw: dict[str, Any]) -> dict[str, Any]:
         from agx_arm_bridge.custom_poses import CustomPoses
         custom_ids={row['id'] for row in CustomPoses().records()} if any(isinstance(x,dict) and str(x.get('pose_id','')).startswith('custom-') for x in steps) else set()
         for step in steps:
-            if not isinstance(step,dict) or set(step)!={'pose_id','delay_s'} or step['pose_id'] not in ({'recognition','rotation','handle_horizontal','handle_vertical','initial'} | custom_ids):raise WorkflowError('位置动作格式错误')
+            if (not isinstance(step,dict) or not {'pose_id','delay_s'} <= set(step)
+                    or set(step)-{'pose_id','delay_s','speed_deg_s'}
+                    or step['pose_id'] not in ({'recognition','rotation','handle_horizontal','handle_vertical','initial'} | custom_ids)):
+                raise WorkflowError('位置动作格式错误')
+            if 'speed_deg_s' in step:
+                requested_speed(step['speed_deg_s'])
             d=step['delay_s']
             if isinstance(d,bool) or not isinstance(d,(int,float)) or not math.isfinite(d) or not 0<=d<=600:raise WorkflowError('等待时间应为0至600秒')
         if steps:arm_action,pose_name='saved_pose','阀门识别位置'
@@ -815,7 +820,7 @@ class DogOps:
                             self.bridge.arm_action('stop');job['phase'],job['error']='failed','下一动作前状态未就绪'
                             return copy.deepcopy(job)
                         try:
-                            result=self.bridge.arm_action('saved_pose_move',pose_name='阀门识别位置',pose_id=steps[index+1]['pose_id'],speed_deg_s=job['profile'].get('arm_speed_deg_s',9.))
+                            result=self.bridge.arm_action('saved_pose_move',pose_name='阀门识别位置',pose_id=steps[index+1]['pose_id'],speed_deg_s=steps[index+1].get('speed_deg_s',job['profile'].get('arm_speed_deg_s',9.)))
                         except Exception as exc:
                             _safety_logger.error('dog_ops_workflow.saved_pose_sequence: next action rejected; stopping (details omitted)')
                             self.bridge.arm_action('stop');job['phase'],job['error']='failed',str(exc)
@@ -942,7 +947,7 @@ class DogOps:
                 steps=point['arm'].get('steps') or [{'pose_id':'recognition','delay_s':0}]
                 job['action_index']=0
                 job.pop('action_wait_until',None)
-                result = self.bridge.arm_action("saved_pose_move", pose_name="阀门识别位置", pose_id=steps[0]['pose_id'], speed_deg_s=job["profile"].get('arm_speed_deg_s',9.))
+                result = self.bridge.arm_action("saved_pose_move", pose_name="阀门识别位置", pose_id=steps[0]['pose_id'], speed_deg_s=steps[0].get('speed_deg_s',job["profile"].get('arm_speed_deg_s',9.)))
                 job['action_seq']=result.get('seq')
                 job["phase"] = "arm_running"
                 job["phase_started_at"] = time.time()

@@ -17,8 +17,8 @@
     "module": "chassis_direction",
     "package": "agx_chassis_bridge",
     "name": "chassis_direction-1.html",
-    "size": 17841,
-    "sha256": "08ca8ac0ea1ebf54f36b8f416096d60e261774e680d946b42f2a6107765590ed"
+    "size": 17853,
+    "sha256": "1d53ad77c5a894716854bdea436d8fb73919955a07a7874d6377c482899ca02d"
   },
   {
     "module": "chassis_ui",
@@ -31,8 +31,8 @@
     "module": "compact_pose_ui",
     "package": "agx_studio_web",
     "name": "compact_pose_ui-1.html",
-    "size": 1494,
-    "sha256": "07b22bce5512bae2e46e6a78ddcc96da7297c53c86ce007c44ab1cd506ea8b0e"
+    "size": 1463,
+    "sha256": "6e657a40d6a3139d5293c80d6864c9ef532a7d01437e24f2db49f865bf1f3a5f"
   },
   {
     "module": "compact_pose_ui",
@@ -45,8 +45,8 @@
     "module": "compact_pose_ui",
     "package": "agx_studio_web",
     "name": "custom_pose_ui-1.html",
-    "size": 5176,
-    "sha256": "356249c5ff1ff8d2f2453e8ac57e96459b4799fed688ccf5895cf2d7b1779eb2"
+    "size": 5621,
+    "sha256": "4fb77630e337970129e3d3e13bbe22e441aefd9284931c8b569f4537e68ab5a5"
   },
   {
     "module": "console_theme",
@@ -87,8 +87,8 @@
     "module": "dog_ops_ui",
     "package": "agx_studio_web",
     "name": "dog_ops_ui-1.html",
-    "size": 53189,
-    "sha256": "163b62728f1f1422e2730d6daa82fcd2406ab6f02ae119bc1a026c9a12a47083"
+    "size": 54157,
+    "sha256": "88cf3daada14fb777c1b4fbf43c745bf4927f8d49924f62e0006d28f2fa3cd6c"
   },
   {
     "module": "jetson_network_ui",
@@ -122,8 +122,8 @@
     "module": "speed_settings_ui",
     "package": "agx_studio_web",
     "name": "speed_settings_ui-1.html",
-    "size": 1403,
-    "sha256": "81a823adbb976102c32d147736646eb1fba5f1fa601cc65dfa552cdd4889c7d5"
+    "size": 3253,
+    "sha256": "8b8102d89f94c1af367be5ff17acfbf2a2000a01db18dc0ac48d05c4e0b2654b"
   },
   {
     "module": "web_auth_ui",
@@ -157,7 +157,7 @@
     "module": "xyz_ui",
     "package": "agx_studio_web",
     "name": "xyz_ui-1.html",
-    "size": 6393,
-    "sha256": "c33398530c8500b665fef3eb89f3ad637a1de7b6e6e1afc5963eb782296c6241"
+    "size": 6432,
+    "sha256": "47d2f588f9f9cd18dd4a39b29f2a04309ee47c93dd7471488ba3e554ffca69c5"
   }
 ]

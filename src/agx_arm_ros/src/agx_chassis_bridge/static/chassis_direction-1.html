@@ -35,11 +35,11 @@
 <button data-drive="turn_left" disabled>↶ 左转</button><button data-drive="forward" disabled>↑ 前进</button><button data-drive="turn_right" disabled>右转 ↷</button>
 <button data-drive="left" disabled>← 左移</button><button id="chassisDirectionStop" class="stop">■ 停止</button><button data-drive="right" disabled>右移 →</button>
 <span></span><button data-drive="back" disabled>↓ 后退</button><span></span></div>
-<div class="drive-settings"><label>平移速度<input id="chassisDirectionLinear" type="number" min="0.2" max="2.4" step="0.01" value="0.8" aria-label="平移速度，米每秒"> m/s</label><label>转向速度<input id="chassisDirectionAngular" type="number" min="0.05" max="1" step="0.05" value="0.5" aria-label="转向速度，弧度每秒"> rad/s</label></div></div>
+<div class="drive-settings"><label>平移速度<input id="chassisDirectionLinear" type="number" min="0.2" max="1.5" step="0.01" value="0.8" aria-label="平移速度，米每秒，最高1.5"> m/s</label><label>转向速度<input id="chassisDirectionAngular" type="number" min="0.05" max="1" step="0.05" value="0.5" aria-label="转向速度，弧度每秒"> rad/s</label></div></div>
 <div class="drive-posture"><button id="chassisDirectionStand" disabled>站立</button><button id="chassisDirectionSit" disabled>坐下</button></div>
 <p id="chassisDirectionPostureStatus" role="status">站立／坐下前请先松开方向键并停止导航任务；首次点击会自动准备对应的单步姿态任务。</p>
 <p id="chassisDirectionStatus" role="status">正在读取底盘连接状态…</p>
-<div class="hint">按住方向键持续移动，松开或移出按钮立即请求停止；请先站立并关闭导航。平移速度范围 0.2–2.4 m/s；转向速度最高 1 rad/s。实时通道失联会自动停止；单次按住最长 5 分钟。</div>
+<div class="hint">按住方向键持续移动，松开或移出按钮立即请求停止；请先站立并关闭导航。平移速度范围 0.2–1.5 m/s；转向速度最高 1 rad/s。实时通道失联会自动停止；单次按住最长 5 分钟。</div>
 </section>
 <section class="vision-camera"><div class="camera-head"><strong>相机视野</strong><span id="chassisDirectionVisionCameraStatus" role="status">正在连接相机…</span></div><div class="camera-image"><img id="chassisDirectionVisionCamera" alt="相机视野实时画面"></div></section>
 <section class="dog-camera"><div class="camera-head"><strong>底盘云台实时画面</strong><span id="chassisDirectionDogCameraStatus" role="status">正在读取底盘云台画面…</span></div><div class="camera-image"><img id="chassisDirectionDogCamera" alt="底盘云台相机实时画面"></div></section>

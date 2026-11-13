@@ -36,22 +36,23 @@ def compact_pose_layout(html):
         if ident=='goHandleVertical':
             button=button.replace('<button ', '<button type="button" ', 1)
         buttons.append(button)
-    speed=element('input','recognitionSpeedDeg');initial_speed=element('input','initialSpeed')
+    speeds=''.join('<label>'+label+'（°/s）'+element('input',ident)+'</label>'
+                   for ident,label in [('recognitionSpeedDeg','识别位'),('rotationSpeedDeg','旋转位'),
+                                       ('handleHorizontalSpeed','水平把手位'),('handleVerticalSpeed','垂直把手位'),
+                                       ('initialSpeed','初始位')])
     detail_cards=[]
     for start,end,ident in spans:
         card=html[start:end]
         card=re.sub(r'^<details[^>]*>',f'<details id="{ident}" class="preset-detail">',card,count=1)
         card=re.sub(r'<div class="toolbar"[^>]*>.*?</div>','',card,flags=re.S)
         detail_cards.append(card)
-    panel=static_text('compact_pose_ui-1.html', 'agx_studio_web')+speed+'''</label><label>初始位速度（°/s）'''+initial_speed+'''</label></div></div>'''+static_text('custom_pose_ui-1.html', 'agx_studio_web')+'''<details><summary>系统预设位置</summary><div class="preset-buttons">'''+''.join(buttons)+'''</div><p id="savedPoseCompactStatus" class="hint" role="status">选择位置即可规划并执行</p><details class="preset-details"><summary>查看位置详情与关节数据</summary>'''+''.join(detail_cards)+'''</details></details></section>'''
+    panel=static_text('compact_pose_ui-1.html', 'agx_studio_web')+speeds+'''</div></div><p class="hint">各位置速度独立设置，修改一项不会改变其他动作。</p>'''+static_text('custom_pose_ui-1.html', 'agx_studio_web')+'''<details><summary>系统预设位置</summary><div class="preset-buttons">'''+''.join(buttons)+'''</div><p id="savedPoseCompactStatus" class="hint" role="status">选择位置即可规划并执行</p><details class="preset-details"><summary>查看位置详情与关节数据</summary>'''+''.join(detail_cards)+'''</details></details></section>'''
     chunks=[];cursor=0
     for index,(start,end,ident) in enumerate(spans):
         chunks.append(html[cursor:start])
         if index==0:chunks.append(panel)
         cursor=end
     chunks.append(html[cursor:]);html=''.join(chunks)
-    for old in ('rotationSpeedDeg','handleHorizontalSpeed','handleVerticalSpeed'):
-        html=html.replace("speed:'"+old+"'","speed:'recognitionSpeedDeg'")
     html=html.replace('let savedPosePending=false,savedPoseSequence=null','let savedPosePending=false,savedPoseSequence=null,savedPoseSelected=\'recognition\'',1)
     html=html.replace(" const controls=savedPoseControls[poseId];if(!controls)return;"," const controls=savedPoseControls[poseId];if(!controls)return;savedPoseSelected=poseId;")
     anchor="if(poseActive)document.querySelectorAll('.armJog"
