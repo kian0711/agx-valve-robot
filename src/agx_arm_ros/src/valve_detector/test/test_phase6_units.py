@@ -30,14 +30,16 @@ def test_manual_web_refused_before_resources(marker, invocation, cgroup, allowed
 
 
 @pytest.mark.parametrize('pose', jobs.POSE_IDS)
-def test_return_instance_exact_speed_and_safe_unit(pose):
-    instance = jobs.return_instance(pose, 0.123456789012345)
-    assert jobs.decode_return(instance) == (pose, 0.123456789012345)
+@pytest.mark.parametrize('speed', [0.123456789012345, 10.01, 11, 100])
+def test_return_instance_exact_speed_and_safe_unit(pose, speed):
+    instance = jobs.return_instance(pose, speed)
+    assert jobs.decode_return(instance) == (pose, speed)
     assert jobs.checked_unit(jobs.RETURN + instance + '.service')
 
 
 @pytest.mark.parametrize('pose,speed', [('initial;id', 1), ('../initial', 1),
-    ('initial', 10.01), ('initial', 0), ('initial', float('nan')), ('initial', True)])
+    ('initial', -1), ('initial', 0), ('initial', float('nan')), ('initial', True),
+    ('initial', float('inf')), ('initial', float('-inf'))])
 def test_bad_parameters_never_start(pose, speed):
     runner = Mock()
     with pytest.raises(ValueError):
@@ -45,9 +47,10 @@ def test_bad_parameters_never_start(pose, speed):
     runner.assert_not_called()
 
 
-def test_forged_encoded_speed_rejected_before_systemctl():
+@pytest.mark.parametrize('speed', [0, -1, float('nan'), float('inf'), float('-inf')])
+def test_forged_encoded_speed_rejected_before_systemctl(speed):
     runner = Mock()
-    unit = jobs.RETURN + 'initial-' + struct.pack('!d', 11).hex() + '-' + 'a'*32 + '.service'
+    unit = jobs.RETURN + 'initial-' + struct.pack('!d', speed).hex() + '-' + 'a'*32 + '.service'
     with pytest.raises(ValueError):
         jobs.MotionUnits(runner).request('start', unit)
     runner.assert_not_called()

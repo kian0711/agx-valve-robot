@@ -308,6 +308,7 @@ class DogOpsBridge:
                     raise ValueError('回位已取消')
             raise ValueError('回位等待超时：'+self.recovery['message']+'；'+str(arm.get('planning_reason') or arm.get('jog_reason') or '执行未就绪')+'；未启动动作')
         except Exception as exc:
+            _safety_logger.error('dog_ops_bridge.recovery_tick: recovery preparation failed (details omitted)')
             self.recovery.update(phase='failed', message=str(exc))
         finally:
             if not handed_off:

@@ -458,6 +458,7 @@ class ValveWebNode(Node):
                             self.send_header('Content-Length', str(len(raw)))
                             self.end_headers(); self.wfile.write(raw)
                     except Exception:
+                        _exception_logger.warning('web_camera_valve.gimbal_status: request failed (details omitted)')
                         self._json({'ok': False, 'message': '云台服务不可用'}, 503)
                     return
                 if path == '/api/panorama':
@@ -591,7 +592,9 @@ class ValveWebNode(Node):
                     try:
                         from agx_studio_web.custom_pose_api import pose_request
                         self._json(pose_request(node.arm))
-                    except Exception as exc:self._json({'ok':False,'message':str(exc)},400)
+                    except Exception as exc:
+                        _exception_logger.warning('web_camera_valve.custom_poses_get: request failed (details omitted)')
+                        self._json({'ok':False,'message':str(exc)},400)
                     return
                 if path == '/api/arm/status': self._json(node.arm.snapshot()); return
                 if path == '/api/ui-error': self._json(node._ui_error); return
@@ -630,7 +633,9 @@ class ValveWebNode(Node):
                         if not 0<length<=1024 or not self.headers.get('Content-Type','').startswith('application/json'):raise ValueError('Position validation failed; check name, fresh stationary feedback and joint limits')
                         from agx_studio_web.custom_pose_api import pose_request
                         self._json(pose_request(node.arm,self._read_json(length)))
-                    except Exception as exc:self._json({'ok':False,'message':str(exc)},400)
+                    except Exception as exc:
+                        _exception_logger.warning('web_camera_valve.custom_poses_post: request failed (details omitted)')
+                        self._json({'ok':False,'message':str(exc)},400)
                     return
                 if urlparse(self.path).path == '/api/gimbal/command':
                     try:
@@ -640,6 +645,7 @@ class ValveWebNode(Node):
                         if not isinstance(data, dict): raise ValueError('请求格式无效')
                         self._json({'ok': True, 'data': node.gimbal.command(data)})
                     except Exception as exc:
+                        _exception_logger.warning('web_camera_valve.gimbal_command: request failed (details omitted)')
                         self._json({'ok': False, 'message': str(exc)}, 400)
                     return
                 if urlparse(self.path).path == '/api/panorama':

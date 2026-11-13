@@ -150,6 +150,7 @@ class BootHome:
             if not self.limit_prepare['enabled']:
                 self.web.bridge.node.arm.submit({'cmd':'enable','client':'dog_ops_recovery'})
         except Exception:
+            _safety_logger.error('boot_home.limit_prepare: preparation failed; no return started (details omitted)')
             self.limit_prepare = None
             self.attempted = True
             self.save('failed','开机限位恢复准备失败；未启动回初始位置')

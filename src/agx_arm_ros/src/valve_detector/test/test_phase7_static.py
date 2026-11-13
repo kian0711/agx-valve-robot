@@ -1,4 +1,5 @@
-"""Installed fragments and legacy rendering must retain the approved bytes."""
+"""Active source, installed fragments and rendering retain the field baseline."""
+import ast
 from pathlib import Path
 import hashlib
 import json
@@ -9,11 +10,27 @@ import sys
 
 def test_installed_static_fragments():
     from ament_index_python.packages import get_package_share_directory
-    for item in json.loads(Path(__file__).with_name('static-field-manifest.json').read_text()):
+    source_root = Path(__file__).resolve().parents[2]
+    manifest = json.loads(Path(__file__).with_name('static-field-manifest.json').read_text())
+    references = set()
+    for package in ('agx_studio_web', 'agx_studio_common', 'agx_chassis_bridge'):
+        for source in (source_root / package / package).glob('*.py'):
+            for call in ast.walk(ast.parse(source.read_text())):
+                if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                        and call.func.id == 'static_text' and call.args
+                        and isinstance(call.args[0], ast.Constant)):
+                    owner = call.args[1].value if len(call.args) > 1 else 'valve_detector'
+                    references.add((source.stem, owner, call.args[0].value))
+    # Retired, unreferenced fragments are not runtime dependencies. Newly used
+    # resources must be reviewed and added rather than silently left unchecked.
+    assert references == {(item['module'], item['package'], item['name']) for item in manifest}
+    for item in manifest:
         root = Path(get_package_share_directory(item.get('package', 'valve_detector'))) / 'static'
         data = (root / item['name']).read_bytes()
-        assert len(data) == item['size']
-        assert hashlib.sha256(data).hexdigest() == item['sha256']
+        source_data = (source_root / item['package'] / 'static' / item['name']).read_bytes()
+        assert data == source_data, (item['package'], item['name'])
+        assert len(data) == item['size'], item['name']
+        assert hashlib.sha256(data).hexdigest() == item['sha256'], item['name']
 
 
 def test_ui_matches_reviewed_field_bytes(tmp_path, monkeypatch):

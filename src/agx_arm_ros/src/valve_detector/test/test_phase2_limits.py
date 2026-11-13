@@ -2,6 +2,7 @@
 from source_layout import source_file, implementation_sources
 import ast
 from pathlib import Path
+from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
@@ -50,19 +51,36 @@ def test_web_boundary(kind, limits):
             policy.web_speed(value, kind)
 
 
-@pytest.mark.parametrize('cmd', ['jog_start', 'jog_heartbeat', 'joint_start', 'preview',
-                                 'joint_preview', 'xyz_move', 'xyz_preview',
-                                 'saved_pose_move', 'workflow_plan'])
-def test_forged_requests_rejected_before_hardware(cmd, limits):
+def submit_entry():
     # Extract the real entry point without importing ROS classes or calling init.
     tree = ast.parse(source_file('arm_commands').read_text())
     submit = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'submit_command')
-    ns = {'__package__': 'valve_detector'}
+    ns = {'require_boot_home': Mock(), 'LIMIT_CHECK_COMMANDS': set()}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[submit], type_ignores=[])), '<submit>', 'exec'), ns)
-    robot = Mock()
+    return ns['submit_command']
+
+
+@pytest.mark.parametrize('cmd', ['preview', 'joint_preview', 'xyz_move', 'xyz_preview', 'workflow_plan'])
+def test_capped_requests_rejected_before_hardware(cmd, limits):
+    # A fieldless sentinel proves validation fails before touching arm state.
     with pytest.raises(ValueError, match='exceeds'):
-        ns['submit_command'](robot, {'cmd': cmd, 'speed_mm_s': 11, 'speed_deg_s': 11})
-    assert robot.mock_calls == []
+        submit_entry()(object(), {'cmd': cmd, 'speed_mm_s': 11, 'speed_deg_s': 11})
+
+
+@pytest.mark.parametrize('cmd', ['jog_start', 'jog_heartbeat', 'joint_start', 'saved_pose_move'])
+@pytest.mark.parametrize('value', [0, -1, True, float('nan'), float('inf')])
+def test_operator_setpoints_reject_invalid_numbers_before_arm_access(cmd, value, limits):
+    with pytest.raises(ValueError):
+        submit_entry()(object(), {'cmd': cmd, 'speed_mm_s': value, 'speed_deg_s': value})
+
+
+@pytest.mark.parametrize('cmd', ['jog_start', 'jog_heartbeat', 'joint_start', 'saved_pose_move'])
+def test_operator_setpoints_above_legacy_cap_are_admitted_without_executing(cmd, limits):
+    arm = NS(effector_type='none', stop_verifying=False, recovery_active=False,
+             saved_pose_active=False, xyz_active=False, workflow_owner=None, inbox=Mock())
+    data = {'cmd': cmd, 'speed_mm_s': 11, 'speed_deg_s': 11, 'release_protocol': 3}
+    submit_entry()(arm, data)
+    arm.inbox.put_nowait.assert_called_once_with(data)
 
 
 @pytest.mark.parametrize('cmd', ['stop', 'jog_stop', 'disable', 'cancel', 'stop_nav'])
@@ -95,17 +113,20 @@ def test_policy_same_in_both_modes(limits):
     assert positive_speed(20) == 20
 
 
-def test_profiles_reject_excess_speed(limits):
+def test_profile_operator_speed_and_valve_approach_keep_distinct_policies(limits):
     from valve_detector.dog_ops_workflow import validate_profile
     from valve_detector.point_valve_task import validate_valve
     profile = {'name': 'test', 'map_id': 1, 'points': [{'waypoint_id': 1}], 'arm_speed_deg_s': 10}
     assert validate_profile(profile)['arm_speed_deg_s'] == 10
     profile['arm_speed_deg_s'] = 11
-    with pytest.raises(ValueError):
-        validate_profile(profile)
-    # Public valve validator rejects the speed before task execution.
-    with pytest.raises(ValueError):
-        validate_valve({'enabled': True, 'speed_mm_s': 11})
+    assert validate_profile(profile)['arm_speed_deg_s'] == 11
+    for value in (0, -1, True, float('nan'), float('inf')):
+        with pytest.raises(ValueError):
+            validate_profile({**profile, 'arm_speed_deg_s': value})
+    valve = {'enabled': True, 'speed_mm_s': 10, 'torque_stop_nm': 1}
+    assert validate_valve(valve)['speed_mm_s'] == 10
+    with pytest.raises(ValueError, match='exceeds'):
+        validate_valve({**valve, 'speed_mm_s': 11})
 
 
 def test_driver_wait_loop_and_restart_policy():

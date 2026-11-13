@@ -35,7 +35,8 @@ class FakeBridge:
         return self.state.copy()
 
     def chassis_tasks(self):
-        return [{"id": 5, "program": {"blocks": {"blocks": [{"type": "robot_stand"}]}}}]
+        return [{"id": 5, "runnable": True, "lifecycle": "active",
+                 "program": {"blocks": {"blocks": [{"type": "robot_stand"}]}}}]
 
     def chassis_current_run(self):
         return self.run.copy()
@@ -130,6 +131,18 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(WorkflowError, "低于任务下限"):
             self.ops.start_job(self.job_id, site_safe=True)
         self.assertEqual(self.bridge.calls, [])
+
+    def test_only_one_current_runnable_stand_task_can_start(self):
+        valid = self.bridge.chassis_tasks()[0]
+        for tasks in ([{k: v for k, v in valid.items() if k != 'runnable'}],
+                      [{**valid, 'runnable': False}],
+                      [{**valid, 'lifecycle': 'legacy'}],
+                      [valid, {**valid, 'id': 6}]):
+            with self.subTest(tasks=tasks):
+                self.bridge.chassis_tasks = lambda: tasks
+                with self.assertRaisesRegex(WorkflowError, '唯一的单次站立任务'):
+                    self.ops.start_job(self.job_id, site_safe=True)
+                self.assertEqual(self.bridge.calls, [])
 
     def _live_localization(self):
         self.bridge.state.update(running=True, pose={'x':1.,'y':0.,'yaw':0.,'time':time.time()},

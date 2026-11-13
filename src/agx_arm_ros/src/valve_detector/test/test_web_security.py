@@ -113,11 +113,25 @@ def test_diag_actual_http_routes(web):
     assert status==200 and TOKEN.encode() not in raw and b'fixture-secret-value' not in raw
 
 
-def test_wifi_changes_debug_only(web):
-    fake,_=web
-    status,_,_=request_http(fake,'POST','/api/jetson-network/scan',{'interface':'wlan0'})
-    assert status==(200 if fake.mode.mode=='debug' else 404)
-    if fake.mode.mode=='production':fake.jetson_network.scan.assert_not_called()
+@pytest.mark.parametrize('action', ['scan', 'connect'])
+def test_wifi_changes_in_both_modes_require_authentication_origin_and_audit(web, action):
+    fake, root = web
+    route = '/api/jetson-network/' + action
+    body = {'interface': 'wlan0'}
+    if action == 'connect':
+        body.update(ssid='fixture-network', password='fixture-wifi-secret')
+    adapter = getattr(fake.jetson_network, action)
+    assert request_http(fake, 'POST', route, body, auth=False)[0] == 401
+    assert request_http(fake, 'POST', route, body,
+                        extra={'Origin': 'http://evil.example'})[0] == 401
+    adapter.assert_not_called()
+    status, _, raw = request_http(fake, 'POST', route, body)
+    assert status == 200 and json.loads(raw)['ok']
+    adapter.assert_called_once_with('wlan0' if action == 'scan' else body)
+    audit = (root / 'audit.log').read_text()
+    assert any(row['interface'] == route and row['result']['ok']
+               for row in map(json.loads, audit.splitlines()))
+    assert 'fixture-wifi-secret' not in audit and TOKEN not in audit
 
 
 def test_audit_contains_no_password_or_raw_session_token(web):

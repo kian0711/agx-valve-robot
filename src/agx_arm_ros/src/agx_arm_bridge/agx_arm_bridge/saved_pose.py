@@ -261,6 +261,7 @@ class SavedPoseControl:
             self._check_execution_start(seq)
             self.execute_plan({'seq':seq})
         except Exception as exc:
+            _safety_logger.error('saved_pose._saved_pose_gate_ready: gate or execution admission failed; closing output (details omitted)')
             self.gate_service.call_async(SetBool.Request(data=False))
             self._stop(str(exc))
             self.saved_pose_operation.update(phase='failed',message=str(exc))

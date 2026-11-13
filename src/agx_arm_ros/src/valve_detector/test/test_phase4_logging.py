@@ -9,6 +9,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock, AsyncMock
 
 import pytest
+from test_web_security import web
 
 from valve_detector.mode import Mode, load_ros_mode
 from valve_detector.logging_bridge import configure_module_logging, RosLogHandler
@@ -75,6 +76,49 @@ def test_logging_bridge_configuration_failure_keeps_node_startup_nonfatal(monkey
     logger.get_child.side_effect = RuntimeError('fixture-secret-value')
     assert load_ros_mode(logger, strict=False) == Mode()
     logger.set_level.assert_called_with(20)
+
+
+def test_failed_stop_ack_keeps_previous_receipts_and_logs_without_exception_detail(caplog):
+    from agx_arm_bridge.continuous_jog import ContinuousJog
+    old, fresh = Mock(), Mock()
+    fresh.done.return_value = True
+    fresh.result.side_effect = RuntimeError('fixture-secret-value')
+    arm = NS(_stop_retry_batch=([old], [fresh]), stop_futures=[old, fresh])
+    with caplog.at_level(logging.ERROR):
+        ContinuousJog._retire_superseded_stop_receipts(arm)
+    assert arm.stop_futures == [old, fresh] and arm._stop_retry_batch is None
+    assert 'stop acknowledgment unavailable' in caplog.text
+    assert 'fixture-secret-value' not in caplog.text
+
+
+def test_saved_pose_gate_failure_still_closes_and_stops_without_execution(caplog):
+    from agx_arm_bridge.saved_pose import SavedPoseControl
+    future = Mock()
+    future.result.side_effect = RuntimeError('fixture-secret-value')
+    arm = NS(operation_generation=1, saved_pose_active=True, busy='enabling',
+             assert_recovery_deadline=Mock(), gate_service=Mock(), _stop=Mock(),
+             execute_plan=Mock(), saved_pose_operation={})
+    with caplog.at_level(logging.ERROR):
+        SavedPoseControl._saved_pose_gate_ready(arm, future, 1, 7)
+    assert arm.gate_service.call_async.call_args.args[0].data is False
+    arm._stop.assert_called_once_with('fixture-secret-value')
+    arm.execute_plan.assert_not_called()
+    assert arm.saved_pose_operation['phase'] == 'failed'
+    assert 'gate or execution admission failed' in caplog.text
+    assert 'fixture-secret-value' not in caplog.text
+
+
+def test_http_gimbal_and_pose_failures_keep_status_and_redact_logs(web, monkeypatch, caplog):
+    from test_web_security import request_http
+    fake, _ = web
+    fake.gimbal = NS(home_status=Mock(side_effect=RuntimeError('fixture-secret-value')))
+    monkeypatch.setattr('agx_studio_web.custom_pose_api.pose_request',
+                        Mock(side_effect=RuntimeError('fixture-secret-value')))
+    with caplog.at_level(logging.WARNING, logger='valve_detector'):
+        assert request_http(fake, 'GET', '/api/gimbal/home')[0] == 503
+        assert request_http(fake, 'GET', '/api/arm/poses')[0] == 400
+    assert 'gimbal_status' in caplog.text and 'custom_poses_get' in caplog.text
+    assert 'fixture-secret-value' not in caplog.text
 
 
 def test_every_broad_handler_has_context_logging():

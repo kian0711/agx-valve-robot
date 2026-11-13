@@ -585,6 +585,7 @@ class DogOps:
             if evidence.get('target_id') == target and evidence.get('arrived') is True and fresh:
                 nav.update(target_id=target,arrived=True)
         except Exception as exc:
+            _exception_logger.warning('dog_ops_workflow.arrival_feedback: receipt read failed (details omitted)')
             job['arrival_diagnostic']={'error':str(exc)}
         return nav
 
@@ -598,6 +599,7 @@ class DogOps:
             self.bridge.chassis_command('stop')
             self.bridge.chassis_command('stop_nav')
         except Exception as exc:
+            _safety_logger.error('dog_ops_workflow.point_posture: navigation stop failed; posture withheld (details omitted)')
             job.update(phase='failed', error='停止导航失败，未执行姿态动作：'+str(exc))
             self._event(job, job['error'])
             return
@@ -639,6 +641,7 @@ class DogOps:
                 try:
                     run, read_error = self.bridge.chassis_current_run(), False
                 except Exception:
+                    _exception_logger.warning('dog_ops_workflow.point_posture: current-run feedback unavailable (details omitted)')
                     run, read_error = {}, True
                 feedback = run_feedback(job.get('point_posture_run_id'), run, elapsed, read_error)
                 job['execution_feedback'] = feedback
@@ -669,6 +672,7 @@ class DogOps:
                 elif elapsed > 90:
                     raise WorkflowError('姿态切换后定位恢复超时，未继续作业或导航')
         except Exception as exc:
+            _safety_logger.error('dog_ops_workflow.point_posture: workflow aborted (details omitted)')
             job.update(phase='failed', error=str(exc))
             self._event(job, '点位姿态流程中止', error=str(exc))
 
@@ -716,6 +720,7 @@ class DogOps:
                     run = self.bridge.chassis_current_run()
                     read_error = False
                 except Exception:
+                    _exception_logger.warning('dog_ops_workflow.standing: current-run feedback unavailable (details omitted)')
                     run, read_error = {}, True
                 feedback = run_feedback(job.get('stand_run_id'), run,
                                         time.time()-job.get('phase_started_at', time.time()), read_error)
@@ -812,6 +817,7 @@ class DogOps:
                         try:
                             result=self.bridge.arm_action('saved_pose_move',pose_name='阀门识别位置',pose_id=steps[index+1]['pose_id'],speed_deg_s=job['profile'].get('arm_speed_deg_s',9.))
                         except Exception as exc:
+                            _safety_logger.error('dog_ops_workflow.saved_pose_sequence: next action rejected; stopping (details omitted)')
                             self.bridge.arm_action('stop');job['phase'],job['error']='failed',str(exc)
                             return copy.deepcopy(job)
                         job.update(action_index=index+1,action_seq=result.get('seq'),phase_started_at=time.time())

@@ -284,6 +284,7 @@ class ContinuousJog:
                 if result is None or getattr(result, 'success', True) is not True:return
                 if getattr(result, 'return_code', 0) != 0:return
         except Exception:
+            _safety_logger.error('continuous_jog._retire_superseded_stop_receipts: stop acknowledgment unavailable; previous receipts retained (details omitted)')
             return
         # Fresh acknowledgments supersede only old STOP requests. No motion
         # command is accepted here; the existing fresh-position window remains mandatory.
