@@ -32,7 +32,7 @@ from agx_arm_ctrl.servo_guard import (
 from agx_arm_ctrl.teach_guard import check_leader_still
 from agx_arm_ctrl.rolling_segment import RollingSegment
 from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
-from geometry_msgs.msg import Pose, PoseStamped, PoseArray
+from geometry_msgs.msg import Pose, PoseStamped, PoseArray, TwistStamped
 from scipy.spatial.transform import Rotation as R
 
 from agx_arm_msgs.msg import (
@@ -194,6 +194,10 @@ class AgxArmRosNode(Node):
         self.servo_active = False
         self.servo_segment = None
         self.servo_velocity_filter = None
+        self.servo_cartesian_intent = None
+        self.servo_cartesian_revision = None
+        self.servo_cartesian_axes = None
+        self.servo_xyz_reversal = None
         self.servo_tracking_governor = None
         self.servo_neutral = False
         self.servo_hold_zero = False
@@ -420,6 +424,7 @@ class AgxArmRosNode(Node):
             JointTrajectory, "/agx_servo/trajectory", self._servo_trajectory, 1
         )
         self.create_subscription(Bool, "/agx_servo/driver_lease", self._servo_lease, 1)
+        self.create_subscription(TwistStamped, "/agx_servo/delta_twist_cmds", self._servo_cartesian_command, 1)
         self.create_subscription(
             JointState, "control/joint_states", self._joint_states_callback, 1
         )
@@ -477,6 +482,10 @@ class AgxArmRosNode(Node):
                 }
                 self.servo_segment = None
                 self.servo_velocity_filter = ServoVelocityFilter(len(self.arm_joint_names))
+                self.servo_cartesian_intent = None
+                self.servo_cartesian_revision = None
+                self.servo_cartesian_axes = None
+                self.servo_xyz_reversal = None
                 self.servo_tracking_governor = None
                 self.servo_neutral = False
                 self.servo_hold_zero = False
@@ -499,6 +508,10 @@ class AgxArmRosNode(Node):
         was_active = self.servo_active
         self.servo_segment = None
         self.servo_velocity_filter = None
+        self.servo_cartesian_intent = None
+        self.servo_cartesian_revision = None
+        self.servo_cartesian_axes = None
+        self.servo_xyz_reversal = None
         self.servo_tracking_governor = None
         self.servo_neutral = False
         self.servo_hold_zero = False
@@ -532,9 +545,44 @@ class AgxArmRosNode(Node):
             else:
                 self._halt_servo("按键松开，连续点动停止")
 
+    def _servo_cartesian_command(self, msg):
+        # Observe the existing supervised input; this callback never opens a
+        # gate, renews a lease or sends an SDK target.
+        if not self.servo_active:
+            return
+        try:
+            now = time.monotonic()
+            if now-self.servo_lease_at > .2:
+                raise ValueError('连续点动会话已失效')
+            if msg.header.frame_id not in ('', 'base_link'):
+                self.servo_cartesian_intent = None
+                self.servo_cartesian_revision = None
+                self.servo_cartesian_axes = None
+                return
+            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
+            if stamp != 0. and abs(self.get_clock().now().nanoseconds/1e9-stamp) > .2:
+                raise ValueError('末端输入方向已过期')
+            from agx_arm_ctrl.servo_cartesian_intent import CartesianCommandIntent
+            if self.servo_cartesian_intent is None:
+                self.servo_cartesian_intent = CartesianCommandIntent()
+            v, w = msg.twist.linear, msg.twist.angular
+            self.servo_cartesian_intent.update((v.x,v.y,v.z),(w.x,w.y,w.z),now)
+        except Exception as exc:
+            self._halt_servo(str(exc))
+
     def _servo_watchdog(self):
         if self.servo_active:
             now = time.monotonic()
+            try:
+                intent = getattr(self, 'servo_cartesian_intent', None)
+                if intent is not None:
+                    intent.snapshot(now)
+                pending = getattr(self, 'servo_xyz_reversal', None)
+                if pending is not None and now > pending['deadline']:
+                    raise ValueError('XYZ 换向输出尚未确认，已停止')
+            except ValueError as exc:
+                self._halt_servo(str(exc))
+                return
             if now - self.servo_lease_at > 0.2 or (
                 not (getattr(self, 'servo_neutral', False) and getattr(self, 'servo_hold_zero', False))
                 and now - self.servo_started_at > 0.5 and now - self.servo_packet_at > 0.2
@@ -590,11 +638,53 @@ class AgxArmRosNode(Node):
             # in canonical joint order even if Servo changes message ordering.
             raw_by_name = dict(zip(names, velocities))
             dt = min(horizon, .05) if elapsed is None else elapsed
+            intent = getattr(self, 'servo_cartesian_intent', None)
+            cartesian = intent.snapshot(time.monotonic()) if intent is not None else None
+            previous_revision = getattr(self, 'servo_cartesian_revision', None)
+            previous_axes = getattr(self, 'servo_cartesian_axes', None)
+            operator_neutral = cartesian is not None and not any(cartesian[0])
+            operator_change = (cartesian is not None and previous_revision is not None
+                               and cartesian[1] != previous_revision)
+            if cartesian is not None:
+                self.servo_cartesian_revision = cartesian[1]
+                self.servo_cartesian_axes = cartesian[0]
+            else:
+                self.servo_cartesian_revision = None
+                self.servo_cartesian_axes = None
+            self.servo_diagnostics['xyz_intent_revision'] = cartesian[1] if cartesian else None
+            if cartesian is None or operator_neutral:
+                self.servo_xyz_reversal = None
+            elif operator_change and intent.is_reversal(previous_axes):
+                reference = list(self.servo_velocity_filter.second)
+                if math.sqrt(sum(v*v for v in reference)) > 1e-4:
+                    self.servo_xyz_reversal = dict(revision=cartesian[1],reference=reference,
+                                                   deadline=time.monotonic()+.15)
+            pending = getattr(self, 'servo_xyz_reversal', None)
+            operator_waiting = False
+            if pending is not None:
+                if pending['revision'] != cartesian[1]:
+                    self.servo_xyz_reversal = None
+                else:
+                    if time.monotonic() > pending['deadline']:
+                        raise ValueError('XYZ 换向输出尚未确认，已停止')
+                    reference = pending['reference']
+                    canonical = [raw_by_name[n] for n in self.arm_joint_names]
+                    product = math.sqrt(sum(v*v for v in reference)*sum(v*v for v in canonical))
+                    if product > 0 and sum(a*b for a,b in zip(reference,canonical)) < -.5*product:
+                        self.servo_xyz_reversal = None
+                    else:
+                        operator_waiting = True
             reversals_before = self.servo_velocity_filter.reversals
-            filtered = self.servo_velocity_filter.update(
-                [raw_by_name[n] for n in self.arm_joint_names], dt)
+            raw_velocity = [raw_by_name[n] for n in self.arm_joint_names]
+            if cartesian is not None:
+                # Servo's velocity is a filtered position-tracking correction,
+                # not the operator's direction. Do not brake on its short
+                # opposite corrections during an unchanged XYZ command.
+                filtered = self.servo_velocity_filter.update(raw_velocity, dt, detect_reversal=False)
+            else:
+                filtered = self.servo_velocity_filter.update(raw_velocity, dt)
             reversal_brake = not was_neutral and self.servo_velocity_filter.reversals != reversals_before
-            if not any(velocities) or reversal_brake:
+            if not any(velocities) or reversal_brake or operator_neutral or operator_change or operator_waiting:
                 # A zero Servo frame cancels the old moving target. The
                 # sampling timer latches measured position for a stationary
                 # hold; it never continues chasing the old integration lead.
@@ -603,11 +693,13 @@ class AgxArmRosNode(Node):
                     self.servo_hold_q = None
                     self.servo_sample_at = time.monotonic()
                 self.servo_neutral = True
-                self.servo_hold_zero = not any(velocities)
+                self.servo_hold_zero = operator_neutral or (not any(velocities) and not operator_waiting)
                 self.servo_segment = None
                 self.servo_tracking_governor = None
                 self.servo_diagnostics.update(neutral_hold=True,
-                    hold_reason='direction_reversal' if reversal_brake else 'neutral',
+                    hold_reason=('operator_neutral' if operator_neutral else
+                                 'operator_direction_change' if operator_change or operator_waiting else
+                                 'direction_reversal' if reversal_brake else 'neutral'),
                     velocity_filter_reversals=self.servo_velocity_filter.reversals,
                     raw_velocity=[raw_by_name[n] for n in self.arm_joint_names],
                     filtered_velocity=[0.]*len(self.arm_joint_names),
@@ -678,6 +770,12 @@ class AgxArmRosNode(Node):
             return
         try:
             now = time.monotonic()
+            intent = getattr(self, 'servo_cartesian_intent', None)
+            if intent is not None:
+                intent.snapshot(now)
+            pending = getattr(self, 'servo_xyz_reversal', None)
+            if pending is not None and now > pending['deadline']:
+                raise ValueError('XYZ 换向输出尚未确认，已停止')
             if (self.drag_teach_active or now-self.servo_lease_at > .2
                     or not (getattr(self, 'servo_neutral', False) and getattr(self, 'servo_hold_zero', False))
                     and now-self.servo_packet_at > .2):

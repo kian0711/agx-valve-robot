@@ -11,7 +11,7 @@ class ServoVelocityFilter:
         self.second=[0.]*size
         self.reversals=0
 
-    def update(self, velocity, dt):
+    def update(self, velocity, dt, *, detect_reversal=True):
         if (len(velocity)!=len(self.first) or not math.isfinite(dt) or not 0<dt<=.2
                 or not all(math.isfinite(v) for v in velocity)):
             raise ValueError('Invalid velocity filter input')
@@ -24,7 +24,7 @@ class ServoVelocityFilter:
         new_norm=math.sqrt(sum(v*v for v in velocity))
         old_norm=math.sqrt(sum(v*v for v in self.second))
         norm=new_norm*old_norm
-        if old_norm>1e-4 and new_norm>max(1e-4,.25*old_norm) and dot < -.5*norm:
+        if detect_reversal and old_norm>1e-4 and new_norm>max(1e-4,.25*old_norm) and dot < -.5*norm:
             # A coherent vector reversal must not keep commanding the old
             # direction while two filter stages discharge. C2 output remains
             # responsible for a bounded physical change in velocity.
