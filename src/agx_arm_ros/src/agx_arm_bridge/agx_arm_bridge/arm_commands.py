@@ -26,7 +26,7 @@ def submit_command(self, data):
     if data.get('cmd') in ('jog_start','jog_heartbeat') and 'joystick_space' in data:
         from agx_arm_bridge.joystick_vector import vector_command
         vector_command(data)
-        for key,limit in (('speed_mm_s',30.),('speed_deg_s',7.5)):
+        for key,limit in (('speed_mm_s',30.),('speed_deg_s',20.)):
             value=data.get(key)
             if type(value) not in (int,float) or not 0 < value <= limit:
                 raise ValueError('机械臂摇杆速度超出范围')

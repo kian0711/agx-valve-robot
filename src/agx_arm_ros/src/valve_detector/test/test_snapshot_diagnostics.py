@@ -64,6 +64,8 @@ def snapshot_arm(effector):
 def test_post_home_snapshot_and_moving_readiness(effector):
     arm, snap, logger=snapshot_arm(effector)
     assert snap()['jog_ready'] is True
+
+
     arm.joints.velocity[0]=.11  # Synthetic hypothesis, not a recorded field velocity.
     for _ in range(106):
         state=snap()
@@ -80,6 +82,20 @@ def test_post_home_snapshot_and_moving_readiness(effector):
     arm.joints.velocity=[0.]*7
     assert snap()['jog_ready'] is True
 
+
+@pytest.mark.parametrize('phase',['starting','active','stopping','idle'])
+def test_owned_jog_session_is_separate_from_new_motion_readiness(phase):
+    arm,snap,_=snapshot_arm('none')
+    arm.owner,arm.hold_seq='fixture',9
+    arm.joystick_vector=('xyz',(1.,0.,0.),42)
+    arm.hold_active=phase in ('starting','active')
+    arm.continuous_starting=phase=='starting'
+    arm.continuous_active=phase=='active'
+    arm.stop_verifying=phase=='stopping'
+    arm.joints.velocity[0]=.11
+    state=snap()
+    assert state['jog_ready'] is False
+    assert state['jog_session']==dict(client='fixture',seq=9,space='xyz',state=phase)
 
 @pytest.mark.parametrize('effector',['none','agx_gripper'])
 @pytest.mark.parametrize('field',['tcp','joints','status'])

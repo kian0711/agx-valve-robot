@@ -58,7 +58,18 @@ def snapshot(self):
     jog_reason = cartesian_reason
     if not home['ready']:
         jog_reason = '开机回位未完成：'+home['message']+'；请先点击“一键机械臂回初始位置”'
-    return {'telemetry': display, 'event': self.event,
+    vector = getattr(self, 'joystick_vector', None)
+    session_state = 'idle'
+    if getattr(self, 'stop_verifying', False):
+        session_state = 'stopping'
+    elif getattr(self, 'hold_active', False):
+        if getattr(self, 'continuous_starting', False):
+            session_state = 'starting'
+        elif getattr(self, 'continuous_active', False):
+            session_state = 'active'
+    session = dict(client=getattr(self, 'owner', None), seq=getattr(self, 'hold_seq', None),
+                   space=vector[0] if vector else None, state=session_state)
+    return {'telemetry': display, 'event': self.event, 'jog_session': session,
             'effector_type': self.effector_type,
             'gripper_installed': self.effector_type == 'agx_gripper',
             'boot_home': home, 'planning_reason': planning_reason,

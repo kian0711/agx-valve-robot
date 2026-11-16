@@ -70,13 +70,15 @@ def test_release_protocol_and_boot_gate_are_enforced_before_enqueue(monkeypatch)
     arm.assert_limits_ready.assert_called_once()
 
 
-@pytest.mark.parametrize('speed', [30., 30.001, float('nan'), float('inf'), True])
-def test_remote_arm_speed_ceiling_before_enqueue(monkeypatch, speed):
+@pytest.mark.parametrize('key,limit', [('speed_mm_s',30.),('speed_deg_s',20.)])
+@pytest.mark.parametrize('case', ['maximum','over','nan','inf','bool'])
+def test_remote_arm_speed_ceiling_before_enqueue(monkeypatch, key, limit, case):
     arm, _, gate = admission(monkeypatch)
     request = dict(cmd='jog_start', client='operator', seq=1, release_protocol=3,
                    joystick_space='xyz', joystick_axes=[1., 0., 0.], joystick_frame=1,
-                   speed_mm_s=speed, speed_deg_s=3.)
-    if speed == 30.:
+                   speed_mm_s=30., speed_deg_s=20.)
+    request[key]={'maximum':limit,'over':limit+.001,'nan':float('nan'),'inf':float('inf'),'bool':True}[case]
+    if case == 'maximum':
         arm_commands.submit_command(arm, request)
         assert arm.inbox.get_nowait() == request
         gate.assert_called_once()
