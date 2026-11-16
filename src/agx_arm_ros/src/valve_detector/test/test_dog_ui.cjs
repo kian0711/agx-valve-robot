@@ -3,7 +3,7 @@ const source=fs.readFileSync(process.argv[2]||require('path').resolve(__dirname,
 const a=source.indexOf("$('returnArm').onclick"),b=source.indexOf("$('relocalize').onclick",a);
 const els={},calls=[];
 const ctx={opsReturnPending:false,opsOwnReturnActive:false,opsReturnClient:'ui',opsReturnSeq:null,opsReturnCounter:0,
- $:id=>els[id]||(els[id]={value:'10'}),run:fn=>fn(),confirm:()=>true,message:()=>{},
+ $:id=>els[id]||(els[id]={value:'10'}),run:fn=>fn(),runAction:(_key,fn)=>fn(),confirm:()=>true,message:()=>{},
  api:async(action,data)=>{calls.push({action,data});return{}},refreshRecovery:async()=>{}};
 vm.createContext(ctx);vm.runInContext(source.slice(a,b),ctx);
 (async()=>{

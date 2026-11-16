@@ -1,6 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const dir=path.resolve(__dirname,'../../agx_studio_web/static');
+// The browser module publishes its arm-message helper before its Node export.
+global.window={};
 const core=require(path.join(dir,'product_console.js'));
 const page=fs.readFileSync(path.join(dir,'dog_ops_ui-1.html'),'utf8');
 let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS',name);}

@@ -1,13 +1,37 @@
 #!/bin/bash
 set -euo pipefail
 # Use the saved NetworkManager credentials; never embed passwords here.
-exec 9>/run/jetson-wifi-concurrent.lock
+export LC_ALL=C
+run_dir=${JETSON_HOTSPOT_RUN_DIR:-/run}
+exec 9>"$run_dir/jetson-wifi-concurrent.lock"
 flock -n 9 || exit 0
-channel=$(iw dev wlan0 info | awk '/channel / {print $2; exit}')
-ssid=$(iw dev wlan0 link | sed -n 's/^[[:space:]]*SSID: //p')
-if [ -z "$ssid" ] || [ -z "$channel" ]; then
-    channel=$(nmcli -g 802-11-wireless.channel con show hrs_dog-concurrent)
-    [ "$channel" -gt 0 ] || channel=6
+state_file="$run_dir/jetson-wifi-concurrent.state"
+fallback_file="$run_dir/jetson-wifi-concurrent.fallback-2g"
+station() {
+    channel=$(iw dev wlan0 info 2>/dev/null | awk '/channel / {print $2; exit}' || true)
+    ssid=$(iw dev wlan0 link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p' || true)
+}
+station
+# Give an initial association a bounded chance to settle before starting AP.
+# A disconnected radio never depends on an upstream SSID or remembered band.
+for attempt in 1 2 3; do
+    [ -z "$ssid" ] || break
+    state=$(nmcli -g GENERAL.STATE device show wlan0 2>/dev/null || true)
+    case "$state" in 40*|50*|60*|70*|80*|90*) sleep 2; station;; *) break;; esac
+done
+mode=online
+case "$channel" in ''|*[!0-9]*) channel=0;; esac
+if [ -z "$ssid" ] || [ "$channel" -lt 1 ] || [ "$channel" -gt 196 ]; then
+    mode=offline
+    channel=6
+    # This single-PHY radio can run a standalone 5 GHz AP. Use only a
+    # non-DFS channel the current regulatory rules permit for initiating APs.
+    # Never change the regulatory domain or infer permission from a saved SSID.
+    permitted=$(iw list 2>/dev/null | awk '/5745 MHz \[149\]/ {print; exit}' || true)
+    if [ ! -e "$fallback_file" ] && [ -n "$permitted" ] &&
+       ! [[ "$permitted" =~ disabled|no\ IR|radar ]]; then channel=149; fi
+else
+    rm -f "$fallback_file"
 fi
 if ! ip link show ap0 >/dev/null 2>&1; then
     iw dev wlan0 interface add ap0 type __ap
@@ -17,10 +41,46 @@ band=bg
 [ "$channel" -le 14 ] || band=a
 current=$(nmcli -g 802-11-wireless.channel con show hrs_dog-concurrent)
 active=$(nmcli -g GENERAL.CONNECTION device show ap0)
-if [ "$current" != "$channel" ] || [ "$active" != hrs_dog-concurrent ]; then
-    if [ "$active" = hrs_dog-concurrent ]; then
-        nmcli con down hrs_dog-concurrent
-    fi
-    nmcli con mod hrs_dog-concurrent 802-11-wireless.band "$band" 802-11-wireless.channel "$channel"
+actual=$(iw dev ap0 info 2>/dev/null | awk '/channel / {print $2; exit}' || true)
+address=$(nmcli -g IP4.ADDRESS device show ap0)
+previous=$(cat "$state_file" 2>/dev/null || true)
+transition=0
+if [ -n "$previous" ] && [ "$previous" != "$mode" ]; then transition=1; fi
+# RTL8822CE can omit ap0's channel while the station is disconnected, although
+# AP beacons are present. An absent reading must not restart a healthy standalone
+# AP repeatedly. Associated STA mode still requires a matching driver channel.
+channel_bad=0
+if [ "$actual" != "$channel" ] && { [ "$mode" = online ] || [ -n "$actual" ]; }; then channel_bad=1; fi
+# Never take over a different profile somebody assigned to ap0.
+case "$active" in ''|--|hrs_dog-concurrent) ;; *) echo 'Hotspot interface is in use; deferred'; exit 0;; esac
+activate_channel() {
+    nmcli con mod hrs_dog-concurrent 802-11-wireless.band "$band" 802-11-wireless.channel "$channel" || return
     nmcli -w 25 con up hrs_dog-concurrent ifname ap0
+}
+fell_back=0
+if [ "$current" != "$channel" ] || [ "$active" != hrs_dog-concurrent ] || [ "$channel_bad" = 1 ] ||
+   ! [[ "$address" =~ (^|$'\n')10\.42\.0\.1/24($|$'\n') ]] || [ "$transition" = 1 ]; then
+    if [ "$active" = hrs_dog-concurrent ]; then
+        nmcli -w 8 con down hrs_dog-concurrent
+    fi
+    if ! activate_channel; then
+        [ "$mode" = offline ] && [ "$channel" = 149 ] || exit 1
+        echo 'Standalone 5 GHz activation failed; trying 2.4 GHz'
+        nmcli -w 8 con down hrs_dog-concurrent || true
+        channel=6; band=bg
+        activate_channel
+        fell_back=1
+    fi
 fi
+# Do not record success merely because a profile was requested.
+active=$(nmcli -g GENERAL.CONNECTION device show ap0)
+actual=$(iw dev ap0 info 2>/dev/null | awk '/channel / {print $2; exit}' || true)
+address=$(nmcli -g IP4.ADDRESS device show ap0)
+[ "$active" = hrs_dog-concurrent ] &&
+    { [ "$actual" = "$channel" ] || { [ "$mode" = offline ] && [ -z "$actual" ]; }; } &&
+    [[ "$address" =~ (^|$'\n')10\.42\.0\.1/24($|$'\n') ]] || exit 1
+# Avoid retrying a rejected 5 GHz activation on every maintenance tick. An
+# upstream association or reboot clears this runtime-only fallback decision.
+if [ "$fell_back" = 1 ]; then : > "$fallback_file"; fi
+printf '%s\n' "$mode" > "$state_file.new"
+mv "$state_file.new" "$state_file"

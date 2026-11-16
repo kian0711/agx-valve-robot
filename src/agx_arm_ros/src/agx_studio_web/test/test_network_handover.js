@@ -17,7 +17,7 @@ function armHarness(fetch){
 }
 function driveHarness(api){
  const events={},elements={},intervals=[];
- const c={api,driveReady:false,driveSocket:null,connectRealtime:()=>{},navigator:{onLine:true},held:null,seq:0,networkEpoch:0,connected:false,polling:false,driveActive:false,posturePending:false,client:'test',buttons:[],releases:0,
+ const c={api,driveReady:false,driveSocket:null,driveRetryTimer:null,clearTimeout:()=>{},connectRealtime:()=>{},navigator:{onLine:true},held:null,seq:0,networkEpoch:0,connected:false,polling:false,driveActive:false,posturePending:false,client:'test',buttons:[],releases:0,
   el:id=>elements[id]||(elements[id]={}),connectNotice:{},connectText:{},postureButtons:()=>{},
   release:()=>{c.releases++;c.held=null;},window:{addEventListener:(k,v)=>events[k]=v},setInterval:fn=>intervals.push(fn),
   startVisionCamera:()=>{},refreshDogCamera:()=>{}};

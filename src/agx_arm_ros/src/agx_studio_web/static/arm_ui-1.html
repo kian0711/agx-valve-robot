@@ -163,7 +163,7 @@ function scheduleArmReconnect(delay=1800){
  armReconnectTimer=setTimeout(()=>{if(document.hidden||holding!==null){scheduleArmReconnect();return;}connectArmControl();},delay);
 }
 async function useArmHttpControl(epoch=armControlEpoch){
- if(epoch!==armControlEpoch||armControlClosed||navigator.onLine===false)return;
+ if(epoch!==armControlEpoch||armControlClosed)return;
  if(armControlReady&&armControlTransport==='http'&&holding!==null)return;
  try{
   const r=await fetch('/api/arm/status',{cache:'no-store',signal:AbortSignal.timeout(2000)}),d=await r.json();
@@ -178,7 +178,7 @@ async function useArmHttpControl(epoch=armControlEpoch){
  }
 }
 function connectArmControl(){
- if(armControlClosed||navigator.onLine===false)return;
+ if(armControlClosed)return;
  if(holding!==null)releaseArm();
  clearTimeout(armReconnectTimer);const epoch=++armControlEpoch,previous=armControlSocket;armStatusRequest?.abort();armControlSocket=null;
  if(previous)previous.close();
@@ -217,7 +217,10 @@ function disconnectArmNetwork(){
  document.querySelectorAll('.armJog,.jointJog').forEach(b=>b.disabled=true);
  document.getElementById('armControlLink').textContent='控制连接已断开，恢复后请重新按键';
 }
-window.addEventListener('offline',disconnectArmNetwork);
+// Browser Internet reachability is only a hint: an offline control AP is local.
+// Stop any current press first, then recheck the actual local endpoints. Never
+// resume the old press when that connection is confirmed again.
+window.addEventListener('offline',()=>{disconnectArmNetwork();scheduleArmReconnect(0);armRefresh();});
 window.addEventListener('online',()=>{connectArmControl();armRefresh();});
 window.addEventListener('pagehide',()=>{armControlClosed=true;disconnectArmNetwork();});
 window.addEventListener('pageshow',e=>{if(e.persisted){armControlClosed=false;connectArmControl();armRefresh();}});
@@ -344,7 +347,7 @@ function tcpRpy(q){let [x,y,z,w]=q;return [Math.atan2(2*(w*x+y*z),1-2*(x*x+y*y))
 function lineArm(a,b,color,width){let u=projectArm(a),v=projectArm(b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...u);ctx.lineTo(...v);ctx.stroke();}
 function drawArm(){drawMesh();ctx.clearRect(0,0,600,380);lineArm([0,0,0],[.2,0,0],'#ff6868',3);lineArm([0,0,0],[0,.2,0],'#58dd92',3);lineArm([0,0,0],[0,0,.2],'#589cff',3);
 if(armData){for(let i=1;i<trace.length;i++)lineArm(trace[i-1],trace[i],'#d18c00',2);}ctx.fillStyle='#6e6e73';ctx.font='12px sans-serif';ctx.fillText('基座坐标系 · 单位 m'+(armData&&!armData.telemetry.fresh?' · 反馈已过期':''),14,24);}
-async function armRefresh(){if(armPollBusy||armControlClosed||navigator.onLine===false)return;armPollBusy=true;const epoch=armControlEpoch,requestedSeq=armSeq;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3000);armStatusRequest=controller;try{let r=await fetch('/api/arm/status',{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('状态接口 HTTP '+r.status);const snapshot=await r.json();if(epoch!==armControlEpoch||requestedSeq!==armSeq)return;armData=snapshot;armStatusAt=Date.now();let t=armData.telemetry||{};if(awaitingJogStop&&armData.jog_ready&&armControlReady&&!t.holding&&!t.busy&&!t.stop_pending&&!armData.servo_driver_active)awaitingJogStop=false;
+async function armRefresh(){if(armPollBusy||armControlClosed)return;armPollBusy=true;const epoch=armControlEpoch,requestedSeq=armSeq;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3000);armStatusRequest=controller;try{let r=await fetch('/api/arm/status',{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('状态接口 HTTP '+r.status);const snapshot=await r.json();if(epoch!==armControlEpoch||requestedSeq!==armSeq)return;armData=snapshot;armStatusAt=Date.now();let t=armData.telemetry||{};if(awaitingJogStop&&armData.jog_ready&&armControlReady&&!t.holding&&!t.busy&&!t.stop_pending&&!armData.servo_driver_active)awaitingJogStop=false;
 document.getElementById('armState').textContent='反馈：'+(t.fresh?'在线':'当前不是实时状态（已过期或离线）')+' ｜使能服务：'+(armData.enable_service?'就绪':'未就绪')+' ｜规划：'+(t.moveit?'就绪':'未就绪')+' ｜状态：'+(t.busy||'空闲')+' ｜驱动状态：'+(t.arm_status===1?'急停':t.arm_status===0?'正常':t.arm_status??'未知')+' ｜故障码：'+(t.error??'--');
 document.querySelectorAll('.armJog').forEach(b=>b.disabled=!!armPreparation||(holding!==null?(!activePress||activePress.button!==b):(awaitingJogStop||!armData.jog_ready||!armControlReady)));
 document.getElementById('previewButton').disabled=!!armData.teach_active||!!armData.teach_pending||!t.fresh;

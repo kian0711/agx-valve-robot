@@ -108,7 +108,7 @@ function sendRealtime(data){
  driveSocket.send(JSON.stringify({...data,client,cmd:'chassis_'+data.action}));
 }
 function connectRealtime(){
- if(document.hidden||navigator.onLine===false||driveSocket?.readyState===WebSocket.CONNECTING||driveSocket?.readyState===WebSocket.OPEN)return;
+ if(document.hidden||driveSocket?.readyState===WebSocket.CONNECTING||driveSocket?.readyState===WebSocket.OPEN)return;
  let socket;try{socket=new WebSocket(window.agxControlUrl());driveSocket=socket;}catch{driveReady=false;driveRetryTimer=setTimeout(connectRealtime,1500);return;}
  socket.onmessage=event=>{
   if(driveSocket!==socket)return;
@@ -157,7 +157,7 @@ let pulsing=false;setInterval(async()=>{
  const press=held;pulsing=true;try{await api({action:'pulse',seq:press.seq});}catch(e){if(held===press){release();el('Status').textContent=e.message;}}finally{pulsing=false;}
 },150);
 async function poll(){
- if(polling||navigator.onLine===false)return;polling=true;const epoch=networkEpoch,requestedSeq=seq;
+ if(polling)return;polling=true;const epoch=networkEpoch,requestedSeq=seq;
  try{
   const d=await api();if(epoch!==networkEpoch||requestedSeq!==seq)return;
   connected=d.connected;connectNotice.hidden=connected;
@@ -174,10 +174,11 @@ async function poll(){
  }finally{postureButtons();polling=false;}
 }
 function disconnectDriveNetwork(){
- ++networkEpoch;connected=false;release();driveSocket?.close();buttons.forEach(b=>b.disabled=true);postureButtons();
+ ++networkEpoch;connected=false;release();const previous=driveSocket;driveSocket=null;driveReady=false;clearTimeout(driveRetryTimer);previous?.close();buttons.forEach(b=>b.disabled=true);postureButtons();
  connectNotice.hidden=false;connectText.textContent='网络已断开，恢复后请重新按键';
 }
-window.addEventListener('offline',disconnectDriveNetwork);
+// Keep stopping on a network hint, then verify the local robot independently.
+window.addEventListener('offline',()=>{disconnectDriveNetwork();connectRealtime();poll();});
 window.addEventListener('online',()=>{++networkEpoch;connectRealtime();poll();startVisionCamera();refreshDogCamera();});
 window.addEventListener('pageshow',event=>{if(event.persisted){++networkEpoch;visionCameraClosed=false;cameraClosed=false;connectRealtime();startVisionCamera();refreshDogCamera();poll();}});
 setInterval(poll,600);connectRealtime();poll();
