@@ -20,8 +20,11 @@ class DriverMaintenanceHold:
         self.original=None
         self.before=None
         self.payload=None
+        self.stale_payload=None
+        self.stale_mode=None
+        self.stale_backup=None
 
-    def begin(self, joints):
+    def begin(self, joints, *, preserve_stale=False):
         if len(joints)!=7 or any(type(v) not in (float,int) or not math.isfinite(v) for v in joints.values()):
             raise ValueError('Maintenance requires seven finite measured joints')
         original=self.state.read_bytes()
@@ -30,9 +33,30 @@ class DriverMaintenanceHold:
             raise ValueError('Maintenance requires completed homing in this boot')
         payload=json.dumps(dict(boot_id=self.boot_id,owner=self.owner)).encode()
         # An incomplete file is also a hold in the existing boot monitor.
-        fd=os.open(self.hold,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-        with os.fdopen(fd,'wb') as stream:
-            stream.write(payload);stream.flush();os.fsync(stream.fileno())
+        if self.hold.exists() and preserve_stale:
+            stale=self.hold.read_bytes();metadata=json.loads(stale)
+            if not isinstance(metadata.get('boot_id'),str) or not metadata['boot_id'] or metadata['boot_id']==self.boot_id:
+                raise FileExistsError('Existing maintenance is not a verified older-boot marker')
+            mode=self.hold.stat().st_mode & 0o777
+            backup=self.hold.with_name(self.hold.name+'.'+self.owner+'.saved')
+            with backup.open('xb') as stream:
+                stream.write(stale);stream.flush();os.fsync(stream.fileno())
+            backup.chmod(0o600)
+            payload=json.dumps(dict(boot_id=self.boot_id,owner=self.owner,
+                                    restore_marker=backup.name,restore_mode=mode)).encode()
+            temporary=self.hold.with_name(self.hold.name+'.'+self.owner+'.new')
+            with temporary.open('xb') as stream:
+                stream.write(payload);stream.flush();os.fsync(stream.fileno())
+            temporary.chmod(0o600)
+            if self.hold.read_bytes()!=stale:
+                temporary.unlink()
+                raise ValueError('Concurrent maintenance edit; do not replace it')
+            temporary.replace(self.hold)
+            self.stale_payload,self.stale_mode,self.stale_backup=stale,mode,backup
+        else:
+            fd=os.open(self.hold,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,'wb') as stream:
+                stream.write(payload);stream.flush();os.fsync(stream.fileno())
         self.original,self.before,self.payload=original,dict(joints),payload
 
     def finish(self, joints, boot_id, *, fresh, error, idle):
@@ -62,6 +86,19 @@ class DriverMaintenanceHold:
             temporary.replace(self.state);restored=True
         if self.hold.read_bytes()!=self.payload:
             raise ValueError('Maintenance owner changed; do not remove its hold')
-        self.hold.unlink()
+        if self.stale_payload is None:
+            self.hold.unlink()
+        else:
+            if self.stale_backup.read_bytes()!=self.stale_payload:
+                raise ValueError('Original maintenance backup changed; retain current pause')
+            temporary=self.hold.with_name(self.hold.name+'.'+self.owner+'.restore')
+            with temporary.open('xb') as stream:
+                stream.write(self.stale_payload);stream.flush();os.fsync(stream.fileno())
+            temporary.chmod(self.stale_mode)
+            if self.hold.read_bytes()!=self.payload:
+                temporary.unlink()
+                raise ValueError('Concurrent maintenance edit; retain original backup')
+            temporary.replace(self.hold)
+            self.stale_backup.unlink()
         self.payload=None
         return restored

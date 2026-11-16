@@ -43,3 +43,35 @@ def test_existing_hold_is_never_overwritten(tmp_path):
     h,q,_,_=fixture_state(tmp_path);h.hold.write_text('user maintenance')
     with pytest.raises(FileExistsError):h.begin(q)
     assert h.hold.read_text()=='user maintenance'
+
+
+def test_older_boot_marker_is_preserved_and_restored_byte_for_byte(tmp_path):
+    h,q,state,_=fixture_state(tmp_path)
+    original=b'{"boot_id":"older-boot", "reason":"user marker"}\n';h.hold.write_bytes(original);h.hold.chmod(0o640)
+    h.begin(q,preserve_stale=True)
+    assert json.loads(h.hold.read_text())['boot_id']=='this-boot'
+    assert h.stale_backup.read_bytes()==original
+    h.finish(q,'this-boot',fresh=True,error=0,idle=True)
+    assert h.hold.read_bytes()==original and h.hold.stat().st_mode & 0o777==0o640
+    assert not h.stale_backup.exists()
+
+
+def test_current_boot_marker_is_refused_even_with_stale_support(tmp_path):
+    h,q,state,_=fixture_state(tmp_path);original=b'{"boot_id":"this-boot","owner":"user"}'
+    h.hold.write_bytes(original)
+    with pytest.raises(FileExistsError):h.begin(q,preserve_stale=True)
+    assert h.hold.read_bytes()==original
+
+
+def test_stale_restore_does_not_overwrite_concurrent_maintenance(tmp_path):
+    h,q,state,_=fixture_state(tmp_path);h.hold.write_text('{"boot_id":"older-boot"}');h.begin(q,preserve_stale=True)
+    h.hold.write_text('{"boot_id":"this-boot","owner":"other"}');current=h.hold.read_bytes()
+    with pytest.raises(ValueError):h.finish(q,'this-boot',fresh=True,error=0,idle=True)
+    assert h.hold.read_bytes()==current and h.stale_backup.exists()
+
+
+def test_stale_backup_survives_failed_pose_verification(tmp_path):
+    h,q,state,_=fixture_state(tmp_path);original=b'{"boot_id":"older-boot"}';h.hold.write_bytes(original);h.begin(q,preserve_stale=True)
+    q['joint2']+=.01
+    with pytest.raises(ValueError):h.finish(q,'this-boot',fresh=True,error=0,idle=True)
+    assert h.stale_backup.read_bytes()==original and json.loads(h.hold.read_text())['boot_id']=='this-boot'
