@@ -1,15 +1,15 @@
 {
   "arm_ui.ARM_HTML": {
-    "sha256": "30bc1f05301ae5b656199a2cf1df9e42afbfdeb1dc34c1cca25bbe5e0988ea6b",
-    "size": 64352
+    "sha256": "bbcbdf3bab7a0f0dddd03729b07de47567552d06eb6651c57252d8d826804ac3",
+    "size": 64546
   },
   "arm_ui.SPEED_SETTINGS_HTML": {
     "sha256": "8b8102d89f94c1af367be5ff17acfbf2a2000a01db18dc0ac48d05c4e0b2654b",
     "size": 3253
   },
   "chassis_direction.DIRECTION_HTML": {
-    "sha256": "1d53ad77c5a894716854bdea436d8fb73919955a07a7874d6377c482899ca02d",
-    "size": 17853
+    "sha256": "c4d0b4779565efd74df5b4ab4d1fb9a1e4035ca2bd0331f992205e3334ccc03c",
+    "size": 18002
   },
   "chassis_ui.CHASSIS_HTML": {
     "sha256": "eea4983f6a83dcb5d4ce19a44df1878aa73822eb058cc584071d594bdd579385",
@@ -88,20 +88,20 @@
     "size": 3647
   },
   "web_camera_valve.ARM_HEADER_HTML": {
-    "sha256": "ebc501f34c0ae72610d64b8335e28bd6282c2a61d93dfc020f661c2636495d95",
-    "size": 36099
+    "sha256": "b29d03d853975544d7a1cb74ded8f2e980eeae984a0c7527bbeee51a9c35c1f5",
+    "size": 36248
   },
   "web_camera_valve.ARM_HTML": {
-    "sha256": "05b2a6e0c92227b6c11abd6f00d3b21be3408f73b4698d8fea441fb076f55051",
-    "size": 82179
+    "sha256": "01c46c3476844bf07110b69bbce3225b173961df4f0f6a9bcfeec22f3c166338",
+    "size": 82522
   },
   "web_camera_valve.ARM_SCRIPT_HTML": {
-    "sha256": "dc800b4cfd2627e33ad018db6d258882b190a254dd860b4b15dc97ccfb9daceb",
-    "size": 43075
+    "sha256": "170efce2aae11ae58a4f0108b5c31aa1a09e891c1c11a8e6977fcd71c52e7710",
+    "size": 43269
   },
   "web_camera_valve.DIRECTION_HTML": {
-    "sha256": "1d53ad77c5a894716854bdea436d8fb73919955a07a7874d6377c482899ca02d",
-    "size": 17853
+    "sha256": "c4d0b4779565efd74df5b4ab4d1fb9a1e4035ca2bd0331f992205e3334ccc03c",
+    "size": 18002
   },
   "web_camera_valve.DOG_OPS_HTML": {
     "sha256": "92cc4f447ab9cd596895a70d0e27b6f7453d026435060e7ffa82694f84e6e6a8",

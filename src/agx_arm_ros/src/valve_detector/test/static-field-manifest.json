@@ -10,15 +10,15 @@
     "module": "arm_ui",
     "package": "agx_studio_web",
     "name": "arm_ui-1.html",
-    "size": 49502,
-    "sha256": "3a5e52e04a960a4110c42e36cedb0eee8f6503ca302dbd151898086cd9ded555"
+    "size": 49696,
+    "sha256": "5bf143db5bf4a86b52dcf96c02fc7ffcb4b2ee8cfaea5de1b8b745f3acc195b0"
   },
   {
     "module": "chassis_direction",
     "package": "agx_chassis_bridge",
     "name": "chassis_direction-1.html",
-    "size": 17853,
-    "sha256": "1d53ad77c5a894716854bdea436d8fb73919955a07a7874d6377c482899ca02d"
+    "size": 18002,
+    "sha256": "c4d0b4779565efd74df5b4ab4d1fb9a1e4035ca2bd0331f992205e3334ccc03c"
   },
   {
     "module": "chassis_ui",
