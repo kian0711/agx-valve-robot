@@ -194,6 +194,7 @@ class AgxArmRosNode(Node):
         self.servo_active = False
         self.servo_segment = None
         self.servo_velocity_filter = None
+        self.servo_tracking_governor = None
         self.servo_error = ""
         self.servo_diagnostics = {}
         self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.0
@@ -473,6 +474,7 @@ class AgxArmRosNode(Node):
                 }
                 self.servo_segment = None
                 self.servo_velocity_filter = ServoVelocityFilter(len(self.arm_joint_names))
+                self.servo_tracking_governor = None
                 self.servo_sample_at = time.monotonic()
                 self.agx_arm.set_motion_mode('j')
                 self.agx_arm.set_auto_set_motion_mode_enabled(False)
@@ -491,6 +493,7 @@ class AgxArmRosNode(Node):
         was_active = self.servo_active
         self.servo_segment = None
         self.servo_velocity_filter = None
+        self.servo_tracking_governor = None
         self.servo_active = False
         self.control_enabled = False
         if was_active:
@@ -576,12 +579,25 @@ class AgxArmRosNode(Node):
             dt = min(horizon, .05) if elapsed is None else elapsed
             filtered = self.servo_velocity_filter.update(
                 [raw_by_name[n] for n in self.arm_joint_names], dt)
-            filtered_by_name = dict(zip(self.arm_joint_names, filtered))
-            velocities = [filtered_by_name[n] for n in names]
             self.servo_diagnostics['raw_velocity'] = [raw_by_name[n] for n in self.arm_joint_names]
             self.servo_diagnostics['filtered_velocity'] = filtered
             self.servo_diagnostics['velocity_filter_tau_ms'] = round(self.servo_velocity_filter.tau * 1000)
             start = dict(zip(self.arm_joint_names, self.servo_diagnostics['start_q']))
+            from agx_arm_ctrl.servo_tracking import ServoTrackingGovernor
+            if getattr(self, 'servo_tracking_governor', None) is None:
+                self.servo_tracking_governor = ServoTrackingGovernor(
+                    len(self.arm_joint_names), CONTINUOUS_FEEDBACK_LEASH_RAD)
+            reference = previous if previous is not None else start
+            governed = self.servo_tracking_governor.update(
+                filtered, [reference[n] for n in self.arm_joint_names],
+                [actual[n] for n in self.arm_joint_names], time.monotonic(), dt)
+            governed_by_name = dict(zip(self.arm_joint_names, governed))
+            velocities = [governed_by_name[n] for n in names]
+            self.servo_diagnostics.update(
+                governed_velocity=governed,
+                tracking_speed_scale=self.servo_tracking_governor.scale,
+                tracking_lead_rad=self.servo_tracking_governor.lead,
+                tracking_soft_lead_rad=self.servo_tracking_governor.max_lead)
             integrated = anchored_servo_stream_target(
                 names, velocities, start, previous, elapsed, horizon,
             )
