@@ -72,3 +72,21 @@ def test_raw_invalid_velocity_cannot_be_hidden_by_filter():
     n=node();callback()(n,message(n.arm_joint_names,[100.]*7))
     assert n.halted and n.servo_segment is None
     assert n.servo_velocity_filter.second==[0.]*7
+
+
+def test_coherent_reversal_discards_old_sign_memory_on_first_frame():
+    f=ServoVelocityFilter(3)
+    for _ in range(100):f.update([.1,-.2,.3],.02)
+    result=f.update([-.1,.2,-.3],.02)
+    assert result[0]<0 and result[1]>0 and result[2]<0
+    assert f.reversals==1
+    assert result==pytest.approx([result[0],-2*result[0],3*result[0]])
+
+
+def test_positive_and_negative_step_responses_are_symmetric_after_neutral():
+    a,b=ServoVelocityFilter(2),ServoVelocityFilter(2)
+    for i in range(100):
+        dt=[.01,.02,.03][i%3]
+        assert a.update([.2,-.1],dt)==pytest.approx([-v for v in b.update([-.2,.1],dt)])
+    a.update([0,0],.02);b.update([0,0],.02)
+    for _ in range(20):assert a.update([-.2,.1],.02)==pytest.approx([-v for v in b.update([.2,-.1],.02)])

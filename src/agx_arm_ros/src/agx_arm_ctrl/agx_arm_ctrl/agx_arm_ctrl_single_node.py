@@ -195,6 +195,9 @@ class AgxArmRosNode(Node):
         self.servo_segment = None
         self.servo_velocity_filter = None
         self.servo_tracking_governor = None
+        self.servo_neutral = False
+        self.servo_hold_zero = False
+        self.servo_hold_q = None
         self.servo_error = ""
         self.servo_diagnostics = {}
         self.servo_lease_at = self.servo_packet_at = self.servo_started_at = 0.0
@@ -475,6 +478,9 @@ class AgxArmRosNode(Node):
                 self.servo_segment = None
                 self.servo_velocity_filter = ServoVelocityFilter(len(self.arm_joint_names))
                 self.servo_tracking_governor = None
+                self.servo_neutral = False
+                self.servo_hold_zero = False
+                self.servo_hold_q = None
                 self.servo_sample_at = time.monotonic()
                 self.agx_arm.set_motion_mode('j')
                 self.agx_arm.set_auto_set_motion_mode_enabled(False)
@@ -494,6 +500,9 @@ class AgxArmRosNode(Node):
         self.servo_segment = None
         self.servo_velocity_filter = None
         self.servo_tracking_governor = None
+        self.servo_neutral = False
+        self.servo_hold_zero = False
+        self.servo_hold_q = None
         self.servo_active = False
         self.control_enabled = False
         if was_active:
@@ -527,7 +536,8 @@ class AgxArmRosNode(Node):
         if self.servo_active:
             now = time.monotonic()
             if now - self.servo_lease_at > 0.2 or (
-                now - self.servo_started_at > 0.5 and now - self.servo_packet_at > 0.2
+                not (getattr(self, 'servo_neutral', False) and getattr(self, 'servo_hold_zero', False))
+                and now - self.servo_started_at > 0.5 and now - self.servo_packet_at > 0.2
             ):
                 self._halt_servo("连续点动指令超时，已停止")
 
@@ -562,11 +572,14 @@ class AgxArmRosNode(Node):
                 raise ValueError("正常关节反馈不可用")
             point = msg.points[0]
             actual = dict(zip(self.arm_joint_names, q.msg))
-            previous_q = self.servo_diagnostics.get("last_segment_target_q")
+            was_neutral = getattr(self, 'servo_neutral', False)
+            previous_q = ((getattr(self, 'servo_hold_q', None) or list(q.msg)) if was_neutral
+                          else self.servo_diagnostics.get("last_segment_target_q"))
             previous = (
                 dict(zip(self.arm_joint_names, previous_q)) if previous_q is not None else None
             )
-            elapsed = time.monotonic() - self.servo_packet_at if previous is not None else None
+            elapsed = (min(horizon, .05) if was_neutral else
+                       time.monotonic() - self.servo_packet_at if previous is not None else None)
             names, velocities = list(msg.joint_names), list(point.velocities)
             validate_servo_stream_setpoint(
                 names, list(point.positions), velocities, actual, self.arm_limits,
@@ -577,8 +590,30 @@ class AgxArmRosNode(Node):
             # in canonical joint order even if Servo changes message ordering.
             raw_by_name = dict(zip(names, velocities))
             dt = min(horizon, .05) if elapsed is None else elapsed
+            reversals_before = self.servo_velocity_filter.reversals
             filtered = self.servo_velocity_filter.update(
                 [raw_by_name[n] for n in self.arm_joint_names], dt)
+            reversal_brake = not was_neutral and self.servo_velocity_filter.reversals != reversals_before
+            if not any(velocities) or reversal_brake:
+                # A zero Servo frame cancels the old moving target. The
+                # sampling timer latches measured position for a stationary
+                # hold; it never continues chasing the old integration lead.
+                self.servo_velocity_filter.update([0.]*len(self.arm_joint_names), dt)
+                if not was_neutral:
+                    self.servo_hold_q = None
+                    self.servo_sample_at = time.monotonic()
+                self.servo_neutral = True
+                self.servo_hold_zero = not any(velocities)
+                self.servo_segment = None
+                self.servo_tracking_governor = None
+                self.servo_diagnostics.update(neutral_hold=True,
+                    hold_reason='direction_reversal' if reversal_brake else 'neutral',
+                    velocity_filter_reversals=self.servo_velocity_filter.reversals,
+                    raw_velocity=[raw_by_name[n] for n in self.arm_joint_names],
+                    filtered_velocity=[0.]*len(self.arm_joint_names),
+                    governed_velocity=[0.]*len(self.arm_joint_names))
+                self.servo_packet_at = time.monotonic()
+                return
             self.servo_diagnostics['raw_velocity'] = [raw_by_name[n] for n in self.arm_joint_names]
             self.servo_diagnostics['filtered_velocity'] = filtered
             self.servo_diagnostics['velocity_filter_tau_ms'] = round(self.servo_velocity_filter.tau * 1000)
@@ -616,7 +651,7 @@ class AgxArmRosNode(Node):
             )
             now = time.monotonic()
             if self.servo_segment is None:
-                self.servo_segment = RollingSegment(self.servo_diagnostics['start_q'], now)
+                self.servo_segment = RollingSegment([reference[n] for n in self.arm_joint_names], now)
                 self.servo_sample_at = now
             self.servo_segment.replace(
                 target, now, list(q.msg),
@@ -624,6 +659,11 @@ class AgxArmRosNode(Node):
                 [self.arm_velocity_limits[n] for n in self.arm_joint_names],
                 feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD)
             self.servo_diagnostics['last_segment_target_q'] = list(target)
+            self.servo_neutral = False
+            self.servo_hold_zero = False
+            self.servo_hold_q = None
+            self.servo_diagnostics['neutral_hold'] = False
+            self.servo_diagnostics['velocity_filter_reversals'] = self.servo_velocity_filter.reversals
             self.servo_diagnostics['segment_frames'] = self.servo_diagnostics.get('segment_frames', 0)+1
             self.servo_diagnostics['segment_duration_ms'] = round(self.servo_segment.duration*1000)
             self.servo_diagnostics['command_mode'] = 'J rolling C2 filtered 100Hz'
@@ -634,12 +674,13 @@ class AgxArmRosNode(Node):
     def _servo_sample(self):
         # Only this timer writes jog samples. Lease loss discards the segment;
         # no pending trajectory can reopen the gate or resume after release.
-        if not self.servo_active or self.servo_segment is None:
+        if not self.servo_active or (self.servo_segment is None and not getattr(self, 'servo_neutral', False)):
             return
         try:
             now = time.monotonic()
             if (self.drag_teach_active or now-self.servo_lease_at > .2
-                    or now-self.servo_packet_at > .2):
+                    or not (getattr(self, 'servo_neutral', False) and getattr(self, 'servo_hold_zero', False))
+                    and now-self.servo_packet_at > .2):
                 raise ValueError('连续点动指令超时，已停止')
             elapsed = now-self.servo_sample_at
             if not 0 < elapsed <= .05:
@@ -649,16 +690,28 @@ class AgxArmRosNode(Node):
             if (q is None or q.hz < 10 or status is None or status.hz < 10
                     or status.msg.arm_status != 0):
                 raise ValueError('正常关节反馈不可用')
-            target, velocity, acceleration = self.servo_segment.state(now)
             actual = dict(zip(self.arm_joint_names, q.msg))
-            last = self.servo_diagnostics.get('last_command_q', self.servo_diagnostics['start_q'])
-            checked = validate_servo_stream_setpoint(
-                self.arm_joint_names, target, velocity, actual, self.arm_limits,
-                .01, dict(zip(self.arm_joint_names,last)), elapsed,
-                velocity_limits=self.arm_velocity_limits,
-                feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD)
-            if any(abs(a-b)>1e-9 for a,b in zip(target,checked)):
-                raise ValueError('连续轨迹采样超过单帧保护，已停止')
+            if getattr(self, 'servo_neutral', False):
+                from agx_arm_ctrl.servo_guard import validate_servo_setpoint
+                if self.servo_hold_q is None:
+                    self.servo_hold_q = list(q.msg)
+                velocity = acceleration = [0.]*len(self.arm_joint_names)
+                checked = validate_servo_setpoint(
+                    self.arm_joint_names, self.servo_hold_q, velocity, actual,
+                    self.arm_limits, max(self.arm_velocity_limits.values()),
+                    CONTINUOUS_FEEDBACK_LEASH_RAD)
+                self.servo_diagnostics['last_segment_target_q'] = list(checked)
+                self.servo_diagnostics['neutral_sdk_frames'] = self.servo_diagnostics.get('neutral_sdk_frames', 0)+1
+            else:
+                target, velocity, acceleration = self.servo_segment.state(now)
+                last = self.servo_diagnostics.get('last_command_q', self.servo_diagnostics['start_q'])
+                checked = validate_servo_stream_setpoint(
+                    self.arm_joint_names, target, velocity, actual, self.arm_limits,
+                    .01, dict(zip(self.arm_joint_names,last)), elapsed,
+                    velocity_limits=self.arm_velocity_limits,
+                    feedback_leash=CONTINUOUS_FEEDBACK_LEASH_RAD)
+                if any(abs(a-b)>1e-9 for a,b in zip(target,checked)):
+                    raise ValueError('连续轨迹采样超过单帧保护，已停止')
             self.agx_arm.move_j(checked)
             from agx_studio_common.stop_trace import stamp_target
             stamp_target(self.servo_diagnostics, node=self)
