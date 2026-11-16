@@ -36,7 +36,7 @@ def joystick_velocity(data):
     if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in values):
         raise ValueError('摇杆速度无效')
     x,y,z = values
-    if math.hypot(x,y) > .500001 or abs(z) > .5:
+    if math.hypot(x,y) > 1.500001 or abs(z) > .5:
         raise ValueError('摇杆速度超出上限')
     return {'linear':{'x':x,'y':y},'angular':{'z':z}}
 HOLD_LEASE_SECONDS=1.5

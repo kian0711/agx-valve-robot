@@ -28,14 +28,15 @@ def test_chassis_invalid_speed_is_rejected_before_any_session(value):
     assert not hasattr(arm, 'worker') and not hasattr(arm, 'job')
 
 
-def test_stop_does_not_validate_obsolete_speed_and_analog_contract_is_unchanged():
+def test_stop_does_not_validate_obsolete_speed_and_analog_translation_is_capped():
     arm = ChassisDirection.__new__(ChassisDirection)
     arm.lock, arm.cancelled, arm.job = threading.RLock(), {}, None
     arm.snapshot = lambda: {'active': False}
     assert arm.command(dict(action='stop', client='fixture', seq=1, linear=999)) == {'active': False}
     assert joystick_velocity(dict(vx=.3, vy=.4, wz=.5))['linear'] == dict(x=.3, y=.4)
+    assert joystick_velocity(dict(vx=.9, vy=1.2, wz=.5))['linear'] == dict(x=.9,y=1.2)
     with pytest.raises(ValueError):
-        joystick_velocity(dict(vx=.4, vy=.4, wz=.5))
+        joystick_velocity(dict(vx=1.1, vy=1.1, wz=.5))
 
 
 def profile(steps):

@@ -70,6 +70,25 @@ def test_release_protocol_and_boot_gate_are_enforced_before_enqueue(monkeypatch)
     arm.assert_limits_ready.assert_called_once()
 
 
+@pytest.mark.parametrize('speed', [30., 30.001, float('nan'), float('inf'), True])
+def test_remote_arm_speed_ceiling_before_enqueue(monkeypatch, speed):
+    arm, _, gate = admission(monkeypatch)
+    request = dict(cmd='jog_start', client='operator', seq=1, release_protocol=3,
+                   joystick_space='xyz', joystick_axes=[1., 0., 0.], joystick_frame=1,
+                   speed_mm_s=speed, speed_deg_s=3.)
+    if speed == 30.:
+        arm_commands.submit_command(arm, request)
+        assert arm.inbox.get_nowait() == request
+        gate.assert_called_once()
+        arm.assert_limits_ready.assert_called_once()
+    else:
+        with pytest.raises(ValueError):
+            arm_commands.submit_command(arm, request)
+        assert arm.inbox.empty()
+        gate.assert_not_called()
+        arm.assert_limits_ready.assert_not_called()
+
+
 @pytest.mark.parametrize('command', ['stop', 'disable', 'jog_stop'])
 def test_stop_paths_remain_available_while_stop_confirmation_is_pending(monkeypatch, command):
     arm, _, gate = admission(monkeypatch)
