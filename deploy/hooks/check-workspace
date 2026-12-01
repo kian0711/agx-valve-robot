@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fail before commit/push when this device checkout is used from another root.
+exec /usr/bin/python3 /home/dog/agx_arm/tools/check_workspace.py
