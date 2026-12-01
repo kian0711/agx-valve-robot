@@ -5,10 +5,10 @@ After=systemd-udev-trigger.service
 [Service]
 Type=oneshot
 User=dog
-WorkingDirectory=/home/dog/nero_autostart
+WorkingDirectory=/home/dog/agx_arm/deploy/nero-startup
 Environment=PYTHONUNBUFFERED=1
-ExecStartPre=+/usr/bin/python3 /home/dog/nero_autostart/startup.py --prepare-can
-ExecStart=/usr/bin/python3 /home/dog/nero_autostart/startup.py --home
+ExecStartPre=+/usr/bin/python3 /home/dog/agx_arm/deploy/nero-startup/startup.py --prepare-can
+ExecStart=/usr/bin/python3 /home/dog/agx_arm/deploy/nero-startup/boot_alignment.py
 TimeoutStartSec=240
 StandardOutput=journal
 StandardError=journal

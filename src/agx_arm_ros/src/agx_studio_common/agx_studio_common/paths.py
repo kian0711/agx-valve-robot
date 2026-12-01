@@ -35,7 +35,9 @@ def log_path(name):
 
 
 def autostart_path(name):
-    return Path.home() / 'nero_autostart' / name
+    if name == 'initial_position.json':
+        return workspace_path('runtime-private/config') / name
+    return workspace_path('deploy/nero-startup') / name
 
 
 def record_log(name):

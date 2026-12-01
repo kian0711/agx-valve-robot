@@ -1,0 +1,17 @@
+[Unit]
+Description=Verify calibrated Nero gripper after guarded boot homing
+After=agx-web.service agx-arm-driver.service agx-arm-planning.service agx-arm-servo.service
+Wants=agx-web.service agx-arm-driver.service agx-arm-planning.service agx-arm-servo.service
+PartOf=agx-studio.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dog/agx_arm
+ExecStartPre=/usr/bin/python3 /home/dog/agx_arm/tools/check_workspace.py
+ExecStart=/usr/bin/python3 /home/dog/agx_arm/deploy/nero-startup/gripper_boot_check.py
+TimeoutStartSec=260
+RemainAfterExit=yes
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=agx-studio.target

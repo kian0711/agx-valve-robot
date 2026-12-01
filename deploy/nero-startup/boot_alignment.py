@@ -39,7 +39,7 @@ def main():
             time.sleep(1)
     nav.timeout = 4
     print(f'COLD_BOOT_STAGE chassis_ready elapsed_s={time.monotonic()-start:.3f}',flush=True)
-    startup.run_arm(seed_limits=config['joint_limits'],prepare_planning=True,guard=guard)
+    startup.run_arm(seed_limits=config['joint_limits'],prepare_planning=True,guard=guard,recover_boot_fault=True)
     print(f'COLD_BOOT_STAGE alignment_done elapsed_s={time.monotonic()-start:.3f}',flush=True)
 
 

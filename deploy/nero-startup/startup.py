@@ -147,7 +147,7 @@ def joint_error_deg(actual, target):
     return max(abs(a - b) * 180 / math.pi for a, b in zip(actual, target))
 
 
-def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=None):
+def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=None, recover_boot_fault=False):
     # Import after --prepare-can so systemd may run that stage as root without
     # relying on the dog user's site packages.
     from pyAgxArm import AgxArmFactory, create_agx_arm_config, resolve_firmware_profile
@@ -195,6 +195,12 @@ def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=No
             time.sleep(0.2)
         else:
             raise RuntimeError("normal feedback did not recover after follower-mode command")
+
+        if recover_boot_fault:
+            from boot_health import recover_boot_communication
+            recover_boot_communication(arm, guard)
+            status = fresh(arm.get_arm_status(), "post-recovery arm status")
+            joints = fresh(arm.get_joint_angles(), "post-recovery joint angles")
 
         # Brake-not-released is expected while joints are disabled after boot.
         # Every other abnormal state must stop the unattended sequence.
