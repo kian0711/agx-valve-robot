@@ -223,6 +223,17 @@ class Bridge(Node):
                                  "gripper_controller/follow_joint_trajectory/_action/status",
                                  self._on_gripper_action_status, 10)
 
+        if self.effector_type == "agx_gripper":
+            threading.Thread(target=self._load_gripper_range, daemon=True,
+                             name="gripper-range-read").start()
+
+    def _load_gripper_range(self):
+        # Read-only CAN query off the ROS executor: never starve live feedback.
+        try:
+            self.gripper_max_mm = self._configured_gripper_max_mm()
+        except Exception:
+            self.get_logger().warning("Gripper range unavailable; retaining conservative limit")
+
     def _on_tcp(self, msg):
         self.tcp = msg
         self.tcp_at = time.monotonic()
