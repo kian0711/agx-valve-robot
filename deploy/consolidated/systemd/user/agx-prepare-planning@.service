@@ -1,0 +1,13 @@
+[Unit]
+Description=AGX operator-approved prepare job %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dog/agx_arm
+ExecStart=/bin/bash /home/dog/agx_arm/deploy/boot/accept-launch.sh /home/dog/agx_arm/deploy/boot/run-oneshot.sh prepare %i
+RemainAfterExit=yes
+Restart=no
+TimeoutStartSec=infinity
+TimeoutStopSec=15
+KillMode=control-group
+KillSignal=SIGINT

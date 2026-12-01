@@ -1,0 +1,14 @@
+[Unit]
+Description=Name CAN interfaces by verified hardware before arm startup
+Wants=systemd-udev-settle.service
+After=systemd-udev-settle.service
+Before=nero-initial-position.service hm-can1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/dog/agx_arm/deploy/hardware/can_routing.py
+RemainAfterExit=yes
+TimeoutStartSec=15
+
+[Install]
+WantedBy=multi-user.target

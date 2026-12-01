@@ -18,10 +18,10 @@ def clean_paths(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
-def test_paths_preserve_all_legacy_defaults(clean_paths):
+def test_paths_use_consolidated_workspace_defaults(clean_paths):
     assert paths.config_file('mode.yaml') == Path('/home/dog/.config/agx-studio/mode.yaml')
-    assert paths.workspace_path('records/dog_ops_recovery.log') == Path('/home/dog/agx_arm_ws/records/dog_ops_recovery.log')
-    assert paths.record_log('audit.log') == Path('/home/dog/agx_arm_ws/records/audit.log')
+    assert paths.workspace_path('records/dog_ops_recovery.log') == Path('/home/dog/agx_arm/records/dog_ops_recovery.log')
+    assert paths.record_log('audit.log') == Path('/home/dog/agx_arm/records/audit.log')
     assert paths.log_path('valve_web_camera.pid') == Path('/home/dog/logs/valve_web_camera.pid')
     assert paths.autostart_path('initial_position.json') == Path('/home/dog/nero_autostart/initial_position.json')
 
