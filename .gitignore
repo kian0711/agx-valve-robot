@@ -30,3 +30,6 @@
 
 # Manual deployment backups remain outside version control.
 /deployment-archive/
+
+# Device-only runtime credentials, state and logs.
+/runtime-private/

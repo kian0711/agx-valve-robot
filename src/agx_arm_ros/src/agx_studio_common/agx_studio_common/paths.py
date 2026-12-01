@@ -15,7 +15,7 @@ def config_dir():
 
 
 def workspace():
-    return _directory('AGX_WS', Path.home() / 'agx_arm_ws')
+    return _directory('AGX_WS', Path.home() / 'agx_arm')
 
 
 def log_dir():

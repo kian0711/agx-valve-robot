@@ -1,0 +1,8 @@
+[Unit]
+Description=Restore only a disconnected verified PCAN B interface
+After=hm-can-routing.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/dog/agx_arm/deploy/hardware/can2_autorecover.py
+TimeoutStartSec=4

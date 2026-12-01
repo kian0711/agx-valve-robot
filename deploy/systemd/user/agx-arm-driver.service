@@ -5,8 +5,8 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-WorkingDirectory=/home/dog/agx_arm_ws
-ExecStart=/bin/bash /home/dog/agx_arm_ws/deploy/boot/run-arm-driver.sh
+WorkingDirectory=/home/dog/agx_arm
+ExecStart=/bin/bash /home/dog/agx_arm/deploy/boot/run-arm-driver.sh
 Restart=always
 RestartSec=5
 TimeoutStopSec=15

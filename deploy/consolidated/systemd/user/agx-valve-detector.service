@@ -1,0 +1,14 @@
+[Unit]
+Description=AGX Studio valve-detector
+PartOf=agx-studio.target
+After=agx-camera.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dog/agx_arm
+ExecStart=/bin/bash /home/dog/agx_arm/deploy/boot/run-valve-detector.sh
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group

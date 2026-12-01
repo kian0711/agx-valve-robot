@@ -53,7 +53,7 @@ def install(workspace, user_units, config):
                 continue
             payload = src.read_bytes()
             if folder == 'systemd/user':
-                payload = payload.replace(b'/home/dog/agx_arm_ws', str(workspace).encode())
+                payload = payload.replace(b'/home/dog/agx_arm', str(workspace).encode())
             operations.append((target, relative, payload, stat.S_IMODE(src.stat().st_mode)))
     archive.mkdir(parents=True, exist_ok=False)
     manifest = []
