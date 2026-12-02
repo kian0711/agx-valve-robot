@@ -1,0 +1,23 @@
+[Unit]
+Description=Read-only on-demand cloud gimbal video bridge
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dog/agx_arm
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1
+Nice=10
+CPUWeight=20
+ExecStart=/home/dog/arm-video-rtc/.venv/bin/python /home/dog/agx_arm/tools/cloud_gimbal_video.py --config /home/dog/agx_arm/runtime-private/cloud-video/config.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=yes
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

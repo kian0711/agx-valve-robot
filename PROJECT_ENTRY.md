@@ -22,6 +22,7 @@ G11 交叉编译需要本机工具链：在 `/home/kian/hrs` 执行
 | 机械臂、夹爪、启动、网页 | `/home/dog/agx_arm/src`、`deploy`、`tools` | 本目录 install 为生成物，先改源码再部署 |
 | G11 遥控器 | 本机 `/home/kian/hrs/g11-hm-control`、`g11-build` | Jetson `/home/dog/g11-hm-control`、`g11-camera-rtsp` 是安装端，不独立研发；修改从总入口的 g11 目标进入 |
 | 消防定位 / 三维地图 | `/home/dog/map3d_20261103/server.py`、`viewer.html`、`fire_live_mqtt.py`、`embed.js` | 当前在用模块；统一受总入口锁管理。共享界面由 `tools/deploy_console_theme.py` 生成，禁止直接改其标记块 |
+| 公网云台只读视频 | 本目录 tools/cloud_gimbal_video.py、cloud_video_tunnel.py、deploy/systemd/user/agx-cloud-video*.service | Jetson 按需取流；服务器 /var/lib/agx-video 仅安装专用 SSH 账号和读取示例，回环端口 19011；现场配置和密钥在 runtime-private/cloud-video |
 | 机械臂实时视频 | `/home/dog/arm-video-rtc` | `.venv` 是运行依赖，不上传 |
 | 底盘安全 / 速度桥 / 语音 | `/home/dog/ros2_ws/src` | build、install 为构建产物；禁止在 install 直接研发 |
 | 登录网关 | `/home/dog/agx_arm/deploy/web-login` | hrs-web-login.service |
