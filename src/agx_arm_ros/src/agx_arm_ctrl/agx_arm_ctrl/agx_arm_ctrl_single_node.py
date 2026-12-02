@@ -31,7 +31,7 @@ from agx_arm_ctrl.servo_guard import (
 )
 from agx_arm_ctrl.teach_guard import check_leader_still
 from agx_arm_ctrl.rolling_segment import RollingSegment
-from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
+from agx_arm_ctrl.servo_reversal_filter import ServoVelocityFilter
 from geometry_msgs.msg import Pose, PoseStamped, PoseArray
 from scipy.spatial.transform import Rotation as R
 
