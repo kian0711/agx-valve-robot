@@ -9,6 +9,7 @@ import pathlib
 import re
 import subprocess
 import time
+from project_entry import assert_lease
 
 ROOT = pathlib.Path('/home/dog/agx_arm')
 STATIC = ROOT / 'src/agx_arm_ros/src/agx_studio_web/static'
@@ -23,6 +24,7 @@ def atomic_write(path, content):
 
 
 def main():
+    assert_lease()
     subprocess.run(['python3', str(ROOT / 'tools/check_workspace.py')], cwd=ROOT, check=True)
     raw = VIEWER.read_text()
     original = raw
