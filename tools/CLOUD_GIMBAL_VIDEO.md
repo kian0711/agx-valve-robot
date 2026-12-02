@@ -2,7 +2,7 @@
 
 唯一源码入口仍为 /home/dog/agx_arm；不能从服务器安装目录反向研发。
 链路：云台原有 WebRTC（不可解码时降级为只读 JPEG 连续取帧）→ Jetson 按需只读 MJPEG 桥 → SSH 加密反向通道 → 服务器回环 HTTP。
-云台控制端口 9014 不参与转发。服务器不新增公网监听，不更改现有 nginx、数据库或 SSH 全局配置。
+云台控制端口 9014 不参与转发。视频桥仍只监听回环端口；公网浏览器观看通过现有 nginx HTTPS 入口，数据库与 SSH 全局配置不变。
 
 ## 服务器程序使用
 
@@ -20,7 +20,7 @@
 ssh -N -L 19011:127.0.0.1:19011 -p <SSH端口> <用户>@<服务器地址>
 ```
 
-然后打开本机 http://127.0.0.1:19011/。如果需要集成到公网网站，应另外通过现有登录/HTTPS 网关代理，不直接开放此端口。
+然后打开本机 http://127.0.0.1:19011/。公网观看已通过下面的 HTTPS 入口提供，不直接开放 19011。
 
 服务器有 OpenCV 时：
 
@@ -70,3 +70,27 @@ finally:
 现场实测和重连检查结果保存在 runtime-private/cloud-video，不提交画面或私钥。
 
 协议参考：[OpenSSH 转发](https://man.openbsd.org/ssh.1)、[aiohttp MJPEG 流](https://docs.aiohttp.org/en/stable/multipart.html)。
+
+
+## 公网浏览器观看
+
+当前入口：https://market.safeprohrs.com/gimbal-live/ （无需 SSH）
+这是按用户要求提供的公开只读链接，持有链接即可观看，不依赖登录。
+页面与流均使用 HTTPS；仅开放观看页和 stream.mjpg，其他子路径返回 404，写入方法拒绝。
+本机程序继续使用回环地址。所有读者共享最多 4 路读取配额。
+页面提供重新连接与暂停；加载失败时 5 秒重试，画面停止更新时可手动重新连接。
+
+唯一源码：
+- deploy/cloud-video/index.html：观看页。
+- deploy/cloud-video/nginx-locations.conf：现有 HTTPS server 块内的 location 配置。
+
+服务器安装位置：
+- /usr/share/nginx/html/agx-cloud-video/index.html
+- /etc/nginx/snippets/agx-cloud-video.conf
+- /etc/nginx/conf.d/market.conf 的 443 server 块仅增加 include /etc/nginx/snippets/agx-cloud-video.conf;
+
+后续部署仍在总入口锁内：将上述两份源码同步到对应安装路径，执行 nginx -t 成功后再 systemctl reload nginx。
+配置关闭视频响应缓存与缓冲，保留现有域名证书；HTTP 仍按原站点配置跳转 HTTPS。
+撤回入口只删除该 include 并验证、重载 nginx；不会停止服务器本机视频读取。
+旧站点配置备份在 runtime-private/cloud-video/market-nginx-before-public.conf，不提交。
+参考：[nginx 响应缓冲](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)。
