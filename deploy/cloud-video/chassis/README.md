@@ -35,7 +35,7 @@ Jetson 仅作为当前维护连接和源码入口，不参与新链路的取流�
   "sdk_path": "/root/agx-video-upload/vendor",
   "listen_host": "0.0.0.0",
   "listen_port": 19011,
-  "remote_port": 19101,
+  "remote_port": 19011,
   "fps": 10,
   "width": 640,
   "quality": 70,
@@ -58,7 +58,7 @@ tunnel-loop.sh 每次连接退出后等待 15 秒再重试。网络未通时不�
 无需各台狗具有公网 IP；要求每台狗能主动连接服务器 SSH 端口。
 私有设备登记表示例：
 ```json
-[{"id":"dog-001","name":"机器人 1","remote_port":19101}]
+[{"id":"dog-001","name":"机器人 1","remote_port":19011}]
 ```
 从总入口运行 tools/render_cloud_video_fleet.py --registry 私有登记表 --output runtime-private/cloud-video/fleet-generated。
 将生成的 nginx.conf 安装为服务器 /etc/nginx/snippets/agx-robot-video.conf，在现有 HTTPS server 中 include。
@@ -70,8 +70,10 @@ nginx -t 通过后重载。每台狗必须完成独立通道实测后才标记�
 
 ## 现场边界与验证
 
-- 保留原 Jetson 视频服务与 /gimbal-live/；在底盘公网通道验证成功前不切换原入口。
+- 按用户要求，Jetson 的 agx-cloud-video 与 agx-cloud-video-tunnel 已停止并取消开机启动。/gimbal-live/ 转到 /robot-video/；首台底盘独占服务器回环 19011，后续设备分配其他独立端口。禁止在故障时自动回退 Jetson。公网未通时显示离线，不宣称完成端到端上传。
 - 容器 DNS 原来使用不可用的 8.8.8.8/8.8.4.4；已在本容器改为经查询验证的 223.5.5.5/114.114.114.114。原配置保存在唯一入口 runtime-private/cloud-video/chassis-resolv-before.txt。
 - SIM 联网并不等于能连接指定服务器；若其他网站可访问但服务器端口拒绝，需检查路由器访问控制、SIM 目的地址限制或服务器上游入口。
 - 原始 H264 冷启动可能缺关键帧；降级取新 JPEG 帧，不重放旧图。正常流与降级帧率需要分别报告。
 - 现场测试记录保存在 runtime-private/cloud-video，包含首次、降级和后续恢复结果。浏览器视觉实测、容器重启自启、公网端到端测试须分别核实，不能用单元测试替代。
+
+2026-12-02 补充诊断：底盘发往服务器 443/65022 的 SYN 收到 TTL=62 的 TCP RST/ACK；TTL=1 探测由网关 192.168.109.1 返回超时，TTL=3 已收到拒绝。该证据表明拒绝发生在登录前，但不能单凭 TTL 确定是哪台设备的规则。服务器核实的公网出口为 36.213.90.15，本机监听和防火墙正常；继续排查需要路由器管理登录或上游协助。

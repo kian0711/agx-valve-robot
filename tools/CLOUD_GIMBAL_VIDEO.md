@@ -1,8 +1,8 @@
 # 公网服务器读取云台实时视频
 
 唯一源码入口仍为 /home/dog/agx_arm；不能从服务器安装目录反向研发。
-链路：云台原有 WebRTC（不可解码时降级为只读 JPEG 连续取帧）→ Jetson 按需只读 MJPEG 桥 → SSH 加密反向通道 → 服务器回环 HTTP。
-云台控制端口 9014 不参与转发。视频桥仍只监听回环端口；公网浏览器观看通过现有 nginx HTTPS 入口，数据库与 SSH 全局配置不变。
+链路：云台原有 WebRTC（不可解码时降级为只读 JPEG 连续取帧）→ 底盘容器按需只读 MJPEG 桥 → SSH 加密反向通道 → 服务器回环 HTTP。
+云台控制端口 9014 不参与转发。服务器视频入口仍只监听回环端口；底盘另提供局域网只读预览，公网浏览器观看通过现有 nginx HTTPS 入口，数据库与 SSH 全局配置不变。
 
 ## 服务器程序使用
 
@@ -44,21 +44,21 @@ finally:
 
 ## 运行与边界
 
-- Jetson 的 agx-cloud-video.service、agx-cloud-video-tunnel.service 均设置开机启动。
-- 使用现有 /home/dog/arm-video-rtc/.venv；不新增源码副本。
-- healthz 的 source_mode=webrtc 表示原生实时流，snapshot-fallback 表示新鲜 JPEG 连续取帧降级；源流恢复后自动切回。实测正常 WebRTC 约 5.5–5.7 fps；厂家 H264 冷启动缺关键帧时降级约 1 fps，首次出图约 2.2 秒，不应将降级预览称为满帧率视频。
+- Jetson 的 agx-cloud-video.service、agx-cloud-video-tunnel.service 已停止并取消开机启动，视频运行链路禁止依赖 Jetson。
+- 底盘运行依赖安装于 /root/agx-video-upload/.venv，源码仍仅在统一入口维护；容器安装与自启边界见 deploy/cloud-video/chassis/README.md。
+- healthz 的 source_mode=webrtc 表示原生实时流，snapshot-fallback 表示新鲜 JPEG 连续取帧降级；源流恢复后自动切回。旧 Jetson 链路曾测得约 5.5–5.7 fps；当前底盘容器 50 帧采样约 3.47 fps，降级采样约 0.56–0.61 fps。底盘公网连接尚未通过，不能用历史 Jetson 帧率代替底盘实测结果。
 - 默认宽度上限 640、JPEG 质量 70、编码上限 10 fps；实际帧率取决于视频源和网络。
 - H264 冷启动解码等待期间请求 RTCP 关键帧，保持同一视频会话；不会重发云台运动。使用当前 aiortc 1.15 的 PLI 接口，升级依赖后需复测。
 - 最多 4 个读者，共享一个接收器和最新帧；慢读者超时断开，不积压视频。
 - 最后一个读者离开 30 秒后关闭 WebRTC；宽限期结束后不取流。
 - 无新鲜画面时返回 503 或结束流；healthz 的 idle/fresh=false 在无人读取时正常。
-- 专用 SSH 服务账号 agxvideo 无交互 shell；专用密钥、固定主机公钥及现场地址配置均仅放 runtime-private/cloud-video。
+- 首台底盘使用专用 SSH 账号 agxdog001；运行密钥与固定主机公钥在容器 private 目录，研发入口 runtime-private 保存部署与诊断记录。旧 agxvideo 账号不再承担运行转发。
 - 服务器 authorized_keys 禁止终端、代理转发、X11 和 shell 命令，并限制本地转发目的；服务器 GatewayPorts=no 保证反向监听在回环地址。
-- SSH 保活 15 秒、3 次失败后退出，systemd 5 秒后重连；服务进程自动重启不等于已验证整机重启。
+- SSH 保活 15 秒、3 次失败后退出，底盘运行循环等待 15 秒后重连；服务进程自动重启不等于已验证整机重启。
 
 服务的修改、安装、重启和 Git 操作均须持有总入口写锁。
-只读检查可用 systemctl --user status 和 healthz。
-停止传输时停止 agx-cloud-video-tunnel.service；停用开机启动时同时 disable 两个新增服务，不改现有机器人服务。
+底盘只读检查使用 supervisorctl status 和 healthz；Jetson systemctl 仅核实旧服务保持停用。
+底盘上传进程由容器 supervisord 管理；Jetson 两个旧视频服务保持 disabled/inactive，不改现有机器人控制服务。
 
 ## 验证
 
@@ -74,14 +74,14 @@ finally:
 
 ## 公网浏览器观看
 
-当前入口：https://market.safeprohrs.com/gimbal-live/ （无需 SSH）
+当前入口：https://market.safeprohrs.com/robot-video/ （无需 SSH）；原 /gimbal-live/ 自动转入此设备页。
 这是按用户要求提供的公开只读链接，持有链接即可观看，不依赖登录。
-页面与流均使用 HTTPS；仅开放观看页和 stream.mjpg，其他子路径返回 404，写入方法拒绝。
+页面与流均使用 HTTPS；设备页按设备 ID 访问只读视频和 healthz，原 /gimbal-live/stream.mjpg 保留为首台底盘的兼容地址。底盘上传通道未接通时显示离线，不回退旧 Jetson 视频。
 本机程序继续使用回环地址。所有读者共享最多 4 路读取配额。
-页面提供重新连接与暂停；加载失败时 5 秒重试，画面停止更新时可手动重新连接。
+设备页每 5 秒刷新链路状态，提供观看和停止按钮；视频失败后可手动点击观看重试。
 
-唯一源码：
-- deploy/cloud-video/index.html：观看页。
+设备页源码及安装位置见 deploy/cloud-video/chassis/README.md。旧单设备入口的兼容源码：
+- deploy/cloud-video/index.html：保留的历史单设备观看页，当前入口已跳转设备页。
 - deploy/cloud-video/nginx-locations.conf：现有 HTTPS server 块内的 location 配置。
 
 服务器安装位置：
