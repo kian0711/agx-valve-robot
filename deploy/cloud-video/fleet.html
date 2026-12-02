@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>机器人视频</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;background:#f5f6f8;color:#262a30;margin:0}
+main{max-width:1100px;margin:30px auto;padding:0 20px}h1{font-size:26px}select,button{font:inherit;padding:10px 16px;max-width:100%;border:1px solid #bcc2cc;border-radius:8px;background:white}
+button{cursor:pointer;margin:12px 8px 12px 0}button:first-of-type{background:#a82028;color:white}button:disabled{opacity:.5;cursor:not-allowed}
+.viewer{background:#101820;min-height:240px;border-radius:12px;overflow:hidden}img{display:block;width:100%;color:white}
+#status,#detail{overflow-wrap:anywhere}#detail{font-size:14px;color:#59616b}
+</style>
+<main><h1>机器人视频</h1>
+<label>选择设备 <select id="devices" aria-label="设备列表"></select></label>
+<p id="status" role="status" aria-live="polite">正在读取设备列表</p>
+<div class="viewer"><img id="video" alt="选择已在线设备后点击观看"></div>
+<button id="watch" disabled>观看视频</button><button id="stop">停止观看</button>
+<p id="detail"></p><p>狗端主动建立加密通道。此页面提供只读视频和视频链路状态。</p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let timer, request, generation=0, watching=false, closed=false;
+function stop(){watching=false;$('video').removeAttribute('src');}
+function path(){return './dogs/'+encodeURIComponent($('devices').value)+'/';}
+async function poll(){
+ clearTimeout(timer);request?.abort();
+ const current=++generation;request=new AbortController();
+ const activeRequest=request;
+ const deadline=setTimeout(()=>activeRequest.abort(),5000);
+ try{
+  const r=await fetch(path()+'healthz',{cache:'no-store',signal:activeRequest.signal});
+  if(!r.ok)throw new Error('设备未接通');
+  const h=await r.json();if(current!==generation || closed)return;
+  $('watch').disabled=false;
+  $('status').textContent= h.fresh ? '设备在线 · 视频帧正在更新' : '设备在线 · 等待视频';
+  $('detail').textContent='视频模式：'+(h.source_mode || 'idle')+'；已处理帧数：'+h.frames;
+ }catch(e){
+  if(current!==generation || closed)return;
+  $('watch').disabled=true;$('status').textContent='设备离线或上传通道未接通';
+  $('detail').textContent='请检查狗端上传服务与互联网连接。';stop();
+ }finally{
+  clearTimeout(deadline);
+  if(current===generation && !closed)timer=setTimeout(poll,5000);
+ }
+}
+$('devices').onchange=()=>{stop();$('watch').disabled=true;poll();};
+$('watch').onclick=()=>{watching=true;$('video').src=path()+'stream.mjpg?t='+Date.now();};
+$('stop').onclick=stop;
+$('video').onerror=()=>{if(watching){stop();$('detail').textContent='视频加载失败，请稍后点击观看重试。';}};
+window.addEventListener('pagehide',()=>{closed=true;++generation;clearTimeout(timer);request?.abort();stop();});
+(async()=>{
+ try{
+  const r=await fetch('./devices.json',{cache:'no-store'});if(!r.ok)throw new Error('设备列表读取失败');
+  const devices=await r.json();
+  for(const d of devices){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;$('devices').append(o);}
+  if(!devices.length){$('status').textContent='尚未登记设备';return;}
+  if(!closed)poll();
+ }catch(e){$('status').textContent=e.message;}
+})();
+</script></html>

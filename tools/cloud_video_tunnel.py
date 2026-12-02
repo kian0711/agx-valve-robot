@@ -11,13 +11,17 @@ def arguments(config, directory):
         raise ValueError('Invalid server host')
     if not user.isalnum() or not 1 <= port <= 65535:
         raise ValueError('Invalid SSH destination')
+    local_port = int(config.get('listen_port', 19011))
+    remote_port = int(config.get('remote_port', 19011))
+    if not (1 <= local_port <= 65535 and 1 <= remote_port <= 65535):
+        raise ValueError('Invalid video forwarding port')
     return ['/usr/bin/ssh', '-NT', '-p', str(port), '-l', user,
             '-i', str(directory/'id_ed25519'), '-o', 'IdentitiesOnly=yes',
             '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
             '-o', 'UserKnownHostsFile='+str(directory/'known_hosts'),
             '-o', 'ExitOnForwardFailure=yes', '-o', 'ConnectTimeout=10',
             '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
-            '-R', '127.0.0.1:19011:127.0.0.1:19011', host]
+            '-R', f'127.0.0.1:{remote_port}:127.0.0.1:{local_port}', host]
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
