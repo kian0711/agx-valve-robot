@@ -121,3 +121,5 @@ body[data-mission-dashboard] .studio-safety-bar{top:84px;border-radius:4px!impor
 body.mission-embedded[data-mission-dashboard]{background:#10253b!important;margin:0!important;padding:0!important}
 body.mission-embedded[data-mission-dashboard] #taskExecutionPanel{padding:12px;background:#10253b!important}
 @media(max-width:760px){body[data-mission-dashboard] .studio-safety-bar{top:98px}}
+/* Embedded task controls keep the original compact shell hidden. */
+body.mission-embedded[data-mission-dashboard]>.ops-shell,body.mission-embedded[data-mission-dashboard]>.app-topbar{display:none!important}
