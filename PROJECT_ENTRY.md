@@ -23,6 +23,7 @@ G11 交叉编译需要本机工具链：在 `/home/kian/hrs` 执行
 | G11 遥控器 | 本机 `/home/kian/hrs/g11-hm-control`、`g11-build` | Jetson `/home/dog/g11-hm-control`、`g11-camera-rtsp` 是安装端，不独立研发；修改从总入口的 g11 目标进入 |
 | 消防定位 / 三维地图 | `/home/dog/map3d_20261103/server.py`、`viewer.html`、`fire_live_mqtt.py`、`embed.js` | 当前在用模块；统一受总入口锁管理。共享界面由 `tools/deploy_console_theme.py` 生成，禁止直接改其标记块 |
 | 公网云台只读视频 | 本目录 tools/cloud_gimbal_video.py、cloud_video_tunnel.py、deploy/systemd/user/agx-cloud-video*.service、deploy/cloud-video | Jetson 按需取流；服务器 /var/lib/agx-video 仅安装专用 SSH 账号和读取示例，回环端口 19011，公网观看经现有 HTTPS nginx 的 /gimbal-live/；现场配置和密钥在 runtime-private/cloud-video |
+| 底盘容器主动视频上传 / 浏览器 SDK | 本目录 deploy/cloud-video/chassis、browser-sdk、fleet.html，tools/render_cloud_video_fleet.py | 底盘 192.168.123.100:24 的 /root/agx-video-upload 为安装端；服务器 /robot-video/ 按设备 ID 展示；新上传链路公网未通前保留旧入口 |
 | 机械臂实时视频 | `/home/dog/arm-video-rtc` | `.venv` 是运行依赖，不上传 |
 | 底盘安全 / 速度桥 / 语音 | `/home/dog/ros2_ws/src` | build、install 为构建产物；禁止在 install 直接研发 |
 | 登录网关 | `/home/dog/agx_arm/deploy/web-login` | hrs-web-login.service |

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>底盘云台直连示例</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;margin:24px auto;padding:0 16px;max-width:960px;color:#252a32}
+h1{font-size:26px}label{display:block;margin:12px 0}input,select,button{font:inherit;padding:9px 12px;max-width:100%}input{width:360px}button{margin:8px 10px 8px 0;cursor:pointer}
+video{display:block;width:100%;background:#15191e;min-height:240px;margin-top:16px}#status{overflow-wrap:anywhere}
+</style>
+<h1>底盘云台直连</h1>
+<p>浏览器直接接收底盘视频。电脑需连接机器人局域网或具备媒体通路的 VPN。</p>
+<label>底盘 IP <input id="host" value="192.168.123.100"></label>
+<label>视频类型 <select id="stream"><option value="raw">可见光</option><option value="ir">红外</option></select></label>
+<label>自定义协商 URL（可选）<input id="offer" type="url" placeholder="例如同源 HTTPS 协商代理地址"></label>
+<button id="connect" type="button">连接视频</button><button id="stop" type="button">断开</button>
+<p id="status" role="status" aria-live="polite">尚未连接</p>
+<video id="video" autoplay muted playsinline controls></video>
+<script type="module">
+import { GimbalVideoClient } from './gimbal-video.mjs';
+const $ = id => document.getElementById(id);
+let client;
+const labels={idle:'尚未连接',stopped:'已断开',connecting:'正在连接，等待第一帧',playing:'正在播放',disconnected:'连接中断',error:'连接失败'};
+$('connect').onclick=async()=>{
+  client?.stop();
+  try {
+    const current=new GimbalVideoClient({
+      host:$('host').value.trim(),stream:$('stream').value,
+      offerUrl:$('offer').value.trim() || undefined,
+      onState:({state,detail})=>{$('status').textContent=(labels[state] || state)+(detail?'：'+detail:'');},
+    });
+    client=current;
+    try { await current.connect($('video')); }
+    catch(err) { if(client===current && err.code!=='STOPPED') $('status').textContent=err.message; }
+  } catch(err) { $('status').textContent=err.message; }
+};
+$('stop').onclick=()=>client?.stop();
+window.addEventListener('pagehide',()=>client?.stop());
+</script>
+</html>

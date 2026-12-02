@@ -293,7 +293,7 @@ def main():
     fps, width, quality = config.get('fps', 10), config.get('width', 640), config.get('quality', 70)
     if not (1 <= fps <= 15 and 160 <= width <= 1280 and 30 <= quality <= 90):
         raise ValueError('Video settings out of range')
-    sys.path.insert(0, str(SDK))
+    sys.path.insert(0, str(config.get('sdk_path', SDK)))
     from nav_sdk import GimbalWebRTCClient
     from aiortc import RTCConfiguration
     host = config.get('source_host', '192.168.123.100')
@@ -305,7 +305,7 @@ def main():
     logging.basicConfig(level=logging.INFO)
     logging.getLogger('aioice').setLevel(logging.WARNING)
     web.run_app(app(Video(receiver, fps, width, quality, idle_timeout=30)),
-                host='127.0.0.1', port=19011, access_log=None, handler_cancellation=True)
+                host=config.get('listen_host', '127.0.0.1'), port=int(config.get('listen_port', 19011)), access_log=None, handler_cancellation=True)
 
 
 if __name__ == '__main__':
