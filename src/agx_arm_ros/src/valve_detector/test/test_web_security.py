@@ -25,8 +25,10 @@ def web(tmp_path, request, monkeypatch):
         Mock(return_value=b'<!doctype html><html><head></head><body>fake motor</body></html>'))
     mode = Mode() if request.param == 'production' else Mode(
         'debug', '0.0.0.0', ('http://allowed.example',), 'debug', True)
-    arm = NS(submit=Mock(), recovery_active=False)
+    arm = NS(submit=Mock(), recovery_active=False, effector_type="agx_gripper",
+             snapshot=Mock(return_value={"telemetry":{"fresh":True,"error":0},"boot_home":{"ready":True}}))
     fake = NS(mode=mode, arm=arm, _closing=False,
+        _preview_budget=NS(snapshot=lambda: {"max_hz":10,"accepted":1,"dropped":0}),
         chassis_direction=NS(snapshot=lambda: {'active':False}), workflow=NS(active=False),
         chassis=NS(login=Mock(return_value={'ok':True}), command=Mock(return_value={'ok':True})),
         dog_ops=NS(get=Mock(return_value={}), post=Mock(return_value={})),
@@ -113,11 +115,25 @@ def test_diag_actual_http_routes(web):
     assert status==200 and TOKEN.encode() not in raw and b'fixture-secret-value' not in raw
 
 
-def test_wifi_changes_debug_only(web):
-    fake,_=web
-    status,_,_=request_http(fake,'POST','/api/jetson-network/scan',{'interface':'wlan0'})
-    assert status==(200 if fake.mode.mode=='debug' else 404)
-    if fake.mode.mode=='production':fake.jetson_network.scan.assert_not_called()
+@pytest.mark.parametrize('action', ['scan', 'connect'])
+def test_wifi_changes_in_both_modes_require_authentication_origin_and_audit(web, action):
+    fake, root = web
+    route = '/api/jetson-network/' + action
+    body = {'interface': 'wlan0'}
+    if action == 'connect':
+        body.update(ssid='fixture-network', password='fixture-wifi-secret')
+    adapter = getattr(fake.jetson_network, action)
+    assert request_http(fake, 'POST', route, body, auth=False)[0] == 401
+    assert request_http(fake, 'POST', route, body,
+                        extra={'Origin': 'http://evil.example'})[0] == 401
+    adapter.assert_not_called()
+    status, _, raw = request_http(fake, 'POST', route, body)
+    assert status == 200 and json.loads(raw)['ok']
+    adapter.assert_called_once_with('wlan0' if action == 'scan' else body)
+    audit = (root / 'audit.log').read_text()
+    assert any(row['interface'] == route and row['result']['ok']
+               for row in map(json.loads, audit.splitlines()))
+    assert 'fixture-wifi-secret' not in audit and TOKEN not in audit
 
 
 def test_audit_contains_no_password_or_raw_session_token(web):
@@ -352,3 +368,12 @@ def test_explicit_planning_sync_requires_auth_and_keeps_audit(web):
     assert json.loads(request_http(fake,'POST','/api/arm',command)[2])['ok']
     fake.request_planning_sync.assert_called_once_with()
     fake.arm.submit.assert_not_called()
+
+
+def test_runtime_health_is_authenticated_and_read_only(web):
+    fake,_=web
+    assert request_http(fake,"GET","/api/runtime-health",auth=False)[0] == 401
+    code,_,raw=request_http(fake,"GET","/api/runtime-health")
+    assert code==200 and json.loads(raw)["feedback_fresh"] is True
+    fake.arm.submit.assert_not_called()
+    assert TOKEN.encode() not in raw

@@ -17,6 +17,8 @@ from pathlib import Path
 from agx_studio_common.mode import load_ros_mode
 from agx_task_workflow.systemd_jobs import MotionUnits, require_managed_web
 from agx_studio_common.site_config import load_site
+from agx_studio_common.frame_budget import FrameBudget
+from agx_studio_web.runtime_health import runtime_health
 from agx_studio_common.web_security import WebSecurity, AuditLog, Diagnostics, binding_from_mode
 from websockets.asyncio.server import serve
 from rclpy.executors import SingleThreadedExecutor, ExternalShutdownException
@@ -116,6 +118,9 @@ class ValveWebNode(Node):
         self.declare_parameter('web_token_file', str(_paths.config_file('web-token')))
         self.declare_parameter('audit_log_path', str(_paths.record_log('audit.log')))
         self.declare_parameter('web_port', 8082)
+        self.declare_parameter('preview_max_hz', 10.0)
+        self._preview_budget = FrameBudget(float(self.get_parameter('preview_max_hz').value))
+        cv2.setNumThreads(1)
         self.declare_parameter('color_topic', '/camera/color/image_raw')
         self.declare_parameter('annotated_topic', '/valve_detector/image_annotated')
         self.declare_parameter('json_topic', '/valve_detector/detections_json')
@@ -177,6 +182,8 @@ class ValveWebNode(Node):
         self.get_logger().info(f'AGX web mode={self.mode.mode} http={self.bind_address}:{self.port} control={self.bind_address}:{self.control_port} arm_backend={type(self.arm).__module__}.{type(self.arm).__name__}')
 
     def _image(self, msg, name):
+        if not self._preview_budget.admit(name, time.monotonic()):
+            return
         try:
             image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
             ok, encoded = cv2.imencode('.jpg', image, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
@@ -593,6 +600,8 @@ class ValveWebNode(Node):
                         self._json(pose_request(node.arm))
                     except Exception as exc:self._json({'ok':False,'message':str(exc)},400)
                     return
+                if path == '/api/runtime-health':
+                    self._json(runtime_health(node.arm.snapshot(), node._preview_budget.snapshot())); return
                 if path == '/api/arm/status': self._json(node.arm.snapshot()); return
                 if path == '/api/ui-error': self._json(node._ui_error); return
                 if path == '/api/arm/model':
