@@ -31,7 +31,7 @@ from agx_arm_ctrl.servo_guard import (
 )
 from agx_arm_ctrl.teach_guard import check_leader_still
 from agx_arm_ctrl.rolling_segment import RollingSegment
-from agx_arm_ctrl.servo_velocity_filter import ServoVelocityFilter
+from agx_arm_ctrl.servo_reversal_filter import ServoVelocityFilter
 from geometry_msgs.msg import Pose, PoseStamped, PoseArray, TwistStamped
 from scipy.spatial.transform import Rotation as R
 
@@ -562,7 +562,7 @@ class AgxArmRosNode(Node):
             stamp = msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
             if stamp != 0. and abs(self.get_clock().now().nanoseconds/1e9-stamp) > .2:
                 raise ValueError('末端输入方向已过期')
-            from agx_arm_ctrl.servo_cartesian_intent import CartesianCommandIntent
+            from agx_arm_ctrl.servo_operator_intent import CartesianCommandIntent
             if self.servo_cartesian_intent is None:
                 self.servo_cartesian_intent = CartesianCommandIntent()
             v, w = msg.twist.linear, msg.twist.angular
