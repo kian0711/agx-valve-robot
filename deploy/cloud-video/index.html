@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>云台实时视频</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#20242b;font:16px/1.6 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:36px auto;padding:0 20px}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+h1{font-size:26px;margin:0}p{margin:6px 0;color:#58606c}.viewer{background:#111820;border-radius:12px;min-height:240px;display:grid;place-items:center;overflow:hidden}
+img{display:block;max-width:100%;width:100%;height:auto;color:white}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+button{font:inherit;border:1px solid #bcc2cc;border-radius:8px;padding:10px 20px;background:white;cursor:pointer}button:first-child{background:#a82028;color:white;border-color:#a82028}
+button:focus-visible{outline:3px solid #3579c8;outline-offset:3px}#status{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){main{margin:20px auto;padding:0 12px}h1{font-size:22px}}
+</style>
+<main>
+<header><div><h1>云台实时视频</h1><p>机器人现场 · 只读观看</p></div><span>实时预览</span></header>
+<div class="viewer"><img id="video" alt="正在连接云台视频"></div>
+<div class="actions"><button id="reconnect" type="button">重新连接</button><button id="stop" type="button">暂停观看</button></div>
+<p id="status" role="status" aria-live="polite">正在连接，首次出图可能需要数秒。</p>
+<p>画面停止更新时请点击“重新连接”。最多支持 4 路同时读取；视频源降级时帧率会降低。</p>
+</main>
+<script>
+'use strict';
+const video=document.getElementById('video'), status=document.getElementById('status');
+let active=true, retry=null;
+function connect(){
+ clearTimeout(retry);active=true;
+ status.textContent='正在接收实时视频，首次出图可能需要数秒。';
+ video.src='./stream.mjpg?t='+Date.now();
+}
+video.onerror=()=>{
+ if(!active)return;
+ status.textContent='连接中断或观看人数已满，5 秒后重试。';
+ clearTimeout(retry);retry=setTimeout(connect,5000);
+};
+document.getElementById('reconnect').onclick=connect;
+document.getElementById('stop').onclick=()=>{
+ active=false;clearTimeout(retry);video.removeAttribute('src');
+ status.textContent='已暂停观看，点击“重新连接”继续。';
+};
+window.addEventListener('pagehide',()=>{active=false;clearTimeout(retry);video.removeAttribute('src');});
+connect();
+</script>
+</html>
