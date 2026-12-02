@@ -10,18 +10,19 @@ PRODUCT_TOOLS = ('<style>'+static_text('product_console.css', 'agx_studio_web')+
 # Install resources before enabling the new layout; a partial install must not
 # prevent the robot web service (and boot workflow) from starting.
 try:
+    _dashboard_bootstrap = static_text('mission_bootstrap.html', 'agx_studio_web')
     _dashboard_css = static_text('mission_dashboard.css', 'agx_studio_web')
     _dashboard_js = static_text('mission_dashboard.js', 'agx_studio_web')
 except FileNotFoundError:
     import logging
     logging.getLogger(__name__).warning('Dashboard resources missing; using existing layout')
 else:
-    APP_STYLE += '<style>'+_dashboard_css+'</style>'
+    APP_STYLE += _dashboard_bootstrap+'<style>'+_dashboard_css+'</style>'
     PRODUCT_TOOLS += '<script>'+_dashboard_js+'</script>'
 
 def app_header(active):
-    tabs=[('dog','/dog-ops','机器狗移动操作'),('studio','/studio','视觉与机械臂'),('motor','/hm-motor','电机调试'),('network','/network','网络设置')]
-    nav=''.join('<a href="'+url+'"'+(' class="active" aria-current="page"' if key==active else '')+'>'+label+'</a>' for key,url,label in tabs)
+    tabs=[('dog','/dog-ops','机器狗移动操作'),('studio','/studio','视觉与机械臂'),('motor','/hm-motor','电机调试'),('network','/network','网络设置'),('fire','/map3d/view?id=20&amp;demo=fire','消防员定位系统')]
+    nav=''.join('<a href="'+url+'"'+(' class="active" aria-current="page"' if key==active else '')+(' data-fire-demo="1"' if key=='fire' else '')+'>'+label+'</a>' for key,url,label in tabs)
     return '<div class="app-topbar"><div class="app-topbar-inner"><div class="system-brand"><span class="brand-mark" aria-hidden="true">HRS</span><span class="brand-copy">涵锐杉 · 机器人控制台<small>四足机器人与机械臂协同作业</small></span></div><nav class="app-nav" aria-label="操作界面">'+nav+'</nav>'+NETWORK_SIGNAL+'</div></div>'+PRODUCT_TOOLS
 
 
