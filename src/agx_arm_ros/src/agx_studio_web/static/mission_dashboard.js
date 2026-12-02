@@ -1,7 +1,7 @@
 /* Presentation only. Preserve control nodes/listeners; read status, never issue commands. */
 (()=>{'use strict';
 function mount(){
- if(!['/studio','/dog-ops'].includes(location.pathname))return;
+ if(!['/studio','/dog-ops','/network','/hm-motor'].includes(location.pathname))return;
  if(document.body.dataset.missionDashboard)return;
  if(new URLSearchParams(location.search).get('embed')==='execution'){document.body.dataset.missionDashboard='true';document.body.classList.add('mission-embedded');return;}
  if(!document.querySelector('.app-topbar'))return;
@@ -13,12 +13,13 @@ function mount(){
  const tick=()=>{const now=new Date();clock.textContent=now.toLocaleTimeString('zh-CN',{hour12:false})+'  /  '+now.toLocaleDateString('zh-CN');};tick();setInterval(tick,1000);
  const sidebar=make('aside','mission-sidebar');sidebar.setAttribute('aria-label','控制台导航');
  sidebar.append(make('div','mission-nav-label','WORKSPACE / 工作台'));
- const nav=document.querySelector('.app-nav');if(nav){sidebar.append(nav);nav.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='/hm-motor')a.remove();});}
+ const nav=document.querySelector('.app-nav');if(nav){sidebar.append(nav);}
  const anchors=make('nav','mission-sections');anchors.setAttribute('aria-label','页面功能');
  const studio=location.pathname==='/studio';
- const links=studio?[['#vision','实时监控'],['#arm','机械臂控制'],['#gripper-independent','夹爪控制'],['#savedPosePanel','常用位置'],['#panel-button','按钮识别'],['#saved-photos','影像记录']]:[['#robotLivePanel','实时地图'],['#task-config','任务配置'],['#task-execution','任务执行']];
+ const links=location.pathname==='/network'?[['#net-devices','连接状态'],['#net-iface','Wi-Fi 配置']]:location.pathname==='/hm-motor'?[['#feedback','设备反馈'],['#parameters','参数设置'],['#log','操作记录']]:studio?[['#vision','实时监控'],['#arm','机械臂控制'],['#gripper-independent','夹爪控制'],['#savedPosePanel','常用位置'],['#panel-button','按钮识别'],['#saved-photos','影像记录']]:[['#robotLivePanel','实时地图'],['#task-config','任务配置'],['#task-execution','任务执行']];
  for(const [href,label] of links){if(!document.querySelector(href))continue;const a=make('a','',label);a.href=href;anchors.append(a);}sidebar.append(anchors);
  const bottom=make('div','mission-sidebar-foot','涵锐杉科技');bottom.append(make('small','','机器人协同作业平台'));sidebar.append(bottom);document.querySelector('.app-topbar').after(sidebar);
+ if(!['/studio','/dog-ops'].includes(location.pathname))return;
  const summary=make('section','mission-summary');summary.setAttribute('aria-label','设备实时概览');
  const heading=make('div','mission-panel-heading');heading.append(make('h2','','设备状态'),make('span','mission-live-label','实时反馈'));summary.append(heading);
  const device=make('div','mission-device');device.innerHTML='<svg viewBox="0 0 180 115" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M16 96H162M36 92V70L50 58H126L141 70V92M53 58V47H121V58M65 47V32L88 20L109 31V47M88 20V9M72 9H102M57 70L51 92M119 70L126 92"/><rect x="71" y="33" width="34" height="9" rx="4"/><path d="M35 102H57M120 102H144"/></g></svg>';
