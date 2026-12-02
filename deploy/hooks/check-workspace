@@ -1,3 +1,4 @@
 #!/bin/sh
-# Fail before commit/push when this device checkout is used from another root.
-exec /usr/bin/python3 /home/dog/agx_arm/tools/check_workspace.py
+set -eu
+/usr/bin/python3 /home/dog/agx_arm/tools/check_workspace.py
+exec /usr/bin/python3 /home/dog/agx_arm/tools/project_entry.py assert-lease
