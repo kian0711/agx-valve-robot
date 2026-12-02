@@ -1,0 +1,18 @@
+[Unit]
+Description=Encrypted reverse tunnel for read-only gimbal video
+After=network-online.target agx-cloud-video.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dog/agx_arm
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /home/dog/agx_arm/tools/cloud_video_tunnel.py --config /home/dog/agx_arm/runtime-private/cloud-video/config.json
+Restart=always
+RestartSec=5
+TimeoutStopSec=10
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
