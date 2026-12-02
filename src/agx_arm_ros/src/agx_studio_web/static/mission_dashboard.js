@@ -1,7 +1,7 @@
 /* Presentation only. Preserve control nodes/listeners; read status, never issue commands. */
 (()=>{'use strict';
 function mount(){
- if(!['/studio','/dog-ops','/network','/hm-motor'].includes(location.pathname))return;
+ if(!(['/studio','/dog-ops','/network','/hm-motor'].includes(location.pathname)||(location.pathname==='/map3d/view'&&new URLSearchParams(location.search).get('demo')==='fire')))return;
  if(document.body.dataset.missionDashboard)return;
  if(new URLSearchParams(location.search).get('embed')==='execution'){document.body.dataset.missionDashboard='true';document.body.classList.add('mission-embedded');return;}
  if(!document.querySelector('.app-topbar'))return;
@@ -16,7 +16,7 @@ function mount(){
  const nav=document.querySelector('.app-nav');if(nav){sidebar.append(nav);}
  const anchors=make('nav','mission-sections');anchors.setAttribute('aria-label','页面功能');
  const studio=location.pathname==='/studio';
- const links=location.pathname==='/network'?[['#net-devices','连接状态'],['#net-iface','Wi-Fi 配置']]:location.pathname==='/hm-motor'?[['#feedback','设备反馈'],['#parameters','参数设置'],['#log','操作记录']]:studio?[['#vision','实时监控'],['#arm','机械臂控制'],['#gripper-independent','夹爪控制'],['#savedPosePanel','常用位置'],['#panel-button','按钮识别'],['#saved-photos','影像记录']]:[['#robotLivePanel','实时地图'],['#task-config','任务配置'],['#task-execution','任务执行']];
+ const links=location.pathname==='/map3d/view'?[['#devicePanel','设备接入'],['#view','定位地图']]:location.pathname==='/network'?[['#net-devices','连接状态'],['#net-iface','Wi-Fi 配置']]:location.pathname==='/hm-motor'?[['#feedback','设备反馈'],['#parameters','参数设置'],['#log','操作记录']]:studio?[['#vision','实时监控'],['#arm','机械臂控制'],['#gripper-independent','夹爪控制'],['#savedPosePanel','常用位置'],['#panel-button','按钮识别'],['#saved-photos','影像记录']]:[['#robotLivePanel','实时地图'],['#task-config','任务配置'],['#task-execution','任务执行']];
  for(const [href,label] of links){if(!document.querySelector(href))continue;const a=make('a','',label);a.href=href;anchors.append(a);}sidebar.append(anchors);
  const bottom=make('div','mission-sidebar-foot','涵锐杉科技');bottom.append(make('small','','机器人协同作业平台'));sidebar.append(bottom);document.querySelector('.app-topbar').after(sidebar);
  if(!['/studio','/dog-ops'].includes(location.pathname))return;
@@ -51,5 +51,6 @@ function mount(){
   finally{pending=false;if(!stopped)schedule();}
  }refresh();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+function ready(){if(document.readyState==='loading')return;try{mount();}finally{document.documentElement.classList.remove('mission-pending');}}
+document.addEventListener('readystatechange',ready);ready();
 })();
