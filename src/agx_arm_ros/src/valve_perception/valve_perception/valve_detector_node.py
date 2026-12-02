@@ -4,6 +4,8 @@ _exception_logger = _exception_logging.getLogger('valve_detector.valve_detector_
 _safety_logger = _exception_logging.getLogger("valve_detector.safety." + __name__)
 
 import json
+import time
+from agx_studio_common.frame_budget import FrameBudget
 from agx_studio_common.mode import load_ros_mode
 from collections import deque
 from typing import List
@@ -35,6 +37,9 @@ class ValveDetectorNode(Node):
         self.declare_parameter('detections_topic', '~/detections')
         self.declare_parameter('annotated_image_topic', '~/image_annotated')
         self.declare_parameter('json_topic', '~/detections_json')
+        self.declare_parameter('max_processing_hz', 15.0)
+        self._frame_budget = FrameBudget(float(self.get_parameter('max_processing_hz').value))
+        cv2.setNumThreads(1)
         self.declare_parameter('min_radius_px', 12)
         self.declare_parameter('max_radius_px', 0)
         self.declare_parameter('min_score', 0.35)
@@ -77,7 +82,7 @@ class ValveDetectorNode(Node):
         self.detection_pub = self.create_publisher(detection_type, detections_topic, 10)
         self.json_pub = self.create_publisher(String, json_topic, 10)
         self.annotated_pub = self.create_publisher(Image, annotated_topic, 10)
-        self.image_sub = self.create_subscription(Image, image_topic, self._image_callback, 10)
+        self.image_sub = self.create_subscription(Image, image_topic, self._image_callback, 1)
         self.depth_sub = self.create_subscription(Image, depth_topic, self._depth_callback, 10)
         self.camera_info_sub = self.create_subscription(
             CameraInfo, camera_info_topic, self._camera_info_callback, 10)
@@ -147,6 +152,8 @@ class ValveDetectorNode(Node):
         return response
 
     def _image_callback(self, msg: Image):
+        if not self._frame_budget.admit('color', time.monotonic()):
+            return
         try:
             image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
         except CvBridgeError as exc:

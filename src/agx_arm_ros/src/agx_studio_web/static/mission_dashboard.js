@@ -25,8 +25,23 @@ function mount(){
  const device=make('div','mission-device');device.innerHTML='<svg viewBox="0 0 180 115" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M16 96H162M36 92V70L50 58H126L141 70V92M53 58V47H121V58M65 47V32L88 20L109 31V47M88 20V9M72 9H102M57 70L51 92M119 70L126 92"/><rect x="71" y="33" width="34" height="9" rx="4"/><path d="M35 102H57M120 102H144"/></g></svg>';
  device.append(make('strong','','NERO · AGX'),make('span','','四足平台 / 七轴机械臂'));summary.append(device);
  const metrics=make('dl','mission-metrics');const refs={};
- for(const [key,label] of [['arm','机械臂状态'],['gripper','夹爪开口'],['home','开机回位'],['control','规划就绪'],['fresh','反馈状态']]){metrics.append(make('dt','',label));refs[key]=make('dd','','读取中');metrics.append(refs[key]);}summary.append(metrics);
+ for(const [key,label] of [['arm','机械臂状态'],['gripper','夹爪开口'],['home','开机回位'],['control','规划就绪'],['fresh','反馈状态'],['owner','点动会话'],['stop','停止状态']]){metrics.append(make('dt','',label));refs[key]=make('dd','','读取中');metrics.append(refs[key]);}summary.append(metrics);
  const note=make('p','mission-update','等待设备反馈');note.setAttribute('role','status');summary.append(note);
+ const healthButton=make('button','','健康检查');healthButton.type='button';healthButton.className='secondary';
+ const healthText=make('pre','mission-health');healthText.style.cssText='white-space:pre-wrap;font-size:12px;max-width:100%';healthText.hidden=true;
+ healthButton.addEventListener('click',async()=>{healthButton.disabled=true;healthText.hidden=false;healthText.textContent='检查中…';
+  try{const r=await fetch('/api/runtime-health',{cache:'no-store',signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error();
+   const h=await r.json();healthText.textContent=[
+    '反馈：'+(h.feedback_fresh?'实时':'过期')+' · 故障：'+(h.arm_fault??'未知'),
+    '开机回位：'+(h.boot_ready?'已核验':'未完成'),
+    '夹爪：'+(h.gripper_fresh?'实时':'过期')+' / '+(h.gripper_width_mm??'—')+' mm',
+    '可用内存：'+h.available_mb+' MB · 1分钟负载：'+h.load_1m,
+    '预览编码上限：'+h.preview.max_hz+' 帧/秒',
+    '记录指纹：'+(h.recorded_fingerprint||'未记录'),
+    '指纹仅代表记录时磁盘版本，完整核对使用统一入口健康检查'
+   ].join('\n');
+  }catch{healthText.textContent='检查失败，不能确认当前状态';}finally{healthButton.disabled=false;}
+ });summary.append(healthButton,healthText);
  const tables=make('section','mission-joints card');tables.append(make('div','mission-panel-heading','关节实时数据'));
  const table=make('table','mission-table');table.innerHTML='<thead><tr><th scope="col">关节</th><th scope="col">角度 / °</th><th scope="col">反馈</th></tr></thead>';
  const tbody=make('tbody');const cells=[];for(let i=1;i<=7;i++){const tr=make('tr');tr.append(make('th','','JOINT 0'+i));const value=make('td','','—'),state=make('td','','等待');tr.append(value,state);tbody.append(tr);cells.push([value,state]);}table.append(tbody);tables.append(table);
@@ -44,6 +59,8 @@ function mount(){
    refs.arm.textContent=!fresh?'反馈过期':t.arm_status===0&&t.error===0?'无故障':'状态异常';
    refs.gripper.textContent=g.fresh&&Number.isFinite(g.width_mm)?g.width_mm.toFixed(1)+' mm':'—';
    refs.home.textContent=d.boot_home?.ready?'已完成':'待核验';refs.control.textContent=d.execution_ready?'就绪':'未就绪';refs.fresh.textContent=fresh?'实时':'已过期';
+   refs.owner.textContent=fresh?(d.jog_session?.state==='idle'?'空闲':String(d.jog_session?.client||'未知会话')):'反馈过期';
+   refs.stop.textContent=!fresh?'未确认':t.stop_pending||d.jog_session?.state==='stopping'?'等待停稳':t.holding||t.controller_active?'控制中':'无点动输入';
    refs.arm.dataset.good=String(fresh&&t.arm_status===0&&t.error===0);refs.fresh.dataset.good=String(fresh);
    cells.forEach(([v,s],i)=>{const q=t.joints?.['joint'+(i+1)];v.textContent=fresh&&Number.isFinite(q)?(q*180/Math.PI).toFixed(2):'—';s.textContent=!fresh?'过期':Number.isFinite(q)?'已更新':'缺失';});
    note.textContent='最近更新 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});summary.dataset.stale=String(!fresh);
