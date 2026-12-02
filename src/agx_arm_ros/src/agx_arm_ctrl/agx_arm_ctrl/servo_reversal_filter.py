@@ -17,7 +17,7 @@ class ServoVelocityFilter(BaseFilter):
         self.reversal_candidate = None
         self.suppressed_reversals = 0
 
-    def update(self, velocity, dt):
+    def update(self, velocity, dt, *, detect_reversal=True):
         if (len(velocity) != len(self.first) or not math.isfinite(dt) or not 0 < dt <= .2
                 or not all(math.isfinite(v) for v in velocity)):
             raise ValueError('Invalid velocity filter input')
@@ -29,7 +29,7 @@ class ServoVelocityFilter(BaseFilter):
         dot = sum(a*b for a,b in zip(velocity, self.second))
         new_norm = math.sqrt(sum(v*v for v in velocity))
         old_norm = math.sqrt(sum(v*v for v in self.second))
-        opposing = (old_norm > 1e-4 and new_norm > max(1e-4, .25*old_norm)
+        opposing = (detect_reversal and old_norm > 1e-4 and new_norm > max(1e-4, .25*old_norm)
                     and dot < -.5*new_norm*old_norm)
         candidate = self.reversal_candidate
         if opposing and candidate is not None and sum(a*b for a,b in zip(velocity,candidate)) > 0:
