@@ -1,0 +1,54 @@
+/* Presentation only. Preserve control nodes/listeners; read status, never issue commands. */
+(()=>{'use strict';
+function mount(){
+ if(!['/studio','/dog-ops'].includes(location.pathname))return;
+ if(document.body.dataset.missionDashboard)return;
+ if(new URLSearchParams(location.search).get('embed')==='execution'){document.body.dataset.missionDashboard='true';document.body.classList.add('mission-embedded');return;}
+ if(!document.querySelector('.app-topbar'))return;
+ document.body.dataset.missionDashboard='true';
+ const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+ const bar=document.querySelector('.app-topbar-inner');
+ const title=make('div','mission-title','机器人巡检控制系统');title.append(make('small','','ROBOT INSPECTION / CONTROL CENTER'));bar.append(title);
+ const clock=make('time','mission-clock');bar.append(clock);
+ const tick=()=>{const now=new Date();clock.textContent=now.toLocaleTimeString('zh-CN',{hour12:false})+'  /  '+now.toLocaleDateString('zh-CN');};tick();setInterval(tick,1000);
+ const sidebar=make('aside','mission-sidebar');sidebar.setAttribute('aria-label','控制台导航');
+ sidebar.append(make('div','mission-nav-label','WORKSPACE / 工作台'));
+ const nav=document.querySelector('.app-nav');if(nav){sidebar.append(nav);nav.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='/hm-motor')a.remove();});}
+ const anchors=make('nav','mission-sections');anchors.setAttribute('aria-label','页面功能');
+ const studio=location.pathname==='/studio';
+ const links=studio?[['#vision','实时监控'],['#arm','机械臂控制'],['#gripper-independent','夹爪控制'],['#savedPosePanel','常用位置'],['#panel-button','按钮识别'],['#saved-photos','影像记录']]:[['#robotLivePanel','实时地图'],['#task-config','任务配置'],['#task-execution','任务执行']];
+ for(const [href,label] of links){if(!document.querySelector(href))continue;const a=make('a','',label);a.href=href;anchors.append(a);}sidebar.append(anchors);
+ const bottom=make('div','mission-sidebar-foot','涵锐杉科技');bottom.append(make('small','','机器人协同作业平台'));sidebar.append(bottom);document.querySelector('.app-topbar').after(sidebar);
+ const summary=make('section','mission-summary');summary.setAttribute('aria-label','设备实时概览');
+ const heading=make('div','mission-panel-heading');heading.append(make('h2','','设备状态'),make('span','mission-live-label','实时反馈'));summary.append(heading);
+ const device=make('div','mission-device');device.innerHTML='<svg viewBox="0 0 180 115" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M16 96H162M36 92V70L50 58H126L141 70V92M53 58V47H121V58M65 47V32L88 20L109 31V47M88 20V9M72 9H102M57 70L51 92M119 70L126 92"/><rect x="71" y="33" width="34" height="9" rx="4"/><path d="M35 102H57M120 102H144"/></g></svg>';
+ device.append(make('strong','','NERO · AGX'),make('span','','四足平台 / 七轴机械臂'));summary.append(device);
+ const metrics=make('dl','mission-metrics');const refs={};
+ for(const [key,label] of [['arm','机械臂状态'],['gripper','夹爪开口'],['home','开机回位'],['control','规划就绪'],['fresh','反馈状态']]){metrics.append(make('dt','',label));refs[key]=make('dd','','读取中');metrics.append(refs[key]);}summary.append(metrics);
+ const note=make('p','mission-update','等待设备反馈');note.setAttribute('role','status');summary.append(note);
+ const tables=make('section','mission-joints card');tables.append(make('div','mission-panel-heading','关节实时数据'));
+ const table=make('table','mission-table');table.innerHTML='<thead><tr><th scope="col">关节</th><th scope="col">角度 / °</th><th scope="col">反馈</th></tr></thead>';
+ const tbody=make('tbody');const cells=[];for(let i=1;i<=7;i++){const tr=make('tr');tr.append(make('th','','JOINT 0'+i));const value=make('td','','—'),state=make('td','','等待');tr.append(value,state);tbody.append(tr);cells.push([value,state]);}table.append(tbody);tables.append(table);
+ const vision=document.querySelector('#vision');
+ if(studio&&vision){
+  const grid=vision.querySelector(':scope > .grid');if(grid){grid.classList.add('mission-video-grid');grid.append(summary);const xyz=grid.querySelector(':scope > .xyz-panel');if(xyz){const row=make('div','mission-data-row');xyz.classList.add('mission-coordinates');row.append(xyz,tables);grid.after(row);}}
+  const gripper=document.querySelector('#gripper-independent');if(gripper){const help=gripper.querySelector('details[open]');if(help)help.open=false;}
+ }else{const shell=document.querySelector('.ops-shell');if(shell){const strip=document.querySelector('.connection-strip');strip?.after(summary);summary.classList.add('mission-summary-wide');}}
+ let stopped=false,pending=false,timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(refresh,2000);};window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer);});window.addEventListener('pageshow',e=>{if(e.persisted){stopped=false;refresh();}});
+ async function refresh(){
+  if(stopped)return;if(document.hidden||pending){schedule();return;}pending=true;
+  try{
+   const r=await fetch('/api/arm/status',{cache:'no-store',signal:AbortSignal.timeout(3000)});if(!r.ok)throw Error('unavailable');
+   const d=await r.json(),t=d.telemetry||{},g=t.gripper||{};const fresh=t.fresh===true;
+   refs.arm.textContent=!fresh?'反馈过期':t.arm_status===0&&t.error===0?'无故障':'状态异常';
+   refs.gripper.textContent=g.fresh&&Number.isFinite(g.width_mm)?g.width_mm.toFixed(1)+' mm':'—';
+   refs.home.textContent=d.boot_home?.ready?'已完成':'待核验';refs.control.textContent=d.execution_ready?'就绪':'未就绪';refs.fresh.textContent=fresh?'实时':'已过期';
+   refs.arm.dataset.good=String(fresh&&t.arm_status===0&&t.error===0);refs.fresh.dataset.good=String(fresh);
+   cells.forEach(([v,s],i)=>{const q=t.joints?.['joint'+(i+1)];v.textContent=fresh&&Number.isFinite(q)?(q*180/Math.PI).toFixed(2):'—';s.textContent=!fresh?'过期':Number.isFinite(q)?'已更新':'缺失';});
+   note.textContent='最近更新 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});summary.dataset.stale=String(!fresh);
+  }catch{summary.dataset.stale='true';Object.values(refs).forEach(n=>{n.textContent='读取失败';delete n.dataset.good;});cells.forEach(([v,s])=>{v.textContent='—';s.textContent='离线';});note.textContent='连接中断 · 当前不是实时状态';}
+  finally{pending=false;if(!stopped)schedule();}
+ }refresh();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();

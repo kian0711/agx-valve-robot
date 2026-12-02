@@ -7,6 +7,18 @@ PRODUCT_TOOLS = ('<style>'+static_text('product_console.css', 'agx_studio_web')+
                  '<script type="application/json" id="agx-release-info">'+static_text('product_release.json', 'agx_studio_web')+'</script>'
                  '<script>'+static_text('product_console.js', 'agx_studio_web')+'</script>')
 
+# Install resources before enabling the new layout; a partial install must not
+# prevent the robot web service (and boot workflow) from starting.
+try:
+    _dashboard_css = static_text('mission_dashboard.css', 'agx_studio_web')
+    _dashboard_js = static_text('mission_dashboard.js', 'agx_studio_web')
+except FileNotFoundError:
+    import logging
+    logging.getLogger(__name__).warning('Dashboard resources missing; using existing layout')
+else:
+    APP_STYLE += '<style>'+_dashboard_css+'</style>'
+    PRODUCT_TOOLS += '<script>'+_dashboard_js+'</script>'
+
 def app_header(active):
     tabs=[('dog','/dog-ops','机器狗移动操作'),('studio','/studio','视觉与机械臂'),('motor','/hm-motor','电机调试'),('network','/network','网络设置')]
     nav=''.join('<a href="'+url+'"'+(' class="active" aria-current="page"' if key==active else '')+'>'+label+'</a>' for key,url,label in tabs)
