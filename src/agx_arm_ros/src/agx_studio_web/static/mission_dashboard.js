@@ -11,6 +11,19 @@ function mount(){
  const title=make('div','mission-title','机器人巡检控制系统');title.append(make('small','','ROBOT INSPECTION / CONTROL CENTER'));bar.append(title);
  const clock=make('time','mission-clock');bar.append(clock);
  const tick=()=>{const now=new Date();clock.textContent=now.toLocaleTimeString('zh-CN',{hour12:false})+'  /  '+now.toLocaleDateString('zh-CN');};tick();setInterval(tick,1000);
+
+ // Measure the actual header after support tools and network badges mount.
+ // Only presentation nodes move; all original listeners and control gates remain.
+ const topbar=document.querySelector('.app-topbar');
+ const placeTools=()=>{const tools=topbar.querySelector('.product-tools');if(tools&&tools.parentElement!==bar)bar.append(tools);
+  const status=topbar.querySelector('.agx-pinned-status'),main=document.querySelector('main,.ops-shell,.network-wrap');
+  if(status&&main){const heading=main.querySelector(':scope > .page-header,:scope > .network-heading');if(heading)heading.after(status);else main.prepend(status);}
+ };
+ const measureHeader=()=>{const height=getComputedStyle(topbar).position==='sticky'?Math.ceil(topbar.getBoundingClientRect().height):0;document.body.style.setProperty('--mission-header',height+'px');};
+ placeTools();measureHeader();
+ const headerObserver=new MutationObserver(()=>{placeTools();measureHeader();});headerObserver.observe(topbar,{childList:true,subtree:true});
+ if('ResizeObserver' in window)new ResizeObserver(measureHeader).observe(topbar);
+ window.addEventListener('resize',measureHeader,{passive:true});
  const sidebar=make('aside','mission-sidebar');sidebar.setAttribute('aria-label','控制台导航');
  sidebar.append(make('div','mission-nav-label','WORKSPACE / 工作台'));
  const nav=document.querySelector('.app-nav');if(nav){sidebar.append(nav);}
@@ -19,6 +32,8 @@ function mount(){
  const links=location.pathname==='/map3d/view'?[['#devicePanel','设备接入'],['#view','定位地图']]:location.pathname==='/network'?[['#net-devices','连接状态'],['#net-iface','Wi-Fi 配置']]:location.pathname==='/hm-motor'?[['#feedback','设备反馈'],['#parameters','参数设置'],['#log','操作记录']]:studio?[['#vision','实时监控'],['#arm','机械臂控制'],['#gripper-independent','夹爪控制'],['#savedPosePanel','常用位置'],['#panel-button','按钮识别'],['#saved-photos','影像记录']]:[['#robotLivePanel','实时地图'],['#task-config','任务配置'],['#task-execution','任务执行']];
  for(const [href,label] of links){if(!document.querySelector(href))continue;const a=make('a','',label);a.href=href;anchors.append(a);}sidebar.append(anchors);
  const bottom=make('div','mission-sidebar-foot','涵锐杉科技');bottom.append(make('small','','机器人协同作业平台'));sidebar.append(bottom);document.querySelector('.app-topbar').after(sidebar);
+ const modelStatus=document.querySelector('#armModelStatus');
+ if(modelStatus){const details=make('details','studio-details mission-model-details');details.append(make('summary','','模型加载信息'));modelStatus.before(details);details.append(modelStatus);}
  if(!['/studio','/dog-ops'].includes(location.pathname))return;
  const summary=make('section','mission-summary');summary.setAttribute('aria-label','设备实时概览');
  const heading=make('div','mission-panel-heading');heading.append(make('h2','','设备状态'),make('span','mission-live-label','实时反馈'));summary.append(heading);

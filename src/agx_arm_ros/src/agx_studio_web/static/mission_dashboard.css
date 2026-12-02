@@ -1,151 +1,197 @@
-/* Shared monitoring layout. No control visibility or enabled-state overrides. */
-body[data-mission-dashboard]{--ink:#272d35;--muted:#6b737d;--line:#dfe3e7;--surface:#ffffff;--blue:#b8262d;--fire:#b8262d;--fire-dark:#941f26;--fire-soft:#fff3f3;--ui-font:'Microsoft YaHei UI','Noto Sans SC',sans-serif;color-scheme:light;background:#f1f3f5!important;color:var(--ink)!important;font:13px/1.6 var(--ui-font)!important}
-body[data-mission-dashboard]::before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% -15%,#ffffff,transparent 65%);z-index:-1}
-body[data-mission-dashboard] .app-topbar{height:84px;position:sticky;top:0;background:#ffffff!important;border-top:2px solid #b8262d;border-bottom:1px solid #dfe3e7;box-shadow:0 4px 30px #0000000a;z-index:40}
-body[data-mission-dashboard] .app-topbar-inner{max-width:none;height:81px;padding:0 24px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
-body[data-mission-dashboard] .system-brand{display:flex;align-items:center;gap:10px;min-width:160px;text-align:left;color:#272d35;font-size:13px}
-body[data-mission-dashboard] .brand-mark{display:grid;place-items:center;width:42px;height:42px;background:#fff3f3;border:1px solid #b8262d;border-radius:6px;color:#b8262d;font-size:14px;letter-spacing:1px}
-body[data-mission-dashboard] .brand-copy{font-size:12px}.brand-copy small{font-size:10px!important}
-body[data-mission-dashboard] .brand-copy small{display:block;color:#6b737d}
-body[data-mission-dashboard] .mission-title{position:absolute;left:50%;transform:translateX(-50%);width:460px;padding:6px 30px;text-align:center;font-size:24px;font-weight:600;letter-spacing:4px;color:#272d35;background:linear-gradient(90deg,transparent,#ffffff,transparent);border-bottom:1px solid #b8262d;clip-path:polygon(0 0,100% 0,94% 100%,6% 100%)}
-.mission-title small{display:block;font-size:9px;letter-spacing:2.8px;color:#6b737d;font-weight:400;margin-top:2px}
-.mission-clock{font:11px/1.6 ui-monospace,monospace;color:#6b737d;margin-left:auto;margin-right:12px;align-self:flex-end;margin-bottom:8px}
-body[data-mission-dashboard] .product-tools{position:absolute;right:20px;top:7px;background:transparent;border:0;padding:0;gap:8px;display:flex}
-body[data-mission-dashboard] .product-release{display:none}
-body[data-mission-dashboard] .product-tools button{font-size:10px!important;padding:3px 9px!important;min-height:24px!important}
-body[data-mission-dashboard] .network-signal{display:none}
-.mission-sidebar{position:fixed;top:84px;left:0;bottom:0;width:172px;background:#ffffff;border-right:1px solid #dfe3e7;padding:24px 12px;z-index:30;display:flex;flex-direction:column;gap:20px;overflow:auto}
-.mission-nav-label{color:#6b737d;font:9px/1.5 ui-monospace,monospace;letter-spacing:1px;padding:0 10px}
-body[data-mission-dashboard] .mission-sidebar nav{display:flex;flex-direction:column;gap:7px;flex-wrap:nowrap}
-body[data-mission-dashboard] .mission-sidebar a{display:block;padding:10px 12px;border:1px solid transparent;border-radius:4px;color:#6b737d;text-decoration:none;font-size:12px;white-space:normal;line-height:1.6}
-body[data-mission-dashboard] .mission-sidebar a::before{content:'◇';display:inline-block;width:23px;color:#6b737d}
-body[data-mission-dashboard] .mission-sidebar a.active{background:linear-gradient(90deg,#fff3f3,#fff3f3);border-color:#b8262d;color:#b8262d;font-weight:600;box-shadow:inset 3px 0 #b8262d}
-body[data-mission-dashboard] .mission-sidebar a:hover{background:#fff3f3;color:#272d35}
-.mission-sections{border-top:1px solid #dfe3e7;padding-top:14px}.mission-sidebar-foot{margin-top:auto;padding:20px 12px 0;border-top:1px solid #dfe3e7;color:#6b737d;font-size:11px}.mission-sidebar-foot small{display:block;color:#6b737d;font-size:9px}
-body[data-mission-dashboard] :is(.studio-main,.ops-shell,.network-wrap,.motor-page>main){margin:0 0 0 172px;max-width:none;width:auto;padding:16px 22px 30px!important}
-body[data-mission-dashboard] :is(.console-header,.page-header){background:transparent!important;box-shadow:none;border:0;position:static}
-body[data-mission-dashboard] .console-header{margin-left:172px}
-body[data-mission-dashboard] .console-header-inner{max-width:none;padding:14px 22px 0!important;text-align:left}
-body[data-mission-dashboard] :is(.console-title-row,.header-line){display:flex;align-items:center;justify-content:space-between;text-align:left}
-body[data-mission-dashboard] :is(.console-title-row h1,.header-line h1){color:#272d35;font-size:16px!important;line-height:1.5;text-align:left;margin:0!important;letter-spacing:1px}
-body[data-mission-dashboard] :is(.console-title-row p,.header-line p){font-size:11px;color:#6b737d;margin:2px 0}
-body[data-mission-dashboard] .page-sections{display:none}
-body[data-mission-dashboard] :is(.back-link,.page-tag){font-size:11px;color:#6b737d;background:none;border:0}
-body[data-mission-dashboard] :is(.card,.robot-live,.ops-page section,#arm,#xyz-move,.connection-strip,.gimbal-panel,#gripper-independent,.ops-group,.arm-controls,.mission-summary){background:#ffffff!important;border:1px solid #dfe3e7!important;border-radius:5px!important;box-shadow:none!important;color:var(--ink)}
-body[data-mission-dashboard] :is(h2,h3,h4,label,summary){color:#272d35!important}
-body[data-mission-dashboard] :is(.hint,.muted,.topic,.robot-live-note,.robot-live-meta,.xyz-meta,.gimbal-status,.ops-group-note){color:#6b737d!important}
-body[data-mission-dashboard] :is(button,.button){border-radius:4px!important;min-height:32px;padding:7px 12px!important;background:#b8262d!important;border:1px solid #b8262d!important;color:#ffffff!important;box-shadow:none!important;font-size:12px!important}
-body[data-mission-dashboard] button:hover:not(:disabled){background:#941f26!important;border-color:#b8262d!important}
-body[data-mission-dashboard] :is(button.secondary,.product-tools button){background:#f4f5f7!important;color:#272d35!important;border-color:#dfe3e7!important}
-body[data-mission-dashboard] :is(button.stop,button.danger,button.emergency,[id*="Stop"],[id="stopRecovery"],[id="cancel"]){background:#fff0ef!important;color:#b3261e!important;border-color:#e3b6b8!important}
-body[data-mission-dashboard] button:disabled{opacity:.45;cursor:not-allowed}
-body[data-mission-dashboard] :is(button,a,input,select):focus-visible{outline:2px solid #b8262d66!important;outline-offset:3px}
-body[data-mission-dashboard] :is(input,select,textarea){background:#f1f3f5!important;color:#272d35!important;border:1px solid #dfe3e7!important;border-radius:4px!important;min-height:32px}
-body[data-mission-dashboard] :is(pre,.xyz-values span,.status-panel,.status,.ops-group-title,.product-next,.product-progress,.product-draft-row,.robot-live-stage,.viewer-stage){background:#f1f3f5!important;border-color:#dfe3e7!important;color:#272d35!important;border-radius:4px!important}
-body[data-mission-dashboard] :is(.status.ok,[data-good="true"]){color:#287448!important}
-body[data-mission-dashboard] :is(.status.bad,[data-good="false"]){color:#946200!important}
-body[data-mission-dashboard] a{color:#b8262d}
-body[data-mission-dashboard] #vision{padding:0!important;background:transparent!important;border:0!important}
-body[data-mission-dashboard] #vision>.section-heading{display:none}
-body[data-mission-dashboard] #vision>.control-bar{margin:0 0 12px;padding:10px 12px!important;min-height:52px;background:#ffffff!important}
-body[data-mission-dashboard] #vision>.control-bar .toolbar{gap:5px}
-body[data-mission-dashboard] #vision .toolbar-divider{background:#dfe3e7;margin:0 6px}
-body[data-mission-dashboard] .mission-video-grid{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 246px!important;gap:12px!important;align-items:stretch}
-body[data-mission-dashboard] .mission-video-grid>.camera-card{padding:12px!important;display:flex;flex-direction:column;gap:8px;margin:0!important;min-width:0}
-body[data-mission-dashboard] .mission-video-grid .caption{margin:0!important;min-height:25px;border-bottom:1px solid #dfe3e7;padding-bottom:9px;display:flex;justify-content:space-between}
-body[data-mission-dashboard] .caption h2{font-size:13px!important;letter-spacing:.5px}
-body[data-mission-dashboard] .badge{background:#fff3f3!important;border:1px solid #dfe3e7;color:#6b737d!important;font-size:8px;letter-spacing:1.2px}
-body[data-mission-dashboard] .mission-video-grid :is(img,video){background:#f1f3f5!important;border:1px solid #dfe3e7;border-radius:2px!important;aspect-ratio:16/10!important;width:100%;object-fit:contain;min-height:0;flex:1}
-body[data-mission-dashboard] .mission-video-grid .hint{margin:0!important;font-size:10px!important;line-height:1.5}
-body[data-mission-dashboard] .photo-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
-body[data-mission-dashboard] .photo-actions .hint{font-size:10px}
-body[data-mission-dashboard] details.studio-details{font-size:10px;border:0;background:transparent;padding:0}
-.mission-summary{padding:13px!important;min-width:0}
-.mission-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #dfe3e7;color:#272d35;font-size:13px;font-weight:600;letter-spacing:.5px}
-.mission-panel-heading:before{content:'';width:3px;height:12px;background:#b8262d;margin-right:0}
-.mission-panel-heading h2{font-size:13px!important;margin:0!important;flex:1}
-.mission-live-label{font-size:9px;font-weight:400;color:#6b737d}
-.mission-device{display:flex;flex-direction:column;align-items:center;padding:8px 0 12px;color:#b8262d}
-.mission-device svg{height:100px;width:160px;filter:drop-shadow(0 0 10px #b8262d15)}
-.mission-device strong{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:3px;color:#272d35}.mission-device span{font-size:10px;color:#6b737d;margin-top:3px}
-.mission-metrics{display:grid;grid-template-columns:1fr auto;gap:10px;margin:6px 0;font-size:11px}.mission-metrics dt{color:#6b737d}.mission-metrics dd{margin:0;color:#272d35;text-align:right;font-variant-numeric:tabular-nums}
-.mission-update{font:9px/1.5 ui-monospace,monospace;color:#6b737d;margin:14px 0 0;padding-top:10px;border-top:1px solid #dfe3e7}.mission-summary[data-stale=true]{border-color:#946200!important}
-.mission-data-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;border-top:1px solid #dfe3e7;padding-top:14px}
-body[data-mission-dashboard] .mission-coordinates{padding:14px;background:#ffffff;border:1px solid #dfe3e7;border-radius:5px;margin:0}
-.mission-coordinates .xyz-head h3{font-size:12px}.mission-coordinates .xyz-values span{padding:8px}
-body[data-mission-dashboard] .mission-joints{margin:0;padding:14px}
-.mission-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;font-variant-numeric:tabular-nums}.mission-table th{font-weight:400;text-align:left;color:#6b737d}.mission-table td{color:#272d35}.mission-table td:last-child{color:#287448}.mission-table th,.mission-table td{padding:5px 9px;border-bottom:1px solid #dfe3e7}.mission-table thead{background:#fff3f3}.mission-table tr:nth-child(even){background:#f1f3f5}.mission-table tbody th{font:10px ui-monospace,monospace;letter-spacing:1px}
-body[data-mission-dashboard] #panel-button{margin-top:14px;gap:12px}
-body[data-mission-dashboard] #panel-button img{aspect-ratio:16/9;max-height:280px;background:#f1f3f5}
-body[data-mission-dashboard] :is(.arm-panel,#gripper-independent,#xyz-move){margin-top:14px!important}
-body[data-mission-dashboard] #gripper-independent{max-width:none!important;padding:14px!important}
-body[data-mission-dashboard] #gripper-independent h2{font-size:15px}
-body[data-mission-dashboard] .product-dialog{background:#ffffff;color:#272d35;border:1px solid #dfe3e7}
-body[data-mission-dashboard] .footer,body[data-mission-dashboard] .ops-footer{color:#6b737d;border-top:1px solid #dfe3e7;margin-top:20px}
-body[data-mission-dashboard] .mission-summary-wide{margin-bottom:14px;display:grid;grid-template-columns:180px 180px 1fr;gap:18px;align-items:center}.mission-summary-wide .mission-panel-heading{border:0}.mission-summary-wide .mission-metrics{grid-template-columns:repeat(2,1fr auto);gap:8px 16px}.mission-summary-wide .mission-update{grid-column:1/-1;margin:0;padding-top:5px}.mission-summary-wide .mission-device{padding:0}.mission-summary-wide .mission-device svg{height:65px}
-body[data-mission-dashboard] .ops-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px}.ops-workspace>.grid{display:block}
-@media(min-width:1700px){body[data-mission-dashboard] .mission-video-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 290px!important}.mission-device svg{height:140px}.mission-metrics{font-size:12px;gap:15px}.mission-table th,.mission-table td{padding:7px 10px}}
-@media(max-width:1200px){.mission-sidebar{width:145px;padding:20px 8px}body[data-mission-dashboard] :is(.studio-main,.ops-shell,.network-wrap,.motor-page>main){margin-left:145px;padding:12px!important}body[data-mission-dashboard] .console-header{margin-left:145px}body[data-mission-dashboard] .mission-video-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important}.mission-video-grid>.mission-summary{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr;gap:10px}.mission-video-grid .mission-summary .mission-panel-heading{grid-column:1/-1}.mission-video-grid .mission-device svg{height:65px}.mission-video-grid .mission-metrics{grid-template-columns:1fr auto 1fr auto}.mission-video-grid .mission-update{grid-column:1/-1;margin:0}.mission-clock{display:none}body[data-mission-dashboard] .mission-title{font-size:20px;width:400px}.mission-summary-wide .mission-metrics{grid-template-columns:1fr auto!important}}
-@media(max-width:760px){body[data-mission-dashboard] .app-topbar{height:68px}body[data-mission-dashboard] .app-topbar-inner{height:66px;padding:0 12px}body[data-mission-dashboard] .brand-copy{display:none}body[data-mission-dashboard] .system-brand{min-width:40px}body[data-mission-dashboard] .mission-title{font-size:15px;letter-spacing:1px;width:250px;left:55%}.mission-title small{font-size:7px;letter-spacing:1px}.mission-sidebar{position:relative;top:auto;bottom:auto;width:auto;margin:0;padding:8px 12px;flex-direction:row;border-bottom:1px solid #dfe3e7;overflow:auto}.mission-nav-label,.mission-sections,.mission-sidebar-foot{display:none!important}body[data-mission-dashboard] .mission-sidebar .app-nav{flex-direction:row;gap:3px;white-space:nowrap}body[data-mission-dashboard] .mission-sidebar a{padding:7px;font-size:11px}body[data-mission-dashboard] .mission-sidebar a::before{display:none}body[data-mission-dashboard] :is(.studio-main,.ops-shell,.network-wrap,.motor-page>main,.console-header){margin-left:0}body[data-mission-dashboard] .product-tools{display:none}body[data-mission-dashboard] .mission-video-grid,.mission-data-row,body[data-mission-dashboard] .ops-workspace{grid-template-columns:1fr!important}.mission-video-grid>.mission-summary{display:block}.mission-video-grid .mission-metrics{grid-template-columns:1fr auto}.mission-summary-wide{display:block!important}.mission-summary-wide .mission-metrics{grid-template-columns:1fr auto!important}body[data-mission-dashboard] .console-title-row p{max-width:85%}body[data-mission-dashboard] .back-link{display:none}body[data-mission-dashboard] .mission-video-grid img{min-height:180px}body[data-mission-dashboard] .mission-sidebar{order:0}}
-/* The monitoring row spans the page, replacing the former split workspace. */
-body[data-mission-dashboard] main.studio-main{display:block!important;grid-template-columns:none!important}
-body[data-mission-dashboard] #vision{width:100%;max-width:none;grid-column:1/-1}
-body[data-mission-dashboard] .mission-video-grid>.camera-card{height:100%!important;align-self:stretch!important}
-body[data-mission-dashboard] .mission-video-grid :is(img,video){flex:none;height:clamp(220px,22vw,380px)!important;aspect-ratio:auto!important}
-body[data-mission-dashboard] :is(.drive-layout,.drive-control-panel,.vision-camera,.dog-camera,.drive-settings,.drive-posture,.arm-toolbar,.arm-actions,.arm-safety-actions,.robot-live-actions,.camera-head){background:#ffffff!important;border-color:#dfe3e7!important;color:#272d35!important}
-body[data-mission-dashboard] [style*="background:white"],body[data-mission-dashboard] [style*="background: white"],body[data-mission-dashboard] [style*="background:#fff"],body[data-mission-dashboard] [style*="background: #fff"]{background:#ffffff!important;color:#272d35!important;border-color:#dfe3e7!important}
-body[data-mission-dashboard] .drive-connect-notice{background:#fff0ef!important;color:#b3261e!important;border-color:#e3b6b8!important}
-body[data-mission-dashboard] .mission-joints .mission-panel-heading{justify-content:flex-start}
-body[data-mission-dashboard] .mission-joints .mission-panel-heading:before{margin-right:8px}
-@media(max-width:760px){body[data-mission-dashboard] .app-topbar-inner>[id]{display:none!important}body[data-mission-dashboard] .console-title-row>.back-link{display:none!important}body[data-mission-dashboard] .mission-video-grid :is(img,video){height:210px!important}}
-body[data-mission-dashboard] #agxNetworkSignal{position:absolute;right:20px;bottom:8px;display:flex!important;flex-wrap:nowrap;max-width:calc((100vw - 540px)/2 - 25px);overflow-x:auto;white-space:nowrap;gap:5px;color:#6b737d;font-size:9px}
-body[data-mission-dashboard] #agxNetworkSignal:has(.net-chip)>span:first-child{display:none}
-body[data-mission-dashboard] #agxNetworkSignal .net-chip{padding:3px 6px;background:#f1f3f5;border:1px solid #dfe3e7;border-radius:3px;font-size:9px;white-space:nowrap;flex-shrink:0}
-body[data-mission-dashboard] #agxNetworkSignal .net-good{color:#287448}
-body[data-mission-dashboard] #agxNetworkSignal .net-error,body[data-mission-dashboard] #agxNetworkSignal .net-weak{color:#b3261e}
-body[data-mission-dashboard] #agxNetworkSignal .net-bars{font-size:10px}
-body[data-mission-dashboard] .mission-clock{position:absolute;left:24px;bottom:2px;margin:0;font-size:9px}
-@media(max-width:760px){
- body[data-mission-dashboard] .app-topbar{height:98px}
- body[data-mission-dashboard] .app-topbar-inner{height:66px}
- body[data-mission-dashboard] #agxNetworkSignal{left:12px;right:12px;bottom:5px;max-width:none;justify-content:flex-start}
- body[data-mission-dashboard] .mission-sidebar{flex-wrap:wrap;gap:6px}
- body[data-mission-dashboard] .mission-sidebar .mission-sections{display:flex!important;flex-direction:row!important;flex-basis:100%;overflow-x:auto;white-space:nowrap;gap:4px;padding:6px 0 0;border-top:1px solid #dfe3e7}
- body[data-mission-dashboard] .mission-sections a{white-space:nowrap;flex-shrink:0;font-size:10px;padding:5px 8px;background:#fff3f3}
+/* Shared presentation only: never change control visibility or enabled state. */
+body[data-mission-dashboard]{
+ --ink:#253040;--muted:#626d7c;--line:#dfe3e9;--surface:#fff;--blue:#b8262d;
+ --fire:#b8262d;--fire-dark:#941f26;--fire-soft:#fff3f3;
+ --ui-font:"Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+ --mission-sidebar:208px;--mission-header:112px;
+ color-scheme:light;background:#f3f5f7!important;color:var(--ink)!important;
+ font:400 16px/1.65 var(--ui-font)!important;letter-spacing:0;
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
 }
-body[data-mission-dashboard] .ops-shell{display:block!important;grid-template-areas:none!important}
-body[data-mission-dashboard] .ops-workspace{display:grid!important;grid-template-areas:none!important;margin-top:14px}
-body[data-mission-dashboard] .ops-workspace>.grid,body[data-mission-dashboard] #task-execution{grid-area:auto!important;min-width:0}
-body[data-mission-dashboard] :is(#arm .arm-controls,.studio-safety-bar,#chassisDirection,#savedPosePanel,#pointChoices,#queueStatus,#jobSummary,.execution-actions,#events,#taskExecutionPanel){background:#ffffff!important;color:#272d35!important;border-color:#dfe3e7!important}
-body[data-mission-dashboard] .studio-safety-bar{top:84px;border-radius:4px!important;box-shadow:0 5px 15px #0000000a!important}
-body.mission-embedded[data-mission-dashboard]{background:#ffffff!important;margin:0!important;padding:0!important}
-body.mission-embedded[data-mission-dashboard] #taskExecutionPanel{padding:12px;background:#ffffff!important}
-@media(max-width:760px){body[data-mission-dashboard] .studio-safety-bar{top:98px}}
-/* Embedded task controls keep the original compact shell hidden. */
-body.mission-embedded[data-mission-dashboard]>.ops-shell,body.mission-embedded[data-mission-dashboard]>.app-topbar{display:none!important}
-
-/* Original operator palette, shared by every full-page console route. */
 body[data-mission-dashboard]::before{display:none}
-body[data-mission-dashboard] button:disabled{background:#eceff2!important;color:#858d96!important;border-color:#dfe3e7!important;opacity:1}
-body[data-mission-dashboard] .network-wrap,body.motor-page[data-mission-dashboard]>main{max-width:none;margin:0 0 0 172px;padding:22px!important;width:auto}
-body[data-mission-dashboard] :is(.net-card,.motor-page section){background:#fff;border:1px solid #dfe3e7;border-radius:5px;color:#272d35}
-body[data-mission-dashboard] .network-heading{position:static;background:none;border:0;margin-bottom:18px}
-body[data-mission-dashboard] .network-heading h1{font-size:18px;text-align:left}
-body[data-mission-dashboard] .net-device,body[data-mission-dashboard] .net-message{background:#f4f5f7;color:#515b67;border-radius:4px}
-body[data-mission-dashboard] .net-muted{color:#6b737d}
-body[data-mission-dashboard] .robot-live-title{color:#515b67}
-@media(max-width:1200px){body[data-mission-dashboard] .network-wrap,body.motor-page[data-mission-dashboard]>main{margin-left:145px}}
-@media(max-width:760px){body[data-mission-dashboard] .network-wrap,body.motor-page[data-mission-dashboard]>main{margin-left:0;padding:14px!important}.network-wrap .net-card{padding:14px}.network-wrap .net-row{gap:10px}.network-wrap .net-row label{min-width:0;max-width:100%}.network-wrap .net-row input,.network-wrap .net-row select{max-width:100%;min-width:0;width:100%}}
-
-/* Full firefighter console; embedded map viewers keep their compact layout. */
-html.fire body[data-mission-dashboard]>main{max-width:none;margin-left:172px;padding:22px}
-html.fire body[data-mission-dashboard] .app-nav{margin-top:0}
-html.fire body[data-mission-dashboard] .brand-copy{display:block}
-html.fire body[data-mission-dashboard] #firehead h1{font-size:18px}
-html.fire body[data-mission-dashboard] main>section{border-radius:5px;border-color:#dfe3e7}
+body[data-mission-dashboard] *,body[data-mission-dashboard] *::before,body[data-mission-dashboard] *::after{box-sizing:border-box}
+body[data-mission-dashboard] :is(button,input,select,textarea){font-family:var(--ui-font)!important;font-size:14px!important;line-height:1.5}
+body[data-mission-dashboard] :is(h1,h2,h3,h4){color:var(--ink)!important;font-family:var(--ui-font)!important;letter-spacing:0!important;line-height:1.45}
+body[data-mission-dashboard] h2{font-size:18px!important}
+body[data-mission-dashboard] :is(h3,h4){font-size:16px!important}
+body[data-mission-dashboard] :is(label,summary){color:var(--ink)!important;font-size:14px!important}
+body[data-mission-dashboard] :is(.hint,.muted,.topic,.robot-live-note,.robot-live-meta,.xyz-meta,.gimbal-status,.ops-group-note,.product-live-status){color:var(--muted)!important;font-size:14px!important;line-height:1.65;overflow-wrap:anywhere}
+body[data-mission-dashboard] a{color:var(--fire)}
+body[data-mission-dashboard] pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:13px}
+body[data-mission-dashboard] :is(button,a,input,select,summary):focus-visible{outline:3px solid #b8262d88!important;outline-offset:3px}
+/* Header uses normal grid flow: title, tools and status never share a rectangle. */
+body[data-mission-dashboard] .app-topbar{height:auto;position:sticky;top:0;background:#fff!important;border-top:3px solid var(--fire);border-bottom:1px solid var(--line);box-shadow:0 2px 12px #172d4510;z-index:40}
+body[data-mission-dashboard] .app-topbar-inner{max-width:none;height:auto;padding:12px 24px 10px;display:grid;grid-template-columns:minmax(160px,1fr) minmax(240px,1.4fr) auto;grid-template-areas:"brand title tools" "network network clock";gap:10px 20px;align-items:center}
+body[data-mission-dashboard] .system-brand{grid-area:brand;display:flex;align-items:center;gap:10px;min-width:0;text-align:left;color:var(--ink)}
+body[data-mission-dashboard] .brand-mark{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border:1px solid #edc4c6;background:var(--fire-soft);border-radius:10px;color:var(--fire);font-size:15px;font-weight:700;letter-spacing:.5px}
+body[data-mission-dashboard] .brand-copy{font-size:14px;line-height:1.5}
+body[data-mission-dashboard] .brand-copy small{display:block;font-size:12px!important;color:var(--muted)}
+body[data-mission-dashboard] .mission-title{grid-area:title;position:static;transform:none;width:auto;padding:0;text-align:left;font-size:23px;font-weight:650;letter-spacing:.5px;color:var(--ink);background:none;border:0;clip-path:none;min-width:0}
+body[data-mission-dashboard] .mission-title small{display:block;font-size:12px;letter-spacing:1px;color:var(--muted);font-weight:400;margin-top:2px}
+body[data-mission-dashboard] .mission-clock{grid-area:clock;position:static;margin:0;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;text-align:right}
+body[data-mission-dashboard] .product-tools{grid-area:tools;position:static;display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0;padding:0;background:none;border:0;flex-wrap:wrap}
+body[data-mission-dashboard] .product-release{display:none}
+body[data-mission-dashboard] .product-tools button{font-size:14px!important;min-height:38px;padding:6px 12px!important;white-space:nowrap}
+body[data-mission-dashboard] #agxNetworkSignal{grid-area:network;position:static;margin:0;width:100%;justify-self:stretch;display:flex!important;max-width:100%;min-width:0;overflow-x:auto;gap:8px;flex-wrap:nowrap;justify-content:flex-start;white-space:nowrap;font-size:12px;color:var(--muted);padding:0;min-height:28px;align-items:center}
+body[data-mission-dashboard] #agxNetworkSignal:has(.net-chip)>span:first-child{display:none}
+body[data-mission-dashboard] #agxNetworkSignal .net-chip{flex-shrink:0;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#f8f9fb;font-size:12px;line-height:1.5}
+body[data-mission-dashboard] .net-good{color:#287448}
+body[data-mission-dashboard] :is(.net-error,.net-weak){color:#a5292c}
+html:has(body[data-mission-dashboard]){scroll-padding-top:0!important}
+body[data-mission-dashboard] main [id]{scroll-margin-top:calc(var(--mission-header) + 96px)}
+/* Proxy-injected read-only status belongs in document flow, not the sticky header. */
+body[data-mission-dashboard] .agx-pinned-status{width:100%;max-width:none!important;margin:0 0 20px!important;padding:16px 20px!important;border:1px solid var(--line)!important;border-radius:12px!important;font:14px/1.65 var(--ui-font)!important;background:#fff!important}
+body[data-mission-dashboard] .agx-pinned-status>div{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px!important}
+body[data-mission-dashboard] .agx-pinned-status>small{display:block;margin-top:10px;font-size:12px;color:var(--muted)}
+body[data-mission-dashboard] .arm-camera-tools button{font-size:14px!important;min-height:42px!important}
+/* One measured header offset serves navigation and the sticky safety toolbar. */
+body[data-mission-dashboard] .mission-sidebar{position:fixed;top:var(--mission-header);left:0;bottom:0;width:var(--mission-sidebar);padding:20px 12px;background:#fff;border-right:1px solid var(--line);z-index:30;display:flex;flex-direction:column;gap:18px;overflow:auto}
+body[data-mission-dashboard] .mission-nav-label{padding:0 12px;color:var(--muted);font-size:12px;letter-spacing:.5px}
+body[data-mission-dashboard] .mission-sidebar nav{display:flex;flex-direction:column;gap:6px;flex-wrap:nowrap}
+body[data-mission-dashboard] .mission-sidebar a{display:block;padding:10px 12px;min-height:44px;border:1px solid transparent;border-radius:8px;color:#4f5b6b;text-decoration:none;font-size:14px;line-height:1.6;white-space:normal}
+body[data-mission-dashboard] .mission-sidebar a::before{content:none}
+body[data-mission-dashboard] .mission-sidebar a.active{background:var(--fire-soft);color:var(--fire-dark);border-color:#edc4c6;font-weight:650;box-shadow:inset 3px 0 var(--fire)}
+body[data-mission-dashboard] .mission-sidebar a:hover{background:#f7f8fa}
+body[data-mission-dashboard] .mission-sections{border-top:1px solid var(--line);padding-top:16px}
+body[data-mission-dashboard] .mission-sidebar-foot{margin-top:auto;padding:16px 12px 0;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+body[data-mission-dashboard] .mission-sidebar-foot small{display:block;font-size:12px}
+body[data-mission-dashboard] :is(.studio-main,.ops-shell,.network-wrap),body.motor-page[data-mission-dashboard]>main,html.fire body[data-mission-dashboard]>main{margin:0 0 0 var(--mission-sidebar);max-width:none;width:auto;padding:24px!important;min-width:0}
+body[data-mission-dashboard] :is(.console-header,.page-header,.network-heading){position:static;background:none!important;box-shadow:none;border:0}
+body[data-mission-dashboard] .console-header{margin-left:var(--mission-sidebar)}
+body[data-mission-dashboard] .console-header-inner{max-width:none;padding:24px 24px 0!important;text-align:left}
+body[data-mission-dashboard] :is(.console-title-row,.header-line){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+body[data-mission-dashboard] :is(.console-title-row h1,.header-line h1,.network-heading h1,#firehead h1){font-size:24px!important;text-align:left;margin:0!important}
+body[data-mission-dashboard] :is(.console-title-row p,.header-line p){font-size:14px;color:var(--muted);margin:6px 0 0}
+body[data-mission-dashboard] :is(.back-link,.page-tag){font-size:14px;color:var(--muted);background:none;border:0}
+body[data-mission-dashboard] .page-sections{display:none}
+body[data-mission-dashboard] main.studio-main,body[data-mission-dashboard] .ops-shell{display:block!important;grid-template-columns:none!important;grid-template-areas:none!important}
+body[data-mission-dashboard] :is(.card,.robot-live,.ops-page section,#arm,#xyz-move,.connection-strip,.gimbal-panel,#gripper-independent,.ops-group,.arm-controls,.mission-summary,.net-card),body.motor-page[data-mission-dashboard] section,html.fire body[data-mission-dashboard] main>section{background:#fff!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;color:var(--ink);min-width:0}
+body[data-mission-dashboard] :is(.card,.net-card,.mission-summary){padding:20px!important}
+body[data-mission-dashboard] :is(.drive-layout,.drive-control-panel,.vision-camera,.dog-camera,.drive-settings,.drive-posture,.arm-toolbar,.arm-actions,.arm-safety-actions,.robot-live-actions,.camera-head,#chassisDirection,#savedPosePanel,#pointChoices,#queueStatus,#jobSummary,.execution-actions,#events,#taskExecutionPanel){background:#fff!important;color:var(--ink)!important;border-color:var(--line)!important;min-width:0}
+body[data-mission-dashboard] :is(.grid,.row,.arm-layout,.arm-controls,.ops-workspace,.net-row,.toolbar)>*{min-width:0}
+body[data-mission-dashboard] :is(.toolbar,.arm-toolbar,.arm-actions,.arm-safety-actions,.robot-live-actions,.camera-head,.net-row){gap:10px;flex-wrap:wrap}
+body[data-mission-dashboard] :is(button,.button){border-radius:8px!important;min-height:42px;padding:9px 14px!important;background:var(--fire)!important;border:1px solid var(--fire)!important;color:#fff!important;box-shadow:none!important;font-size:14px!important;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+body[data-mission-dashboard] button:hover:not(:disabled){background:var(--fire-dark)!important;border-color:var(--fire-dark)!important}
+body[data-mission-dashboard] :is(button.secondary,.product-tools button){background:#f8f9fb!important;color:var(--ink)!important;border-color:#d6dce4!important}
+body[data-mission-dashboard] :is(button.secondary,.product-tools button):hover:not(:disabled){background:#edf0f4!important;color:var(--ink)!important}
+body[data-mission-dashboard] :is(button.stop,button.danger,button.emergency,[id*="Stop"],[id="stopRecovery"],[id="cancel"]){background:#fff0ef!important;color:#ac2529!important;border-color:#e3b6b8!important}
+body[data-mission-dashboard] button:disabled{background:#eef0f3!important;color:#7a8491!important;border-color:#dfe3e7!important;opacity:1;cursor:not-allowed}
+body[data-mission-dashboard] :is(input,select,textarea){background:#fafbfc!important;color:var(--ink)!important;border:1px solid #cfd6df!important;border-radius:8px!important;max-width:100%;min-width:0;padding:9px 12px;min-height:42px}
+body[data-mission-dashboard] input:is([type=checkbox],[type=radio]){min-height:0;padding:0;accent-color:var(--fire)}
+body[data-mission-dashboard] :is(pre,.xyz-values span,.status-panel,.status,.ops-group-title,.product-next,.product-progress,.product-draft-row,.robot-live-stage,.viewer-stage){background:#f5f7fa!important;border-color:var(--line)!important;color:var(--ink)!important;border-radius:8px!important}
+body[data-mission-dashboard] :is(.status.ok,[data-good=true]){color:#287448!important}
+body[data-mission-dashboard] :is(.status.bad,[data-good=false]){color:#996200!important}
+body[data-mission-dashboard] .drive-connect-notice{background:#fff0ef!important;color:#a5292c!important;border-color:#e3b6b8!important}
+body[data-mission-dashboard] .studio-safety-bar{position:sticky;top:var(--mission-header);bottom:auto;z-index:20;margin:0 0 20px;padding:12px;gap:10px;background:#fff!important;border:1px solid var(--line);border-radius:10px!important;box-shadow:0 3px 12px #172d4510!important;backdrop-filter:none}
+body[data-mission-dashboard] #vision{padding:0!important;background:transparent!important;border:0!important;width:100%;max-width:none}
+body[data-mission-dashboard] #vision>.section-heading{display:none}
+body[data-mission-dashboard] #vision>.control-bar{margin:0 0 18px;padding:12px!important;min-height:68px;background:#fff!important;border:1px solid var(--line);border-radius:10px}
+body[data-mission-dashboard] #vision .toolbar{gap:8px}
+body[data-mission-dashboard] #vision .toolbar-divider{background:var(--line);margin:0 4px}
+body[data-mission-dashboard] .mission-video-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 280px!important;gap:18px!important;align-items:stretch}
+body[data-mission-dashboard] .mission-video-grid>.camera-card{height:100%!important;padding:16px!important;display:flex;flex-direction:column;gap:12px;margin:0!important;min-width:0}
+body[data-mission-dashboard] .mission-video-grid .caption{margin:0!important;border-bottom:1px solid var(--line);padding-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+body[data-mission-dashboard] .caption h2{font-size:16px!important;margin:0}
+body[data-mission-dashboard] .mission-video-grid :is(img,video){flex:none;height:clamp(220px,21vw,380px)!important;aspect-ratio:auto!important;background:#f5f7fa!important;border:1px solid var(--line);border-radius:8px!important;width:100%;object-fit:contain;min-height:0}
+body[data-mission-dashboard] .mission-video-grid .hint{font-size:13px!important;margin:0!important;min-height:22px}
+body[data-mission-dashboard] .photo-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0}
+body[data-mission-dashboard] details.studio-details{font-size:14px;border:0;background:transparent;padding:6px 0}
+body[data-mission-dashboard] .mission-panel-heading{display:flex;align-items:center;gap:10px;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:16px;font-weight:650}
+body[data-mission-dashboard] .mission-panel-heading:before{content:"";width:3px;height:18px;background:var(--fire);flex-shrink:0;border-radius:2px}
+body[data-mission-dashboard] .mission-panel-heading h2{font-size:16px!important;margin:0!important;flex:1}
+body[data-mission-dashboard] .mission-live-label{font-size:12px;color:var(--muted);font-weight:400}
+body[data-mission-dashboard] .mission-device{display:flex;flex-direction:column;align-items:center;padding:16px 0;color:var(--fire)}
+body[data-mission-dashboard] .mission-device svg{height:80px;width:140px}
+body[data-mission-dashboard] .mission-device strong{font-size:15px;letter-spacing:1px;color:var(--ink)}
+body[data-mission-dashboard] .mission-device span{font-size:12px;color:var(--muted)}
+body[data-mission-dashboard] .mission-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;margin:10px 0;font-size:14px;line-height:1.6}
+body[data-mission-dashboard] .mission-metrics dt{color:var(--muted)}
+body[data-mission-dashboard] .mission-metrics dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-height:23px}
+body[data-mission-dashboard] .mission-update{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);margin:16px 0 12px;padding-top:12px;border-top:1px solid var(--line);min-height:33px}
+body[data-mission-dashboard] .mission-summary[data-stale=true]{border-color:#ae7923!important}
+body[data-mission-dashboard] .mission-data-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin:18px 0 24px}
+body[data-mission-dashboard] .mission-coordinates{padding:20px;background:#fff;border:1px solid var(--line);border-radius:12px;margin:0;min-width:0}
+body[data-mission-dashboard] .mission-joints{margin:0}
+body[data-mission-dashboard] .mission-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px;font-variant-numeric:tabular-nums}
+body[data-mission-dashboard] .mission-table :is(th,td){padding:8px 12px;border-bottom:1px solid #edf0f4;text-align:left}
+body[data-mission-dashboard] .mission-table th{color:var(--muted);font-weight:500}
+body[data-mission-dashboard] .mission-table td:last-child{color:#287448}
+body[data-mission-dashboard] .mission-table thead{background:#f7f8fa}
+body[data-mission-dashboard] #panel-button{margin-top:20px;gap:18px}
+body[data-mission-dashboard] #panel-button img{aspect-ratio:16/9;max-height:320px;background:#f5f7fa}
+body[data-mission-dashboard] :is(.arm-panel,#gripper-independent,#xyz-move){margin-top:24px!important}
+body[data-mission-dashboard] #gripper-independent{max-width:none!important;padding:20px!important}
+body[data-mission-dashboard] .product-dialog{background:#fff;color:var(--ink);border:1px solid var(--line);font:16px/1.7 var(--ui-font);max-width:calc(100vw - 32px)}
+body[data-mission-dashboard] :is(.footer,.ops-footer){color:var(--muted);border-top:1px solid var(--line);margin-top:24px;font-size:13px}
+body[data-mission-dashboard] .mission-summary-wide{margin-top:20px;margin-bottom:20px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px 24px;align-items:start}
+body[data-mission-dashboard] .mission-summary-wide .mission-panel-heading{grid-column:1/-1}
+body[data-mission-dashboard] .mission-summary-wide .mission-metrics{grid-template-columns:repeat(2,minmax(0,1fr) minmax(0,1fr))}
+body[data-mission-dashboard] .mission-summary-wide .mission-update{grid-column:1/-1;margin:0}
+body[data-mission-dashboard] .mission-summary-wide .mission-device{padding:0}
+body[data-mission-dashboard] .ops-workspace{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:none!important;gap:20px;margin-top:20px}
+body[data-mission-dashboard] .ops-workspace>.grid{display:block;grid-area:auto!important}
+body[data-mission-dashboard] #task-execution{grid-area:auto!important;min-width:0}
+body[data-mission-dashboard] .network-heading{margin-bottom:20px}
+body[data-mission-dashboard] :is(.net-device,.net-message){background:#f5f7fa;color:var(--muted);border-radius:8px;overflow-wrap:anywhere}
+body[data-mission-dashboard] .net-muted{color:var(--muted)}
 html.fire body[data-mission-dashboard] #view{max-width:100%;height:62vh}
-html.fire body[data-mission-dashboard] :is(#deviceStatus,.deviceMeta,#state,#firefoot){color:#6b737d}
-@media(max-width:1200px){html.fire body[data-mission-dashboard]>main{margin-left:145px}}
-@media(max-width:760px){html.fire body[data-mission-dashboard]>main{margin-left:0;padding:14px}html.fire body[data-mission-dashboard] .brand-copy{display:none}html.fire body[data-mission-dashboard] #view{height:55vh}}
-
-@media(max-width:760px){body[data-mission-dashboard] .mission-sidebar .app-nav{width:100%;min-width:0;overflow-x:auto}body[data-mission-dashboard] .mission-sidebar .app-nav a{flex-shrink:0;white-space:nowrap}}
+html.fire body[data-mission-dashboard] :is(#deviceStatus,.deviceMeta,#state,#firefoot){color:var(--muted);font-size:14px}
+body.mission-embedded[data-mission-dashboard]{background:#fff!important;margin:0!important;padding:0!important}
+body.mission-embedded[data-mission-dashboard]>:is(.ops-shell,.app-topbar){display:none!important}
+body.mission-embedded[data-mission-dashboard] #taskExecutionPanel{padding:12px;background:#fff!important}
+body.motor-page[data-mission-dashboard] :is(button,input,select){min-height:42px!important;height:auto!important}
+body.motor-page[data-mission-dashboard] h2{font-size:18px!important}
+/* Collapse whole columns before labels or controls become cramped. */
+@media(max-width:1399px){
+ body[data-mission-dashboard]{--mission-sidebar:188px}
+ body[data-mission-dashboard] .brand-copy small{display:none}
+ body[data-mission-dashboard] .mission-video-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ body[data-mission-dashboard] .mission-video-grid>.mission-summary{grid-column:1/-1;display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px 24px}
+ body[data-mission-dashboard] .mission-video-grid .mission-panel-heading{grid-column:1/-1}
+ body[data-mission-dashboard] .mission-video-grid .mission-metrics{grid-template-columns:repeat(2,minmax(0,1fr) minmax(0,1fr));align-content:center}
+ body[data-mission-dashboard] .mission-video-grid .mission-update{grid-column:1/-1;margin:0}
+ body[data-mission-dashboard] .mission-device{padding:0}
+}
+@media(max-width:1100px){
+ body[data-mission-dashboard] .app-topbar-inner{grid-template-columns:48px minmax(0,1fr) auto}
+ body[data-mission-dashboard] .brand-copy{display:none!important}
+ body[data-mission-dashboard] .mission-title{font-size:20px}
+ body[data-mission-dashboard] .ops-workspace{grid-template-columns:1fr}
+ body[data-mission-dashboard] :is(.arm-layout,.drive-layout){grid-template-columns:1fr!important}
+ body[data-mission-dashboard] .mission-summary-wide .mission-metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:900px){
+ body[data-mission-dashboard]{--mission-sidebar:0px;--mission-header:0px}
+ body[data-mission-dashboard] .app-topbar{position:relative}
+ body[data-mission-dashboard] .mission-sidebar{position:relative;top:auto;bottom:auto;width:auto;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);gap:8px;overflow:visible}
+ body[data-mission-dashboard] :is(.mission-nav-label,.mission-sidebar-foot){display:none}
+ body[data-mission-dashboard] .mission-sidebar nav{flex-direction:row;justify-content:flex-start;gap:6px;max-width:100%;min-width:0;overflow-x:auto}
+ body[data-mission-dashboard] .mission-sidebar a{white-space:nowrap;flex-shrink:0;font-size:14px;padding:8px 12px;min-height:40px}
+ body[data-mission-dashboard] .mission-sections{padding-top:10px}
+ body[data-mission-dashboard] :is(.studio-main,.ops-shell,.network-wrap),body.motor-page[data-mission-dashboard]>main,html.fire body[data-mission-dashboard]>main{padding:18px!important}
+ body[data-mission-dashboard] .console-header-inner{padding:20px 18px 0!important}
+ body[data-mission-dashboard] .mission-data-row{grid-template-columns:1fr}
+ body[data-mission-dashboard] .studio-safety-bar{top:0;bottom:auto}
+}
+@media(max-width:600px){
+ body[data-mission-dashboard] .app-topbar-inner{padding:12px 16px;grid-template-columns:42px minmax(0,1fr);grid-template-areas:"brand title" "tools tools" "network network";gap:10px 12px}
+ body[data-mission-dashboard] .mission-title{font-size:19px}
+ body[data-mission-dashboard] .mission-title small{font-size:11px;letter-spacing:0}
+ body[data-mission-dashboard] .mission-clock{display:none}
+ body[data-mission-dashboard] .product-tools{justify-content:flex-start}
+ body[data-mission-dashboard] :is(.console-title-row h1,.header-line h1,.network-heading h1,#firehead h1){font-size:22px!important}
+ body[data-mission-dashboard] .back-link{display:none}
+ body[data-mission-dashboard] .mission-video-grid,body[data-mission-dashboard] .mission-summary-wide{grid-template-columns:1fr!important}
+ body[data-mission-dashboard] .mission-video-grid>.mission-summary{display:block}
+ body[data-mission-dashboard] .mission-metrics,body[data-mission-dashboard] .mission-video-grid .mission-metrics,body[data-mission-dashboard] .mission-summary-wide .mission-metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ body[data-mission-dashboard] .mission-device{padding:16px 0}
+ body[data-mission-dashboard] .mission-video-grid :is(img,video){height:210px!important}
+ body[data-mission-dashboard] :is(.card,.net-card,.mission-summary,.mission-coordinates,#gripper-independent){padding:16px!important}
+ body[data-mission-dashboard] :is(.net-row input,.net-row select){width:100%;min-width:0;max-width:100%}
+ body[data-mission-dashboard] .net-row label{min-width:0;max-width:100%}
+ body[data-mission-dashboard] .studio-safety-bar{gap:8px;padding:10px}
+ body[data-mission-dashboard] .studio-safety-bar button{flex:1 1 110px}
+ body[data-mission-dashboard] .mission-table :is(th,td){padding:8px}
+ html.fire body[data-mission-dashboard] #view{height:55vh}
+}
+@media(prefers-reduced-motion:reduce){body[data-mission-dashboard] *{scroll-behavior:auto!important}}
