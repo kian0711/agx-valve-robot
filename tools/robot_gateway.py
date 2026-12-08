@@ -57,6 +57,45 @@ def fail(status, code, message):
     return web.json_response({"error": {"code": code, "message": message}}, status=status)
 
 
+class LocalPose:
+    """Use only a fresh odom->configured body TF, never a sensor's origin."""
+    def __init__(self, child_frame="base_link"):
+        self.child_frame = child_frame
+        self.stamp = None
+
+    def update(self, message, now=None):
+        result = None
+        for transform in message.get("transforms", []):
+            try:
+                header = transform["header"]
+                if header["frame_id"].lstrip("/") != "odom" or transform["child_frame_id"].lstrip("/") != self.child_frame:
+                    continue
+                source_stamp = header["stamp"]
+                stamp = (int(source_stamp["sec"]), int(source_stamp["nanosec"]))
+                if stamp <= (0, 0) or not 0 <= stamp[1] < 1000000000 or (self.stamp and stamp <= self.stamp):
+                    continue
+                value = transform["transform"]
+                pos = {k: float(value["translation"][k]) for k in ("x", "y", "z")}
+                q = [float(value["rotation"][k]) for k in ("x", "y", "z", "w")]
+                if not all(math.isfinite(v) for v in list(pos.values()) + q):
+                    continue
+                norm = math.sqrt(sum(v*v for v in q))
+                if norm < 1e-12:
+                    continue
+                x, y, z, w = [v/norm for v in q]
+                data = dict(pos, position=pos, orientation=dict(x=x,y=y,z=z,w=w),
+                    roll=math.atan2(2*(w*x+y*z), 1-2*(x*x+y*y)),
+                    pitch=math.asin(max(-1, min(1, 2*(w*y-z*x)))),
+                    yaw=math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z)),
+                    frame_id="odom", child_frame_id=self.child_frame,
+                    stamp=source_stamp, source="tf", map_localized=False)
+                self.stamp = stamp
+                result = (time.monotonic() if now is None else now, data)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+        return result
+
+
 class Gateway:
     def __init__(self, config, video):
         self.config, self.video = config, video
@@ -310,6 +349,7 @@ class Gateway:
         if not ok:
             return ws
         latest = {}
+        local_pose = LocalPose(self.config.get("pose_child_frame", "base_link"))
         topics = {"/bms_soc": "battery", "/bms_charging": "charging",
                   "/tf": "transforms", "/rtk/fix": "gnss"}
         async def receive():
@@ -318,12 +358,16 @@ class Gateway:
                     async with self.nav.ws_connect(self.source + "/api/rt",
                             max_msg_size=2 * 1024 * 1024, heartbeat=10) as src:
                         for topic in topics:
-                            await src.send_json(dict(op="subscribe", topic=topic, queue_length=1, throttle_rate=500))
+                            await src.send_json(dict(op="subscribe", topic=topic, queue_length=1, throttle_rate=0 if topic == "/tf" else 500))
                         async for m in src:
                             if m.type == WSMsgType.TEXT:
                                 d = json.loads(m.data)
                                 if d.get("op") == "publish" and d.get("topic") in topics:
                                     latest[topics[d["topic"]]] = (time.monotonic(), d.get("msg"))
+                                    if d["topic"] == "/tf":
+                                        pose = local_pose.update(d.get("msg", {}))
+                                        if pose is not None:
+                                            latest["local_pose"] = pose
                 except Exception:
                     await asyncio.sleep(2)
         async def position():
@@ -332,17 +376,29 @@ class Gateway:
                     status, data = await self.nav_json("GET", "/nav/current_position")
                     value = data.get("data") if isinstance(data, dict) else None
                     if status == 200 and isinstance(value, dict) and any(k in value for k in ("position", "pose", "x")):
-                        latest["pose"] = (time.monotonic(), value)
+                        latest["map_pose"] = (time.monotonic(), dict(value, frame_id=value.get("frame_id", "map"), source="nav_current_position", map_localized=True))
                     else:
-                        latest.pop("pose", None)
+                        latest.pop("map_pose", None)
                 except Exception:
-                    latest.pop("pose", None)
+                    latest.pop("map_pose", None)
+                try:
+                    status, state = await self.nav_json("GET", "/nav/state")
+                    state = state.get("data") if isinstance(state, dict) else None
+                    if status == 200 and isinstance(state, dict):
+                        latest["localization"] = (time.monotonic(), {k: state.get(k) for k in ("map_id", "phase", "ready", "localization", "error")})
+                except Exception:
+                    pass
                 await asyncio.sleep(1)
         async def send():
             seq = 0
             while not ws.closed:
+                latest.pop("pose", None)
+                for candidate in ("map_pose", "local_pose"):
+                    if candidate in latest and time.monotonic() - latest[candidate][0] < 3:
+                        latest["pose"] = latest[candidate]
+                        break
                 channels = {}
-                for name in ("battery", "charging", "pose", "transforms", "gnss"):
+                for name in ("battery", "charging", "pose", "map_pose", "local_pose", "localization", "transforms", "gnss"):
                     at, data = latest.get(name, (None, None))
                     age = time.monotonic() - at if at is not None else None
                     fresh = age is not None and age < 3

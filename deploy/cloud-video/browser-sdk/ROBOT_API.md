@@ -153,7 +153,7 @@ window.addEventListener("pagehide", () => ws.close());
 
 各通道独立判断新鲜度；超过 3 秒不再输出该通道旧值。
 `timestamp` 是二开空间发送时间，`age_s` 是接入层收到上游消息后的时间差，不等于传感器绝对采样年龄。
-`pose` 来自原厂 `/nav/current_position`，保持原厂坐标结构；`transforms` 保留 ROS TF 的 frame_id、child_frame_id、translation、rotation 四元数。
+`pose` 优先来自原厂 `/nav/current_position`；地图位姿不可用时返回带明确 odom 坐标系的局部机身位姿。请按文末“位姿通道与坐标系”处理。`transforms` 保留 ROS TF 的 frame_id、child_frame_id、translation、rotation 四元数。
 定位或传感器未运行时可能没有 pose/TF/点云；不填零、不重放旧图、不自动启动导航或建图。
 前端应显示“数据不可用”，不要把 null 当成机器人位于原点。
 
@@ -216,3 +216,33 @@ SDK 对只读 WebSocket 自动退避重连；认证失败不重连。页面离�
 当前容器启动方式仍需由容器管理端配置 container-entrypoint.sh；本次未重启容器验证开机自启。
 
 本次验证不执行真实任务。任务写接口通过模拟底盘测试验证路由、鉴权、去重与错误处理，真实任务执行/暂停/取消需现场受控验收。
+
+### 位姿通道与坐标系（实时接入修复）
+
+- `channels.pose`：优先给出有效地图位姿；地图定位未完成时给出真实局部机身位姿。
+- `channels.local_pose`：直接读取 `odom → base_link`，位置单位米，roll/pitch/yaw 单位弧度，保留四元数与源 stamp。默认机身帧可用私有配置 `pose_child_frame` 明确设置。
+- `channels.map_pose`：仅在原厂地图位姿接口成功时可用。
+- `channels.localization`：提供选中 map_id、phase、ready 与原厂定位状态/错误。
+- 局部位姿带 `frame_id: "odom"`、`map_localized: false`，不得直接画成地图 20 上的绝对坐标。地图定位成功后 pose 会优先使用地图位姿。
+- 不用 IMU 或雷达安装点的坐标冒充机身坐标；重复或倒退的 TF 时间戳不会刷新机身位姿的新鲜度。
+- 实时点云的 `frame_id` 仍由源决定（当前为 `laser_link`），前端叠加到地图前需要相应坐标变换，不可把雷达局部点直接当地图点。
+
+```js
+api.watchTelemetry(({ channels }) => {
+  const pose = channels.pose;
+  if (!pose.available) return showPoseUnavailable();
+  const p = pose.data;
+  showPosition(p.x, p.y, p.z);
+  showAttitude(p.roll, p.pitch, p.yaw); // 局部位姿的角度单位为 rad
+  showCoordinateFrame(p.frame_id);
+  if (p.map_localized) {
+    updateMapRobot(p);
+  } else {
+    clearMapRobot(); // 仍可展示实时局部位置和姿态，地图定位状态单独显示
+  }
+  showLocalization(channels.localization.data);
+});
+```
+
+当前维护记录：地图 20「一楼大厅」原先未生成离线定位库，已通过原厂重建接口生成并启动定位（未指定目标点、未执行任务）。
+雷达实时点云与局部机身位姿已通过公网验证；若原厂仍显示 localizing，必须确认机器狗处于对应场地或提供正确初始位姿，不能降低匹配门槛伪造定位成功。

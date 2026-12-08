@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import aiohttp
 
-async def main(path):
+async def main(path, require_live_spatial=False):
     config=json.loads(Path(path).read_text())
     base=config["base_url"]
     headers={"Authorization":"Bearer "+config["read_token"]}
@@ -22,10 +22,11 @@ async def main(path):
                     map_id=maps[0]["id"] if maps else None
                 if name=="pointcloud" and r.status==200:
                     report[name]["points"]=data["data"]["returned_points"]
+                    report[name]["stamp"]=data["data"].get("stamp")
                 if name!="pointcloud":
                     assert r.status==200,(name,data)
                 else:
-                    assert r.status in (200,503),(name,data)
+                    assert r.status in ((200,) if require_live_spatial else (200,503)),(name,data)
         if map_id:
             async with s.get(base+f"/maps/{map_id}/pointcloud",headers=headers) as r:
                 head=await r.content.read(512)
@@ -51,9 +52,11 @@ async def main(path):
             for _ in range(8):
                 data=await ws.receive_json(timeout=5)
                 samples.append(data)
-                if data["channels"]["battery"]["available"]:break
+                if data["channels"]["battery"]["available"] and (not require_live_spatial or data["channels"]["pose"]["available"]):break
             report["telemetry"]={"samples":len(samples),"last":samples[-1]}
             assert samples[-1]["type"]=="telemetry"
+            if require_live_spatial:
+                assert samples[-1]["channels"]["pose"]["available"],"No live pose"
         async with s.ws_connect(base.replace("https:","wss:")+"/ws/video") as ws:
             await ws.send_json({"type":"auth","token":config["read_token"]})
             ready=await ws.receive_json(timeout=6)
@@ -74,4 +77,6 @@ async def main(path):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--access",required=True)
-    asyncio.run(main(p.parse_args().access))
+    p.add_argument("--require-live-spatial",action="store_true")
+    args=p.parse_args()
+    asyncio.run(main(args.access,args.require_live_spatial))

@@ -42,6 +42,44 @@ class CloudTest(unittest.TestCase):
         c = cloud();c["fields"][0]["offset"] = 11
         with self.assertRaises(ValueError):pointcloud_xyz(c)
 
+
+def tf_message(parent="odom", child="base_link", sec=10, q=None):
+    return {"transforms":[{"header":{"frame_id":parent,"stamp":{"sec":sec,"nanosec":0}},
+        "child_frame_id":child,"transform":{"translation":{"x":1,"y":2,"z":3},
+        "rotation":q or {"x":0,"y":0,"z":0,"w":1}}}]}
+
+class LocalPoseTest(unittest.TestCase):
+    def test_sensor_frame_is_not_robot_pose(self):
+        from robot_gateway import LocalPose
+        tracker=LocalPose()
+        self.assertIsNone(tracker.update(tf_message(child="imu")))
+        self.assertIsNone(tracker.update(tf_message(parent="map",child="odom")))
+        at,data=tracker.update(tf_message(),now=4)
+        self.assertEqual(at,4)
+        self.assertEqual(data["frame_id"],"odom")
+        self.assertEqual(data["child_frame_id"],"base_link")
+        self.assertFalse(data["map_localized"])
+        self.assertEqual(data["position"],dict(x=1,y=2,z=3))
+
+    def test_duplicate_stamp_never_refreshes_pose_and_bad_tf_is_rejected(self):
+        from robot_gateway import LocalPose
+        tracker=LocalPose()
+        self.assertIsNotNone(tracker.update(tf_message(),now=1))
+        self.assertIsNone(tracker.update(tf_message(),now=50))
+        self.assertIsNone(tracker.update(tf_message(sec=9),now=51))
+        self.assertIsNotNone(tracker.update(tf_message(sec=11),now=52))
+        bad=tf_message(sec=12);bad["transforms"][0]["transform"]["translation"]["x"]=float("nan")
+        self.assertIsNone(tracker.update(bad))
+        self.assertIsNone(tracker.update(tf_message(sec=12,q=dict(x=0,y=0,z=0,w=0))))
+
+    def test_quaternion_normalization_and_radian_yaw(self):
+        import math
+        from robot_gateway import LocalPose
+        _,pose=LocalPose().update(tf_message(q=dict(x=0,y=0,z=2,w=2)))
+        self.assertAlmostEqual(pose["yaw"],math.pi/2)
+        self.assertAlmostEqual(pose["roll"],0)
+        self.assertAlmostEqual(pose["pitch"],0)
+
 class APITest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -186,6 +224,43 @@ class APITest(unittest.IsolatedAsyncioTestCase):
         result=await self.g.mutate(request)
         self.assertEqual(result.status,200)
         self.assertEqual(len(self.calls),1)
+
+    async def test_live_local_pose_when_map_localization_is_unavailable(self):
+        source=web.Application()
+        async def ros(request):
+            w=web.WebSocketResponse();await w.prepare(request)
+            async for msg in w:
+                if msg.type==WSMsgType.TEXT and json.loads(msg.data).get("topic")=="/tf":
+                    await w.send_json({"op":"publish","topic":"/tf","msg":tf_message()})
+            return w
+        source.router.add_get("/api/rt",ros)
+        server=TestServer(source);await server.start_server()
+        self.g.source=str(server.make_url("")).rstrip("/")
+        async def native(method,path,**kwargs):
+            if path=="/nav/current_position":
+                return 503,{"code":500,"data":None}
+            return 200,{"code":200,"data":{"map_id":20,"phase":"localizing","ready":False}}
+        self.g.nav_json=native
+        w=await self.client.ws_connect("/api/dogs/dog-001/ws/telemetry")
+        await w.send_json({"type":"auth","token":"r"*40});await w.receive_json()
+        found=False
+        for _ in range(6):
+            message=await w.receive_json()
+            channels=message["channels"]
+            if channels["pose"]["available"]:
+                self.assertEqual(channels["pose"]["data"]["frame_id"],"odom")
+                self.assertFalse(channels["pose"]["data"]["map_localized"])
+                self.assertTrue(channels["local_pose"]["available"])
+                self.assertFalse(channels["map_pose"]["available"])
+                self.assertEqual(channels["localization"]["data"]["map_id"],20)
+                found=True;break
+        self.assertTrue(found)
+        # A repeated TF timestamp cannot keep an old local pose alive.
+        for _ in range(8):
+            message=await w.receive_json()
+            if not message["channels"]["pose"]["available"]:break
+        self.assertFalse(message["channels"]["pose"]["available"])
+        await w.close();await server.close()
 
     async def test_ws_auth_and_binary_video_cleanup(self):
         w=await self.client.ws_connect("/api/dogs/dog-001/ws/video")
