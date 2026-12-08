@@ -47,7 +47,9 @@
 </dl>
 <details><summary class="hint">查看完整关节数据（弧度）</summary><pre id="valveRotationJointData" style="white-space:pre-wrap;overflow-wrap:anywhere">{"name":"旋转阀门的位置","record":"用户提供关节角度_20261025","joint_names":["joint1","joint2","joint3","joint4","joint5","joint6","joint7"],"joint_rad":[1.1292280260403313,-1.5079644737231008,-0.7173303225696694,1.171115928088195,-1.0978120995044334,-0.6056292504420324,1.1763519158441782]}</pre></details>
 </details>
-<div class="grid arm-layout"><div class="arm-controls"><div class="subheading">末端直接控制 · 按住移动</div><p id="armControlLink" class="hint">实时控制：连接中</p><div id="jogButtons" class="toolbar"></div>
+<div class="grid arm-layout"><div class="arm-controls"><div class="subheading">末端直接控制 · 按住移动</div><p id="armControlLink" class="hint">实时控制：连接中</p>
+<p class="hint" id="armDirectControlHint">开机自动准备完成后，可直接使用 G11 或 XYZ/RPY，无需手动点击准备位。G11 开启摇杆控制后先回中；网页按住移动、松开停止。</p>
+<div id="jogButtons" class="toolbar"></div>
 <div class="step-settings"><label for="speedMm">平移速度 <span>mm/s</span><input id="speedMm" type="number" value="5" min="0" step="any" required></label>
 <label for="speedDeg">旋转／关节速度 <span>°/s</span><input id="speedDeg" type="number" value="3" min="0" step="any" required></label></div>
 <details><summary class="hint">规划预览步长</summary><div class="step-settings"><label for="stepMm">平移预览 <span>mm</span><input id="stepMm" type="number" value="2" min="0.5" max="5" step="0.5"></label>
