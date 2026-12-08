@@ -1,0 +1,115 @@
+"""Offline boot sequencing tests; no ROS services or motor commands."""
+import ast
+import json
+import math
+import os
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import time
+import types
+import unittest
+from unittest.mock import Mock, patch
+ROOT=Path(__file__).resolve().parents[1]
+SOURCE=ROOT/'src/agx_arm_ros/src/agx_task_workflow/agx_task_workflow/boot_home.py'
+class BootJogReadyTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.config=self.root/'config';self.state=self.root/'state';boot=self.root/'boot';boot.write_text('boot-test')
+        self.target={f'joint{i}':0.0 for i in range(1,8)}
+        self.config.write_text(json.dumps({'enabled':True,'startup_jog_pose_id':'test-ready','startup_jog_target':self.target}))
+        self.paused=Mock(return_value=False)
+        self.ns=dict(json=json,math=math,os=os,threading=threading,time=time,Path=Path,
+                     CONFIG=self.config,STATE=self.state,BOOT_ID=boot,auto_home_paused_for_can=self.paused,
+                     boot_status=lambda:{**json.loads(self.state.read_text()),'ready':json.loads(self.state.read_text())['phase']=='ready'},require_boot_home=Mock())
+        tree=ast.parse(SOURCE.read_text());cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='BootHome')
+        exec(compile(ast.Module(body=[cls],type_ignores=[]),str(SOURCE),'exec'),self.ns)
+        self.selector=Mock(return_value=('test-ready','Ready',self.target))
+        modules={'agx_arm_bridge':types.ModuleType('agx_arm_bridge'),
+                 'agx_arm_bridge.saved_pose':types.SimpleNamespace(select_pose=self.selector),
+                 'agx_arm_bridge.arm_bridge':types.SimpleNamespace(JOINT_LIMITS={})}
+        p=patch.dict(sys.modules,modules);p.start();self.addCleanup(p.stop)
+        self.arm={'travel_ready':True,'execution_ready':True,'telemetry':{
+            'fresh':True,'error':0,'velocity':[0.]*7,'joints':dict(self.target),'gripper':{'fault':False}}}
+        self.bridge=Mock();self.bridge.arm_status.return_value=self.arm
+        self.bridge.announce_boot_home.return_value={'interface_accepted':True}
+        self.bridge.recovery={'active':False,'phase':'done','pose_id':'test-ready'}
+        self.home=self.ns['BootHome'](types.SimpleNamespace(bridge=self.bridge))
+    def test_failed_target_check_does_not_auto_retry_on_next_tick(self):
+        self.selector.return_value=('test-ready','Ready',dict(self.target,joint7=.3))
+        self.home.completed('home')
+        self.selector.reset_mock()
+        self.home.tick()
+        self.assertEqual(self.phase(),'failed')
+        self.selector.assert_not_called()
+        self.bridge.recover_arm.assert_not_called()
+
+    def test_interrupted_stage_stays_failed_after_web_restart(self):
+        self.home.completed('home')
+        self.home.jog_prepare=None
+        self.home.tick()
+        self.bridge.recover_arm.reset_mock()
+        restarted=self.ns['BootHome'](types.SimpleNamespace(bridge=self.bridge))
+        restarted.tick()
+        self.assertEqual(self.phase(),'failed')
+        self.bridge.recover_arm.assert_not_called()
+
+    def phase(self):return json.loads(self.state.read_text())['phase']
+    def test_tick_tracks_preparation_without_releasing_gate(self):
+        self.home.completed('home');self.bridge.recovery['active']=True
+        self.home.tick();self.assertEqual(self.phase(),'preparing_jog')
+        self.bridge.recover_arm.assert_called_once()
+    def test_ready_boot_restart_does_not_expand_again(self):
+        self.home._completed('ready');self.home.tick()
+        self.bridge.recover_arm.assert_not_called()
+    def test_legacy_site_keeps_existing_home(self):
+        self.config.write_text('{"enabled":true}');self.home.completed('home')
+        self.assertEqual(self.phase(),'ready');self.bridge.recover_arm.assert_not_called()
+    def test_configured_site_uses_guarded_slow_return(self):
+        self.home.completed('home')
+        self.assertEqual(self.phase(),'preparing_jog')
+        self.bridge.recover_arm.assert_called_once()
+        args=self.bridge.recover_arm.call_args.kwargs
+        self.assertEqual({k:v for k,v in args.items() if k!='seq'},
+                         dict(speed_deg_s=4.,pose_id='test-ready',client='boot-jog-ready',return_only=True))
+        self.assertIs(type(args['seq']),int)
+        self.bridge.announce_boot_home.assert_not_called()
+    def test_changed_pose_is_rejected_before_motion(self):
+        self.selector.return_value=('test-ready','Ready',dict(self.target,joint7=.3))
+        self.home.completed('home');self.assertEqual(self.phase(),'failed')
+        self.bridge.recover_arm.assert_not_called()
+    def test_maintenance_does_not_start(self):
+        self.paused.return_value=True;self.home.completed('home')
+        self.bridge.recover_arm.assert_not_called();self.assertFalse(self.state.exists())
+    def test_non_stowed_or_faulted_start_rejected(self):
+        for fault in ('stow','gripper'):
+            with self.subTest(fault=fault):
+                self.arm['travel_ready']=fault!='stow'
+                self.arm['telemetry']['gripper']['fault']=fault=='gripper'
+                self.home.completed('home');self.assertEqual(self.phase(),'failed')
+        self.bridge.recover_arm.assert_not_called()
+    def test_success_requires_measured_target_and_stop(self):
+        self.home.completed('home');self.arm['travel_ready']=False
+        self.home._wait_jog_prepare(self.arm)
+        self.assertEqual(self.phase(),'ready');self.bridge.announce_boot_home.assert_called_once()
+    def test_active_return_keeps_gate_closed(self):
+        self.home.completed('home');self.bridge.recovery['active']=True
+        self.home._wait_jog_prepare(self.arm);self.assertEqual(self.phase(),'preparing_jog')
+    def test_bad_completion_never_unlocks(self):
+        for kind in ('position','moving','stale','wrong_pose','failure'):
+            with self.subTest(kind=kind):
+                self.arm['telemetry'].update(joints=dict(self.target),velocity=[0.]*7,fresh=True)
+                self.bridge.recovery.update(phase='done',pose_id='test-ready')
+                self.home.completed('home')
+                if kind=='position':self.arm['telemetry']['joints']['joint7']=.1
+                if kind=='moving':self.arm['telemetry']['velocity'][0]=.1
+                if kind=='stale':self.arm['telemetry']['fresh']=False
+                if kind=='wrong_pose':self.bridge.recovery['pose_id']='initial'
+                if kind=='failure':self.bridge.recovery['phase']='failed'
+                self.home._wait_jog_prepare(self.arm);self.assertEqual(self.phase(),'failed')
+    def test_restart_during_preparation_never_restarts_motion(self):
+        self.home.completed('home');self.bridge.recover_arm.reset_mock()
+        self.home.jog_prepare=None;self.home._wait_jog_prepare(self.arm)
+        self.assertEqual(self.phase(),'failed');self.bridge.recover_arm.assert_not_called()
+if __name__=='__main__':unittest.main()

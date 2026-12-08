@@ -22,6 +22,7 @@ class BootHome:
         self.planning_wait_at = None
         self.lock = threading.Lock()
         self.limit_prepare = None
+        self.jog_prepare = None
 
     def save(self, phase, message, **extra):
         with self.lock:
@@ -34,6 +35,67 @@ class BootHome:
             temporary.replace(STATE)
 
     def completed(self, message):
+        # Only an explicitly commissioned site target may follow stow homing.
+        try:
+            config = json.loads(CONFIG.read_text())
+            pose_id = config.get('startup_jog_pose_id')
+            if not pose_id:
+                self._completed(message)
+                return
+            if auto_home_paused_for_can():
+                return
+            from agx_arm_bridge.saved_pose import select_pose
+            from agx_arm_bridge.arm_bridge import JOINT_LIMITS
+            _, _, target = select_pose({'pose_id': pose_id}, JOINT_LIMITS)
+            expected = config.get('startup_jog_target')
+            if (not isinstance(expected, dict) or set(expected) != set(target)
+                    or any(type(expected[k]) not in (int, float)
+                           or not math.isfinite(expected[k])
+                           or abs(expected[k]-target[k]) > 1e-6 for k in target)):
+                raise ValueError('开机点动准备位已变化，需重新核验后才能自动展开')
+            arm = self.web.bridge.arm_status()
+            t = arm.get('telemetry') or {}
+            if (not arm.get('travel_ready') or not arm.get('execution_ready')
+                    or not t.get('fresh') or t.get('error')
+                    or (t.get('gripper') or {}).get('fault')
+                    or any(t.get(k) for k in ('busy','holding','controller_active','stop_pending'))):
+                raise ValueError('开机收纳位置或控制状态尚未通过核验')
+            self.jog_prepare = {'pose_id': pose_id, 'target': dict(target)}
+            self.save('preparing_jog','开机回位已核验，正在低速展开腕部；停稳后解锁控制',
+                      startup_jog_pose_id=pose_id)
+            self.web.bridge.recover_arm(speed_deg_s=4., pose_id=pose_id,
+                                        client='boot-jog-ready', seq=time.monotonic_ns(),
+                                        return_only=True)
+        except Exception as exc:
+            self.jog_prepare = None
+            self.save('failed','开机点动准备失败：'+str(exc), startup_jog_failed=True)
+
+    def _wait_jog_prepare(self, arm):
+        task = self.jog_prepare
+        if task is None:
+            self.save('failed','开机展开过程被中断，请现场核验后恢复；不会自动重复运动', startup_jog_failed=True)
+            return
+        recovery = self.web.bridge.recovery
+        if recovery.get('active'):
+            return
+        t = arm.get('telemetry') or {}
+        actual = t.get('joints') or {}
+        velocity = t.get('velocity')
+        settled = (isinstance(velocity, list) and len(velocity) in (7,8)
+                   and all(type(v) in (int,float) and math.isfinite(v) and abs(v)<.01 for v in velocity))
+        reached = all(type(actual.get(k)) in (int,float) and math.isfinite(actual[k])
+                      and abs(actual[k]-v)<=math.radians(.15) for k,v in task['target'].items())
+        if (recovery.get('phase') == 'done' and recovery.get('pose_id') == task['pose_id']
+                and t.get('fresh') and not t.get('error') and arm.get('execution_ready')
+                and not any(t.get(k) for k in ('busy','holding','controller_active','stop_pending'))
+                and settled and reached and not auto_home_paused_for_can()):
+            self.jog_prepare = None
+            self._completed('开机回位及腕部展开已核验，XYZ/RPY 控制已就绪')
+        else:
+            self.jog_prepare = None
+            self.save('failed','开机展开未通过真实位置及停稳核验，请现场检查；不会自动重试', startup_jog_failed=True)
+
+    def _completed(self, message):
         # Persist completion before calling TTS: restarts cannot repeat speech,
         # and a slow or failed audio interface cannot hold the navigation gate.
         self.save('ready',message,voice={'attempted':True,'interface_accepted':None})
@@ -58,7 +120,13 @@ class BootHome:
             return
         self.offline_at = None
         if gate['ready']: return
+        if gate['phase'] == 'preparing_jog':
+            self._wait_jog_prepare(arm)
+            return
         recovery = b.recovery
+        if gate.get('startup_jog_failed') and not recovery['active']:
+            # Only an explicitly started recovery may clear a failed boot unfold.
+            return
         if recovery['active']:
             self.save('homing','开机回位执行中，暂不允许导航或其他机械臂动作')
             self.attempted = True
