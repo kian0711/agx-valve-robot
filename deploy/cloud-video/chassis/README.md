@@ -66,7 +66,7 @@ tunnel-loop.sh 每次连接退出后等待 15 秒再重试。网络未通时不�
 /usr/share/nginx/html/agx-robot-video/devices.json 与 index.html。
 nginx -t 通过后重载。每台狗必须完成独立通道实测后才标记上线。
 公开 JSON 仅含设备 ID 和名称；网页不提供 SSH、添加设备密钥或控制机器人接口。
-网页当前展示视频与视频链路状态，底盘位置、电量等业务数据尚未接入。
+网页现已提供视频、电量、实时点云、局部/地图位姿与任务状态。详见 ../browser-sdk/ROBOT_API.md；新狗完整部署指令见 ../DEPLOY_NEW_DOG_CODEX.md。
 
 ## 现场边界与验证
 
