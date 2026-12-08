@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -e
+# Keep USB camera load explicit; rgb-preview leaves depth and point clouds off.
+case "${AGX_CAMERA_PROFILE:-full}" in
+  full) camera_depth=true; camera_cloud=true; camera_fps=30 ;;
+  rgb-preview) camera_depth=false; camera_cloud=false; camera_fps=15 ;;
+  *) echo "Unsupported AGX_CAMERA_PROFILE" >&2; exit 2 ;;
+esac
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 camera_serial=$("$AGX_MODE_CLI" site-get camera_serial)
 camera_product=$("$AGX_MODE_CLI" site-get camera_product)
-exec ros2 launch orbbec_camera ob_camera.launch.py camera_name:=camera serial_number:="$camera_serial" product_id:="$camera_product" enable_point_cloud:=true enable_colored_point_cloud:=true enable_ir:=false color_width:=640 color_height:=480 color_fps:=30 color_format:=MJPG depth_width:=640 depth_height:=400 depth_fps:=30 depth_format:=Y11
+exec ros2 launch orbbec_camera ob_camera.launch.py camera_name:=camera serial_number:="$camera_serial" product_id:="$camera_product" enable_depth:="$camera_depth" enable_point_cloud:="$camera_cloud" enable_colored_point_cloud:="$camera_cloud" enable_ir:=false color_width:=640 color_height:=480 color_fps:="$camera_fps" color_format:=MJPG depth_width:=640 depth_height:=400 depth_fps:=30 depth_format:=Y11
