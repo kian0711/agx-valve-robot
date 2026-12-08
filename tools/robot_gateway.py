@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""Per-device authenticated HTTP API and receive-only WebSockets."""
+import asyncio
+import base64
+from contextlib import suppress
+import hashlib
+import hmac
+import json
+import math
+from pathlib import Path
+import re
+import struct
+import sqlite3
+import time
+
+from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
+
+ID = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+MAX_CLOUD_BYTES = 16 * 1024 * 1024
+
+
+def pointcloud_xyz(msg, limit=5000):
+    """Decode PointCloud2 with row padding, field offsets and endianness."""
+    width, height = int(msg["width"]), int(msg["height"])
+    step, row = int(msg["point_step"]), int(msg["row_step"])
+    if width < 0 or height < 0 or step <= 0 or row < width * step:
+        raise ValueError("Invalid cloud layout")
+    if row * height > MAX_CLOUD_BYTES:
+        raise ValueError("Cloud too large")
+    value = msg["data"]
+    raw = base64.b64decode(value, validate=True) if isinstance(value, str) else bytes(value)
+    if len(raw) < row * height:
+        raise ValueError("Truncated cloud")
+    fields = {f["name"]: f for f in msg["fields"]}
+    specs = []
+    for name in ("x", "y", "z"):
+        f = fields[name]
+        fmt = {7: "f", 8: "d"}[f["datatype"]]
+        offset = int(f["offset"])
+        if int(f.get("count", 1)) != 1 or offset < 0 or offset + struct.calcsize(fmt) > step:
+            raise ValueError("Invalid XYZ field")
+        specs.append((offset, struct.Struct((">" if msg.get("is_bigendian") else "<") + fmt)))
+    total = width * height
+    stride = max(1, math.ceil(total / limit))
+    xyz = []
+    for i in range(0, total, stride):
+        start = (i // width) * row + (i % width) * step
+        point = [fmt.unpack_from(raw, start + offset)[0] for offset, fmt in specs]
+        if all(math.isfinite(v) for v in point):
+            xyz.append(point)
+    return dict(points=xyz, source_points=total, returned_points=len(xyz),
+                sampled=stride > 1, frame_id=msg.get("header", {}).get("frame_id"),
+                stamp=msg.get("header", {}).get("stamp"))
+
+
+def fail(status, code, message):
+    return web.json_response({"error": {"code": code, "message": message}}, status=status)
+
+
+class Gateway:
+    def __init__(self, config, video):
+        self.config, self.video = config, video
+        self.device_id = config["device_id"]
+        if not ID.fullmatch(self.device_id):
+            raise ValueError("Invalid device_id")
+        for key in ("api_read_key", "api_control_key"):
+            if not isinstance(config.get(key), str) or len(config[key]) < 32:
+                raise ValueError("Missing strong API key: " + key)
+        if config["api_read_key"] == config["api_control_key"]:
+            raise ValueError("Read and control keys must differ")
+        self.source = "http://" + config.get("source_host", "127.0.0.1") + ":8888"
+        self.nav = None
+        self.nav_token = None
+        self.login_lock = asyncio.Lock()
+        self.control_lock = asyncio.Lock()
+        self.sockets = set()
+        self.pending = set()
+        self.db = sqlite3.connect(config['action_store'])
+        self.db.execute('CREATE TABLE IF NOT EXISTS actions (key TEXT PRIMARY KEY, fingerprint TEXT, status INTEGER, response TEXT, at REAL)')
+        self.db.commit()
+        self.cloud_slots = asyncio.Semaphore(2)
+
+    def authorized(self, token, control=False):
+        keys = [self.config["api_control_key"]]
+        if not control:
+            keys.append(self.config["api_read_key"])
+        return isinstance(token, str) and token.isascii() and any(hmac.compare_digest(token, k) for k in keys)
+
+    async def start(self, _):
+        self.nav = ClientSession(timeout=ClientTimeout(total=8), trust_env=False)
+
+    async def close(self, _):
+        for ws in list(self.sockets):
+            await ws.close(code=1001, message=b"Service shutting down")
+        if self.pending:
+            await asyncio.gather(*list(self.pending), return_exceptions=True)
+        if self.nav:
+            await self.nav.close()
+        self.db.close()
+
+    async def login(self):
+        async with self.login_lock:
+            if self.nav_token:
+                return
+            credentials = json.loads(Path(self.config["nav_credentials_file"]).read_text())
+            async with self.nav.post(self.source + "/api/nav/login", json=credentials) as r:
+                data = await r.json()
+                if r.status != 200 or not data.get("token"):
+                    raise RuntimeError("Navigation authentication unavailable")
+                self.nav_token = data["token"]
+
+    async def nav_json(self, method, path, body=None, query=None):
+        await self.login()
+        async with self.nav.request(method, self.source + "/api/nav" + path,
+                params=query, json=body, allow_redirects=False,
+                headers={"Authorization": "Bearer " + self.nav_token}) as r:
+            if r.status == 401:
+                self.nav_token = None
+            raw = bytearray()
+            async for chunk in r.content.iter_chunked(65536):
+                raw.extend(chunk)
+                if len(raw) > 4 * 1024 * 1024:
+                    return 502, {"error": {"code": "upstream_too_large"}}
+            try:
+                data = json.loads(raw)
+            except (ValueError, UnicodeDecodeError):
+                return 502, {"error": {"code": "invalid_upstream_response"}}
+            status = r.status
+            if status == 200 and isinstance(data, dict) and data.get("code", 0) not in (0, 200):
+                status = 503 if method == "GET" else 409
+            return status, data
+
+    def envelope(self, data):
+        return dict(device_id=self.device_id, received_at=time.time(), data=data)
+
+    async def read_nav(self, request):
+        name = request.match_info.get("resource")
+        object_id = request.match_info.get("object_id")
+        if name == "tasks":
+            path = "/tasks" + ("/" + object_id if object_id else "")
+        elif name == "runs":
+            path = "/tasks/runs/" + (object_id or "current")
+        else:
+            path = "/maps/list"
+        query = {"summary": "1"} if name == "maps" else {}
+        if "map_id" in request.query:
+            try:
+                query["map_id"] = str(positive_int(request.query["map_id"]))
+            except ValueError:
+                return fail(400, "invalid_map_id", "map_id must be a positive integer")
+        status, data = await self.nav_json("GET", path, query=query)
+        return web.json_response(self.envelope(data), status=status)
+
+    async def capabilities(self, request):
+        return web.json_response(dict(device_id=self.device_id, api_version=1,
+            http=["pointcloud", "maps", "tasks", "tasks/runs/current"],
+            websocket=["telemetry", "video"],
+            task_actions=["create", "program", "run", "pause", "resume", "cancel"],
+            video_encoding="binary JPEG; one complete JPEG per WebSocket message",
+            live_pointcloud_topic=self.config.get("pointcloud_topic", "/livox/lidar")))
+
+    async def mutate(self, request):
+        task = asyncio.create_task(self._mutate(request))
+        self.pending.add(task)
+        task.add_done_callback(self.pending.discard)
+        return await asyncio.shield(task)
+
+    async def _mutate(self, request):
+        key = request.headers.get("Idempotency-Key", "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", key):
+            return fail(400, "idempotency_key_required", "Supply an 8-80 character Idempotency-Key")
+        try:
+            body = await request.json()
+        except (ValueError, UnicodeDecodeError):
+            return fail(400, "invalid_json", "JSON object required")
+        if not isinstance(body, dict):
+            return fail(400, "invalid_json", "JSON object required")
+        resource = request.match_info.get("resource", "tasks")
+        object_id = request.match_info.get("object_id")
+        action = request.match_info.get("action")
+        if resource == "runs":
+            path = "/tasks/runs/" + object_id + "/" + action
+        else:
+            path = "/tasks" + ("/" + object_id if object_id else "") + ("/" + action if action else "")
+        if action in ("pause", "resume", "cancel") and body:
+            return fail(400, "unexpected_body", "This action accepts an empty JSON object")
+        fingerprint = hashlib.sha256((request.method + path + json.dumps(body, sort_keys=True)).encode()).hexdigest()
+        async with self.control_lock:
+            now = time.time()
+            self.db.execute('DELETE FROM actions WHERE at < ?', (now - 86400,))
+            previous = self.db.execute('SELECT fingerprint,status,response FROM actions WHERE key=?', (key,)).fetchone()
+            if previous:
+                old_fingerprint, status, response = previous
+                if old_fingerprint != fingerprint:
+                    return fail(409, "idempotency_conflict", "Key already used for another request")
+                return web.json_response(json.loads(response), status=status, headers={"Idempotency-Replayed": "true"})
+            unknown = dict(device_id=self.device_id, error=dict(code="outcome_unknown",
+                message="Query current run before any new command; request may have reached device"))
+            self.db.execute('INSERT INTO actions VALUES (?,?,?,?,?)',
+                (key, fingerprint, 502, json.dumps(unknown), now))
+            self.db.commit()
+            try:
+                status, raw = await self.nav_json(request.method, path, body=body)
+                data = self.envelope(raw)
+            except Exception:
+                status = 502
+                data = dict(device_id=self.device_id, error=dict(code="outcome_unknown",
+                    message="Request outcome unknown; query current run before any new command"))
+            self.db.execute('UPDATE actions SET status=?,response=? WHERE key=?',
+                (status, json.dumps(data), key))
+            self.db.commit()
+            return web.json_response(data, status=status)
+
+    async def ros_message(self, topic, timeout=6):
+        async with self.nav.ws_connect(self.source + "/api/rt",
+                max_msg_size=MAX_CLOUD_BYTES * 2, heartbeat=10) as ws:
+            await ws.send_json(dict(op="subscribe", topic=topic, queue_length=1, throttle_rate=500))
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                data = await ws.receive_json(timeout=max(.01, deadline - time.monotonic()))
+                if data.get("op") == "publish" and data.get("topic") == topic:
+                    return data["msg"]
+            raise asyncio.TimeoutError()
+
+    async def pointcloud(self, request):
+        try:
+            limit = positive_int(request.query.get("max_points", "5000"))
+            if limit > 20000:
+                raise ValueError()
+        except ValueError:
+            return fail(400, "invalid_max_points", "max_points must be between 1 and 20000")
+        if self.cloud_slots.locked():
+            return fail(429, "pointcloud_busy", "At most two cloud snapshots at once")
+        async with self.cloud_slots:
+            try:
+                msg = await self.ros_message(self.config.get("pointcloud_topic", "/livox/lidar"))
+                data = await asyncio.to_thread(pointcloud_xyz, msg, limit)
+                return web.json_response(self.envelope(data))
+            except asyncio.TimeoutError:
+                return fail(503, "pointcloud_unavailable", "No live cloud received; no sensor is started automatically")
+            except (ValueError, KeyError, TypeError, struct.error):
+                return fail(502, "invalid_pointcloud", "Unsupported or malformed PointCloud2")
+
+    async def map_cloud(self, request):
+        await self.login()
+        path = "/api/nav/maps/" + request.match_info["object_id"] + "/3d_map"
+        async with self.nav.get(self.source + path, allow_redirects=False,
+                headers={"Authorization": "Bearer " + self.nav_token},
+                timeout=ClientTimeout(total=120)) as r:
+            if r.status != 200:
+                if r.status == 401:
+                    self.nav_token = None
+                return fail(r.status if 400 <= r.status < 600 else 502, "map_unavailable", "Map cloud unavailable")
+            response = web.StreamResponse(headers={"Content-Type": r.headers.get("Content-Type", "application/octet-stream"),
+                "X-Device-ID": self.device_id, "Cache-Control": "no-store"})
+            await response.prepare(request)
+            async for chunk in r.content.iter_chunked(65536):
+                await asyncio.wait_for(response.write(chunk), 5)
+            await response.write_eof()
+            return response
+
+    async def authenticate_ws(self, request):
+        ws = web.WebSocketResponse(heartbeat=15, max_msg_size=4096)
+        await ws.prepare(request)
+        if len(self.sockets) >= 12:
+            await ws.close(code=4429, message=b"Connection limit")
+            return ws, False
+        self.sockets.add(ws)
+        try:
+            msg = await ws.receive_json(timeout=5)
+            if not isinstance(msg, dict) or msg.get("type") != "auth" or not self.authorized(msg.get("token")):
+                raise ValueError()
+        except (ValueError, TypeError, asyncio.TimeoutError):
+            await ws.close(code=4401, message=b"Authentication required")
+            self.sockets.discard(ws)
+            return ws, False
+        await ws.send_json(dict(type="ready", device_id=self.device_id, api_version=1))
+        return ws, True
+
+    async def video_ws(self, request):
+        ws, ok = await self.authenticate_ws(request)
+        if not ok:
+            return ws
+        acquired = False
+        tasks = []
+        async def send():
+            seq = 0
+            while not ws.closed:
+                seq, jpeg = await self.video.next_frame(after=seq, timeout=40 if seq == 0 else 8)
+                await asyncio.wait_for(ws.send_bytes(jpeg), 3)
+        try:
+            await self.video.acquire()
+            acquired = True
+            task = asyncio.create_task(send())
+            reader = asyncio.create_task(reject_ws_commands(ws))
+            tasks = [task, reader]
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            if acquired:
+                self.video.release()
+            self.sockets.discard(ws)
+            await ws.close()
+        return ws
+
+    async def telemetry_ws(self, request):
+        ws, ok = await self.authenticate_ws(request)
+        if not ok:
+            return ws
+        latest = {}
+        topics = {"/bms_soc": "battery", "/bms_charging": "charging",
+                  "/tf": "transforms", "/rtk/fix": "gnss"}
+        async def receive():
+            while not ws.closed:
+                try:
+                    async with self.nav.ws_connect(self.source + "/api/rt",
+                            max_msg_size=2 * 1024 * 1024, heartbeat=10) as src:
+                        for topic in topics:
+                            await src.send_json(dict(op="subscribe", topic=topic, queue_length=1, throttle_rate=500))
+                        async for m in src:
+                            if m.type == WSMsgType.TEXT:
+                                d = json.loads(m.data)
+                                if d.get("op") == "publish" and d.get("topic") in topics:
+                                    latest[topics[d["topic"]]] = (time.monotonic(), d.get("msg"))
+                except Exception:
+                    await asyncio.sleep(2)
+        async def position():
+            while not ws.closed:
+                try:
+                    status, data = await self.nav_json("GET", "/nav/current_position")
+                    value = data.get("data") if isinstance(data, dict) else None
+                    if status == 200 and isinstance(value, dict) and any(k in value for k in ("position", "pose", "x")):
+                        latest["pose"] = (time.monotonic(), value)
+                    else:
+                        latest.pop("pose", None)
+                except Exception:
+                    latest.pop("pose", None)
+                await asyncio.sleep(1)
+        async def send():
+            seq = 0
+            while not ws.closed:
+                channels = {}
+                for name in ("battery", "charging", "pose", "transforms", "gnss"):
+                    at, data = latest.get(name, (None, None))
+                    age = time.monotonic() - at if at is not None else None
+                    fresh = age is not None and age < 3
+                    channels[name] = dict(available=fresh, age_s=round(age, 3) if age is not None else None,
+                        data=data if fresh else None)
+                seq += 1
+                await asyncio.wait_for(ws.send_json(dict(type="telemetry", device_id=self.device_id,
+                    sequence=seq, timestamp=time.time(), channels=channels)), 3)
+                await asyncio.sleep(.5)
+        tasks = [asyncio.create_task(fn()) for fn in (receive, position, send)]
+        reader = asyncio.create_task(reject_ws_commands(ws))
+        try:
+            await asyncio.wait(tasks + [reader], return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for t in tasks + [reader]:
+                t.cancel()
+            await asyncio.gather(*tasks, reader, return_exceptions=True)
+            self.sockets.discard(ws)
+            await ws.close()
+        return ws
+
+
+async def reject_ws_commands(ws):
+    async for msg in ws:
+        if msg.type in (WSMsgType.TEXT, WSMsgType.BINARY):
+            await ws.close(code=4400, message=b"Read-only stream")
+
+
+def positive_int(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]{0,9}", value):
+        raise ValueError("positive integer required")
+    return int(value)
+
+
+def install(application, config, video):
+    gateway = Gateway(config, video)
+    prefix = "/api/dogs/" + gateway.device_id
+
+    @web.middleware
+    async def guard(request, handler):
+        if not request.path.startswith("/api/"):
+            return await handler(request)
+        if not request.path.startswith(prefix + "/"):
+            return fail(404, "unknown_device", "Unknown device")
+        if request.method == "OPTIONS":
+            return web.Response(status=204, headers=cors_headers())
+        is_ws = request.path in (prefix + "/ws/video", prefix + "/ws/telemetry")
+        if not is_ws:
+            auth = request.headers.get("Authorization", "")
+            token = auth[7:] if auth.startswith("Bearer ") else ""
+            if not gateway.authorized(token, control=request.method not in ("GET", "HEAD")):
+                return fail(401, "unauthorized", "Valid device-scoped bearer token required")
+        try:
+            response = await handler(request)
+        except web.HTTPException as e:
+            response = e
+        except Exception:
+            response = fail(502, "upstream_unavailable", "Device data source unavailable")
+        if not response.prepared:
+            response.headers.update(cors_headers())
+        return response
+
+    application.middlewares.append(guard)
+    async def prepare(request, response):
+        if request.path.startswith("/api/"):
+            response.headers.update(cors_headers())
+    application.on_response_prepare.append(prepare)
+    application.on_startup.append(gateway.start)
+    application.on_cleanup.append(gateway.close)
+    r = application.router
+    r.add_get(prefix + "/capabilities", gateway.capabilities)
+    r.add_get(prefix + "/pointcloud", gateway.pointcloud)
+    r.add_get(prefix + "/{resource:maps}", gateway.read_nav)
+    r.add_get(prefix + "/maps/{object_id:[1-9][0-9]{0,9}}/pointcloud", gateway.map_cloud)
+    r.add_get(prefix + "/{resource:tasks}", gateway.read_nav)
+    r.add_get(prefix + "/tasks/{resource:runs}/current", gateway.read_nav)
+    r.add_get(prefix + "/tasks/{resource:runs}/{object_id:[1-9][0-9]{0,9}}", gateway.read_nav)
+    r.add_get(prefix + "/{resource:tasks}/{object_id:[1-9][0-9]{0,9}}", gateway.read_nav)
+    r.add_post(prefix + "/{resource:tasks}", gateway.mutate)
+    r.add_put(prefix + "/{resource:tasks}/{object_id:[1-9][0-9]{0,9}}/{action:program}", gateway.mutate)
+    r.add_post(prefix + "/{resource:tasks}/{object_id:[1-9][0-9]{0,9}}/{action:run|cancel}", gateway.mutate)
+    r.add_post(prefix + "/tasks/{resource:runs}/{object_id:[1-9][0-9]{0,9}}/{action:pause|resume}", gateway.mutate)
+    r.add_get(prefix + "/ws/video", gateway.video_ws)
+    r.add_get(prefix + "/ws/telemetry", gateway.telemetry_ws)
+    return gateway
+
+
+def cors_headers():
+    return {"Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type, Idempotency-Key",
+            "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+            "Access-Control-Expose-Headers": "X-Device-ID, Idempotency-Replayed",
+            "Cache-Control": "no-store"}

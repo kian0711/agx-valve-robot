@@ -24,6 +24,19 @@ def render(devices):
             raise ValueError('Duplicate device ID or remote port')
         ids.add(identifier); ports.add(port)
         public.append(dict(id=identifier, name=name))
+        config.append(f"""location ^~ /robot-api/dogs/{identifier}/ {{
+    proxy_pass http://127.0.0.1:{port}/api/dogs/{identifier}/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 15s;
+    client_max_body_size 1m;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+}}""")
         for route in ['stream.mjpg', 'healthz']:
             config.append(f"""location = /robot-video/dogs/{identifier}/{route} {{
     limit_except GET {{ deny all; }}
@@ -39,6 +52,8 @@ def render(devices):
     add_header Cache-Control "no-store" always;
     add_header X-Robots-Tag "noindex, nofollow" always;
 }}""")
+    config.append('location = /robot-api/devices { alias /usr/share/nginx/html/agx-robot-video/devices.json; default_type application/json; add_header Access-Control-Allow-Origin \"*\" always; add_header Cache-Control \"no-store\" always; }')
+    config.append('location ^~ /robot-api/ { return 404; }')
     config.append('location ^~ /robot-video/ { return 404; }')
     return '\n'.join(config)+'\n', json.dumps(public,ensure_ascii=False,indent=2)+'\n'
 

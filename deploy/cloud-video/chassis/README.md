@@ -77,3 +77,7 @@ nginx -t 通过后重载。每台狗必须完成独立通道实测后才标记�
 - 现场测试记录保存在 runtime-private/cloud-video，包含首次、降级和后续恢复结果。浏览器视觉实测、容器重启自启、公网端到端测试须分别核实，不能用单元测试替代。
 
 2026-12-02 补充诊断：底盘发往服务器 443/65022 的 SYN 收到 TTL=62 的 TCP RST/ACK；TTL=1 探测由网关 192.168.109.1 返回超时，TTL=3 已收到拒绝。该证据表明拒绝发生在登录前，但不能单凭 TTL 确定是哪台设备的规则。服务器核实的公网出口为 36.213.90.15，本机监听和防火墙正常；继续排查需要路由器管理登录或上游协助。
+
+## 多设备 HTTP / WebSocket 接口
+
+同一个视频上传进程通过 tools/robot_gateway.py 增加点云与任务 HTTP、视频与遥测 WebSocket。安装时同步该文件，并在 private/config.json 配置 device_id、api_read_key、api_control_key、nav_credentials_file、action_store。所有密钥独立，幂等 SQLite 位于 private。协议与前端示例见 ../browser-sdk/ROBOT_API.md。新增公网路由仍由 tools/render_cloud_video_fleet.py 生成，不对外暴露任意 ROS 发布能力。任务暂停/恢复使用原厂 tasks/runs/{run_id}/pause|resume，不替换为导航暂停。

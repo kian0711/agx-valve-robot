@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Read-only public integration probe. Never dispatches a task."""
+import argparse
+import asyncio
+import hashlib
+import json
+from pathlib import Path
+import aiohttp
+
+async def main(path):
+    config=json.loads(Path(path).read_text())
+    base=config["base_url"]
+    headers={"Authorization":"Bearer "+config["read_token"]}
+    report={}
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20),trust_env=False) as s:
+        for name,path in [("capabilities","/capabilities"),("tasks","/tasks"),("current_run","/tasks/runs/current"),("maps","/maps"),("pointcloud","/pointcloud?max_points=100")]:
+            async with s.get(base+path,headers=headers) as r:
+                data=await r.json()
+                report[name]={"http":r.status,"device_id":data.get("device_id"),"error":data.get("error")}
+                if name=="maps" and r.status==200:
+                    maps=data.get("data",{}).get("data",{}).get("maps",[])
+                    map_id=maps[0]["id"] if maps else None
+                if name=="pointcloud" and r.status==200:
+                    report[name]["points"]=data["data"]["returned_points"]
+                if name!="pointcloud":
+                    assert r.status==200,(name,data)
+                else:
+                    assert r.status in (200,503),(name,data)
+        if map_id:
+            async with s.get(base+f"/maps/{map_id}/pointcloud",headers=headers) as r:
+                head=await r.content.read(512)
+                report["saved_map_cloud"]={"http":r.status,"content_type":r.headers.get("Content-Type"),"prefix_bytes":len(head),"pcd_header":b"PCD" in head or b"FIELDS" in head}
+        async with s.get(base+"/tasks") as r:
+            report["unauthorized_http"]=r.status
+            assert r.status==401
+        # Read-only token can never dispatch this request.
+        async with s.post(base+"/tasks/1/run",headers=headers,json={}) as r:
+            report["read_key_cannot_control"]=r.status
+            assert r.status==401
+        async with s.options(base+"/tasks/1/run",headers={"Origin":"https://frontend.example","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type,idempotency-key"}) as r:
+            report["cors"]={"http":r.status,"origin":r.headers.get("Access-Control-Allow-Origin")}
+            assert r.status==204 and r.headers.get("Access-Control-Allow-Origin")=="*"
+        async with s.get(base.replace("dog-001","not-registered")+"/tasks",headers=headers) as r:
+            report["unknown_device"]=r.status
+            assert r.status==404
+        async with s.ws_connect(base.replace("https:","wss:")+"/ws/telemetry") as ws:
+            await ws.send_json({"type":"auth","token":config["read_token"]})
+            ready=await ws.receive_json(timeout=6)
+            assert ready["device_id"]==config["device_id"]
+            samples=[]
+            for _ in range(8):
+                data=await ws.receive_json(timeout=5)
+                samples.append(data)
+                if data["channels"]["battery"]["available"]:break
+            report["telemetry"]={"samples":len(samples),"last":samples[-1]}
+            assert samples[-1]["type"]=="telemetry"
+        async with s.ws_connect(base.replace("https:","wss:")+"/ws/video") as ws:
+            await ws.send_json({"type":"auth","token":config["read_token"]})
+            ready=await ws.receive_json(timeout=6)
+            assert ready["device_id"]==config["device_id"]
+            frames=[]
+            for _ in range(5):
+                data=await ws.receive(timeout=45)
+                assert data.type==aiohttp.WSMsgType.BINARY
+                assert data.data.startswith(b"\xff\xd8") and data.data.endswith(b"\xff\xd9")
+                frames.append(hashlib.sha256(data.data).hexdigest())
+            report["ws_video"]={"complete_frames":len(frames),"unique_frames":len(set(frames))}
+        async with s.ws_connect(base.replace("https:","wss:")+"/ws/video") as ws:
+            await ws.send_json({"type":"auth","token":"invalid"})
+            await ws.receive(timeout=6)
+            report["unauthorized_ws"]=ws.close_code
+            assert ws.close_code==4401
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--access",required=True)
+    asyncio.run(main(p.parse_args().access))

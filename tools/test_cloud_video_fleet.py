@@ -12,6 +12,10 @@ class FleetTest(unittest.TestCase):
         self.assertEqual(json.loads(public),[dict(id='dog-001',name='<Robot>')])
         self.assertNotIn('hidden',public)
         self.assertIn('limit_except GET',config)
+        self.assertIn('/robot-api/dogs/dog-001/',config)
+        self.assertIn('127.0.0.1:19101/api/dogs/dog-001/',config)
+        self.assertIn('proxy_set_header Upgrade $http_upgrade;',config)
+        self.assertIn('location ^~ /robot-api/ { return 404; }',config)
     def test_reject_injection_duplicate_ports_and_ids(self):
         for entries in [
             [dict(id='../bad',name='a',remote_port=19101)],
