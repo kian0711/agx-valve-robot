@@ -2,6 +2,7 @@
 # -*-coding:utf8-*-
 from typing import TYPE_CHECKING
 import time
+from agx_studio_common.feedback_fault import feedback_recovery_required, record_feedback_loss
 import rclpy
 import math
 import yaml
@@ -189,6 +190,7 @@ class AgxArmRosNode(Node):
         self.is_switch_seamlessly = True
         self.is_mit_mode = False
         self.enable_flag = False
+        self.feedback_loss_latched = feedback_recovery_required()
         self.control_ready = False
         self.drag_teach_active = False
         self.servo_active = False
@@ -269,7 +271,11 @@ class AgxArmRosNode(Node):
             raise ValueError("模型关节速度上限无效")
         self.arm_joint_count = self.agx_arm.joint_nums
 
-        if self.auto_enable:
+        if feedback_recovery_required():
+            self.enable_flag = False
+            self.control_enabled = False
+            self.get_logger().warn("上次通信中断尚未人工核验，保持控制关闭")
+        elif self.auto_enable:
             if not self._enable_arm(True, self.enable_timeout):
                 self.get_logger().error("Failed to auto-enable the arm")
         else:
@@ -450,6 +456,8 @@ class AgxArmRosNode(Node):
     def _servo_gate(self, request, response):
         try:
             if request.data:
+                if self.feedback_loss_latched or feedback_recovery_required():
+                    raise ValueError("通信曾中断，请先人工恢复使能")
                 if self.drag_teach_active or not self._check_arm_ready():
                     raise ValueError("请退出示教并等待正常关节反馈")
                 if not self.agx_arm.get_joint_enable_status(255):
@@ -835,7 +843,7 @@ class AgxArmRosNode(Node):
     # publisher thread
     def _publish_thread(self):
         rate = self.create_rate(self.pub_rate)
-        feedback_alive = True
+        feedback_alive = False
 
         # publishing loop
         while rclpy.ok():
@@ -843,15 +851,8 @@ class AgxArmRosNode(Node):
                 if not feedback_alive:
                     feedback_alive = True
                     self.get_logger().info("Agx_arm feedback recovered, restoring state")
-                    if self.enable_flag:
-                        self.get_logger().info("Re-enabling the arm after feedback recovery")
-                        for attempt in range(1, 6):
-                            if self._enable_arm(True, timeout=self.enable_timeout):
-                                break
-                            self.get_logger().warn(
-                                f"Arm enable attempt {attempt} failed, retrying in 1 s"
-                            )
-                            time.sleep(1.0)
+                    # A returning cable must never cause motor enable or resume.
+                    self.get_logger().info("Feedback available; no automatic re-enable")
                     self._control_gate_block_logged = False
                 if not self.control_ready:
                     self.control_ready = True
@@ -867,6 +868,16 @@ class AgxArmRosNode(Node):
                 if feedback_alive:
                     feedback_alive = False
                     self.get_logger().warn("Agx_arm feedback lost")
+                    self.feedback_loss_latched = True
+                    self.enable_flag = False
+                    self.control_enabled = False
+                    self.servo_active = False
+                    self.servo_segment = None
+                    self.servo_lease_at = 0.
+                    try:
+                        record_feedback_loss(True)
+                    except Exception as exc:
+                        self.get_logger().error("Cannot persist feedback-loss latch: "+str(exc))
                     self.cpv_cv_configured_joints.clear()
                     self.control_ready = False
             rate.sleep()
@@ -1345,7 +1356,10 @@ class AgxArmRosNode(Node):
                 response.message = "Agx_arm is not connected"
                 self.get_logger().warn("Agx_arm is not connected, cannot set enable state")
             elif request.data:
-                response.success = True if self._enable_arm(True) else False
+                response.success = bool(self._enable_arm(True) and self.enable_flag)
+                if response.success:
+                    record_feedback_loss(False)
+                    self.feedback_loss_latched = False
                 response.message = (
                     "Agx_arm enabled" if response.success else "Failed to enable Agx_arm"
                 )
@@ -1379,6 +1393,10 @@ class AgxArmRosNode(Node):
         return response
 
     def _control_gate_callback(self, request, response):
+        if request.data and (self.feedback_loss_latched or feedback_recovery_required()):
+            response.success = False
+            response.message = "通信曾中断，请先人工恢复使能"
+            return response
         if request.data and (self.drag_teach_active or self.servo_active):
             response.success = False
             response.message = "拖动示教期间禁止打开控制门"
