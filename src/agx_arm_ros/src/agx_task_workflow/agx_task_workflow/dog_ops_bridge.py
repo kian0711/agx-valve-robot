@@ -287,8 +287,11 @@ class DogOpsBridge:
                         self.node.request_planning_sync(return_guard=sync_guard)
                         sync_requested = True
                         deadline = time.monotonic() + 45.
-                    if sync_requested and not t.get('arm_jog_ready'):
-                        self.recovery.update(phase='aligning', message='正在将轨迹控制器对齐到真机当前位置；尚未开始回位')
+                    if sync_requested and getattr(self.node.arm, 'planning_sync_pending', False):
+                        elapsed = max(0, int(time.monotonic()-started))
+                        self.recovery.update(
+                            phase='aligning',
+                            message=f'正在对齐控制器并核验碰撞，已等待 {elapsed} 秒；尚未开始回位，请勿重复点击')
                     if sync_requested and getattr(self.node.arm, 'planning_sync_error', None):
                         raise ValueError(self.node.arm.planning_sync_error)
                     if sync_requested and getattr(self.node.arm, 'planning_sync_pending', False):

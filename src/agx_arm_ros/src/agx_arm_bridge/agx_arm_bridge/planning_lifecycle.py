@@ -45,7 +45,7 @@ class PlanningLifecycle:
                     self.arm.planning_sync_pending = False
                     self.arm.planning_sync_error = '机械臂状态变化，对齐未启动'
                     continue
-                if guard is not None and self.arm.effector_type == 'none':
+                if guard is not None and self.arm.effector_type in ('none', 'agx_gripper'):
                     self._begin_fast_sync(guard)
                     continue
                 self._last_sync = time.monotonic()
@@ -75,14 +75,33 @@ class PlanningLifecycle:
                 raise ValueError('对齐反馈关节无效')
             if not hasattr(self, '_sync_pub'):
                 self._sync_pub = self._publisher_factory(JointTrajectory, '/arm_controller/joint_trajectory', 1)
+            # The mock arm and gripper controllers have separate topics. Both
+            # must match measured feedback before the output gate can reopen.
+            targets = [(self._sync_pub, names)]
+            if self.arm.effector_type == 'agx_gripper':
+                self.arm._gripper_ready(allow_disabled=True)
+                grip = actual.get('gripper')
+                if grip is None or not math.isfinite(grip) or not 0. <= grip <= .1:
+                    raise ValueError('夹爪反馈无效，未启动对齐')
+                names = [*names, 'gripper']
+                if not hasattr(self, '_sync_gripper_pub'):
+                    self._sync_gripper_pub = self._publisher_factory(
+                        JointTrajectory, '/gripper_controller/joint_trajectory', 1)
+                targets.append((self._sync_gripper_pub, ['gripper']))
             self._sync_pending = True
+            self.arm.receive({'message': '正在快速对齐控制器状态；尚未开始回位'})
             self._fast_sync = {'guard':guard,'target':{n:actual[n] for n in names},
-                               'started':time.monotonic(),'sent':None,'stable':None}
+                               'started':time.monotonic(),'sent':None,'stable':None,
+                               'publishers':targets,'probe':None}
         except Exception as exc:
             self._finish_fast_sync(str(exc))
 
 
     def _finish_fast_sync(self, error=None):
+        state = getattr(self, '_fast_sync', None)
+        probe = state.get('probe') if state else None
+        if probe is not None and not probe.done():
+            probe.cancel()
         self.arm.planning_sync_error = error
         if error is None:self._last_return_sync_wall=time.time()
         self._fast_sync = None
@@ -96,6 +115,7 @@ class PlanningLifecycle:
         state = getattr(self, '_fast_sync', None)
         if state is None:return
         try:
+            import math
             from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
             state['guard']()
             if (self.arm.hold_active or self.arm.busy or self.arm.arm_action_active
@@ -103,30 +123,76 @@ class PlanningLifecycle:
                     or getattr(self.arm,'stop_verifying',False)):
                 raise ValueError('动作状态变化，对齐已取消')
             actual = self.arm._healthy()
+            if 'gripper' in state['target']:
+                self.arm._gripper_ready(allow_disabled=True)
             now = time.monotonic()
-            if any(n not in actual or abs(actual[n]-v)>.002 for n,v in state['target'].items()):
+            if any(n not in actual or not math.isfinite(actual[n])
+                   or abs(actual[n]-v) > (.0002 if n == 'gripper' else .002)
+                   for n,v in state['target'].items()):
                 raise ValueError('真机关节变化，对齐已取消')
-            if now-state['started']>2.:
+            if now-state['started']>4.:
                 raise ValueError('快速对齐超时，未启动回位')
             if state['sent'] is None:
-                if self._sync_pub.get_subscription_count()<1:return
-                msg=JointTrajectory();msg.joint_names=list(state['target'])
-                point=JointTrajectoryPoint();point.positions=list(state['target'].values())
-                point.velocities=[0.]*len(msg.joint_names)
-                point.time_from_start.sec=0;point.time_from_start.nanosec=100000000
-                msg.points=[point]
-                self._sync_pub.publish(msg)
+                if any(pub.get_subscription_count()<1 for pub, _ in state['publishers']):
+                    return
+                for pub, names in state['publishers']:
+                    msg=JointTrajectory();msg.joint_names=names
+                    point=JointTrajectoryPoint()
+                    point.positions=[state['target'][n] for n in names]
+                    point.velocities=[0.]*len(names)
+                    point.time_from_start.sec=0;point.time_from_start.nanosec=100000000
+                    msg.points=[point]
+                    pub.publish(msg)
                 state['sent']=now
                 return
             control=self.arm.control_joints
             q=dict(zip(control.name,control.position)) if control else {}
             aligned=(self.arm.control_joints_at>state['sent'] and now-self.arm.control_joints_at<.2
-                     and all(n in q and abs(q[n]-v)<.002 for n,v in state['target'].items()))
-            if not aligned:state['stable']=None;return
+                     and all(n in q and math.isfinite(q[n])
+                             and abs(q[n]-v)<(.0002 if n == 'gripper' else .002)
+                             for n,v in state['target'].items()))
+            if not aligned:
+                state['stable']=None
+                if state['probe'] is not None:
+                    state['probe'].cancel()
+                    state['probe']=None
+                return
             if state['stable'] is None:state['stable']=now
-            if now-state['stable']>=.1:self._finish_fast_sync()
+            if now-state['stable']>=.1 and self._fast_sync_valid(state):
+                self._finish_fast_sync()
         except Exception as exc:
             self._finish_fast_sync(str(exc))
+
+
+    def _fast_sync_valid(self, state):
+        # Discovery alone cannot establish a healthy planner. Require its live
+        # collision check while output remains closed, including the gripper.
+        from moveit_msgs.srv import GetStateValidity
+        from moveit_msgs.msg import RobotState
+        from sensor_msgs.msg import JointState
+        if (not self.arm.joint_plan_client.service_is_ready()
+                or not self.arm.execute_action.server_is_ready()):
+            return False
+        if not hasattr(self, '_fast_validity_client'):
+            self._fast_validity_client = self.arm.create_client(
+                GetStateValidity, '/check_state_validity')
+        probe = state['probe']
+        if probe is not None:
+            if not probe.done():
+                return False
+            response = probe.result()
+            if response is None or not response.valid:
+                raise ValueError('当前姿态未通过 MoveIt 碰撞核验，未启动回位')
+            return True
+        if self._fast_validity_client.service_is_ready():
+            request = GetStateValidity.Request()
+            request.group_name = 'arm'
+            joints = JointState()
+            joints.name = list(state['target'])
+            joints.position = list(state['target'].values())
+            request.robot_state = RobotState(joint_state=joints, is_diff=True)
+            state['probe'] = self._fast_validity_client.call_async(request)
+        return False
 
 
     def sync_after_home(self):
