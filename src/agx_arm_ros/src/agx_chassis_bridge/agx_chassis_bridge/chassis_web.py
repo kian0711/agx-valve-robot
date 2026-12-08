@@ -200,12 +200,14 @@ class ChassisWeb:
             data = business(self._client().maps_list(summary=True))
             return {'ok': True, 'maps': data.get('maps', []) if isinstance(data, dict) else data}
 
-    def state(self):
+    def state(self, *, include_pose=True):
         if self.client is None:
             return {'ok': False, 'connected': False, 'message': '请先连接底盘'}
         state = business(self.client.nav_state()) or {}
-        pose = business(self.client.status_current_pose())
-        localization = self.localization.snapshot() if self.localization else None
+        # Return/enable safety checks need estop and navigation state only.
+        # A slow localization endpoint must not block their bounded-age guard.
+        pose = business(self.client.status_current_pose()) if include_pose else None
+        localization = self.localization.snapshot() if include_pose and self.localization else None
         if localization:
             if not localization['valid']:
                 pose = None

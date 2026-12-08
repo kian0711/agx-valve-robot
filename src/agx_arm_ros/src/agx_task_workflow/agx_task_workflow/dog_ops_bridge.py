@@ -506,7 +506,8 @@ class DogOpsBridge:
             return None
 
     def chassis_state(self, include_battery=True):
-        response = self.node.chassis.state()
+        response = (self.node.chassis.state() if include_battery
+                    else self.node.chassis.state(include_pose=False))
         if not response.get('connected'):
             return {'connected': False, 'estop': {}, 'battery_percent': None}
         state = response.get('state') or {}
