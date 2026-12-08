@@ -1,59 +1,305 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>机器人视频</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>机器狗 · 实时监测</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;background:#f5f6f8;color:#262a30;margin:0}
-main{max-width:1100px;margin:30px auto;padding:0 20px}h1{font-size:26px}select,button{font:inherit;padding:10px 16px;max-width:100%;border:1px solid #bcc2cc;border-radius:8px;background:white}
-button{cursor:pointer;margin:12px 8px 12px 0}button:first-of-type{background:#a82028;color:white}button:disabled{opacity:.5;cursor:not-allowed}
-.viewer{background:#101820;min-height:240px;border-radius:12px;overflow:hidden}img{display:block;width:100%;color:white}
-#status,#detail{overflow-wrap:anywhere}#detail{font-size:14px;color:#59616b}
-</style>
-<main><h1>机器人视频</h1>
-<label>选择设备 <select id="devices" aria-label="设备列表"></select></label>
-<p id="status" role="status" aria-live="polite">正在读取设备列表</p>
-<div class="viewer"><img id="video" alt="选择已在线设备后点击观看"></div>
-<button id="watch" disabled>观看视频</button><button id="stop">停止观看</button>
-<p id="detail"></p><p>狗端主动建立加密通道。此页面提供只读视频和视频链路状态。</p></main>
-<script>
+:root{font-family:Inter,system-ui,"Microsoft YaHei",sans-serif;color:#dce5ee;background:#0c131e;font-size:15px}
+*{box-sizing:border-box}body{margin:0}main{max-width:1440px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}h1{font-size:26px;letter-spacing:1px;margin:0}h2{font-size:16px;margin:0 0 16px}.muted,small{color:#91a3b9}p{line-height:1.7;margin:8px 0}.tag{color:#6ee7c3;background:#16352f;border:1px solid #28594c;padding:5px 12px;border-radius:20px;font-size:13px}
+.card{background:#141f2f;border:1px solid #26354a;border-radius:14px;padding:20px;min-width:0}.access{margin-bottom:18px}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}label{display:grid;gap:7px;font-size:13px;color:#aebed0}input,select,button{font:inherit;padding:10px 12px;border-radius:7px;border:1px solid #3b4d65;color:#e3ebf5;background:#1b2a3e}input{width:min(330px,100%)}button{cursor:pointer}button.primary{background:#3ad3aa;color:#09251c;border-color:#3ad3aa;font-weight:650}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(1.15)}input[type=file]{max-width:270px;font-size:12px}
+.status{font-size:13px;min-height:22px;margin-top:12px;color:#a9bdd2}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}.value{font-size:24px;margin:10px 0 2px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.screen{height:330px;background:#080e17;border-radius:9px;position:relative;overflow:hidden;display:grid;place-items:center}img{width:100%;height:100%;object-fit:contain}canvas{width:100%;height:100%;display:block}.screen-note{position:absolute;pointer-events:none;color:#91a3b9;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;max-height:210px;overflow:auto;background:#0e1724;border-radius:7px;padding:12px;color:#b4c6d9}.pose{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.pose div{background:#0e1724;padding:12px;border-radius:8px}.pose b{display:block;font-size:19px;font-weight:500;margin-top:5px}.notice{color:#f4c98d}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.panel-head h2{margin:0}footer{color:#768ba4;font-size:12px;margin-top:20px}a{color:#72dec6}details{margin-top:12px}summary{cursor:pointer;color:#aebed0}#tasks{max-height:220px;overflow:auto}.task{padding:9px 0;border-bottom:1px solid #26354a;font-size:14px}
+@media(max-width:900px){.metrics{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}@media(max-width:520px){main{padding:16px}.card{padding:15px}header{align-items:start}h1{font-size:22px}.screen{height:260px}.value{font-size:20px}.pose{grid-template-columns:1fr 1fr}.row label{width:100%}input{width:100%}}
+</style></head>
+<body><main>
+<header><div><small>SAFEPRO / ROBOT MONITOR</small><h1>机器狗实时监测</h1><p class="muted">视频 · 点云 · 位姿 · 任务</p></div><span class="tag">只读查看</span></header>
+<section class="card access"><div class="row">
+<label>机器狗<select id="devices" aria-label="机器狗"></select></label>
+<label>只读密钥<input id="token" type="password" autocomplete="off" placeholder="输入该机器狗的只读密钥"></label>
+<button id="connect" class="primary" disabled>连接设备</button><button id="disconnect" disabled>断开</button>
+<label>或导入接入文件<input id="accessFile" type="file" accept=".json,application/json"></label>
+</div><p id="status" class="status" role="status" aria-live="polite">正在读取设备列表…</p><small>密钥仅用于当前页面连接，不写入网址或浏览器存储。切换设备后请使用对应密钥。</small></section>
+<div class="metrics">
+<section class="card"><small>电池电量</small><div class="value" id="battery">—</div><small id="charging">等待遥测</small></section>
+<section class="card"><small>位置坐标系</small><div class="value" id="frame">—</div><small id="poseState">尚未连接</small></section>
+<section class="card"><small>地图定位</small><div class="value" id="localization">—</div><small id="map">等待定位状态</small></section>
+<section class="card"><small>数据更新时间</small><div class="value" id="updated">—</div><small id="deviceLabel">未连接设备</small></section>
+</div>
+<div class="grid">
+<section class="card"><div class="panel-head"><h2>实时视频</h2><button id="videoToggle">观看视频</button></div>
+<div class="screen"><img id="video" alt=""><span id="videoNote" class="screen-note">点击观看视频</span></div><p id="videoState" class="status">支持单独观看视频；连接后使用鉴权视频通道。</p></section>
+<section class="card"><div class="panel-head"><h2>实时点云</h2><select id="projection" aria-label="点云投影"><option value="xy">俯视 · XY</option><option value="xz">侧视 · XZ</option></select></div>
+<div class="screen"><canvas id="cloud" aria-label="实时点云投影"></canvas><span id="cloudNote" class="screen-note">连接后加载点云</span></div>
+<p id="cloudState" class="status">等待数据</p><small>按原始雷达坐标显示，非地图叠加。颜色表示高度；每 2 秒采样，最多 5,000 点。</small></section>
+<section class="card"><h2>机身位置与姿态</h2><div class="pose">
+<div><small>X / 米</small><b id="x">—</b></div><div><small>Y / 米</small><b id="y">—</b></div><div><small>Z / 米</small><b id="z">—</b></div>
+<div><small>Roll / 度</small><b id="roll">—</b></div><div><small>Pitch / 度</small><b id="pitch">—</b></div><div><small>Yaw / 度</small><b id="yaw">—</b></div></div>
+<p id="coordinateNotice" class="notice">尚无位姿数据</p><details><summary>查看原始位姿和定位状态</summary><pre id="poseRaw">等待数据</pre></details></section>
+<section class="card"><h2>任务状态</h2><p id="taskState" class="status">连接后读取，每 10 秒更新</p><div id="tasks"></div><details open><summary>当前运行</summary><pre id="run">等待数据</pre></details></section>
+</div><footer>数据通过服务器 HTTPS / WSS 转发 · 本页面不下发运动任务 · 离线与过期数据会标记为不可用</footer>
+</main><script>
 'use strict';
-const $=id=>document.getElementById(id);
-let timer, request, generation=0, watching=false, closed=false;
-function stop(){watching=false;$('video').removeAttribute('src');}
-function path(){return './dogs/'+encodeURIComponent($('devices').value)+'/';}
-async function poll(){
- clearTimeout(timer);request?.abort();
- const current=++generation;request=new AbortController();
- const activeRequest=request;
- const deadline=setTimeout(()=>activeRequest.abort(),5000);
- try{
-  const r=await fetch(path()+'healthz',{cache:'no-store',signal:activeRequest.signal});
-  if(!r.ok)throw new Error('设备未接通');
-  const h=await r.json();if(current!==generation || closed)return;
-  $('watch').disabled=false;
-  $('status').textContent= h.fresh ? '设备在线 · 视频帧正在更新' : '设备在线 · 等待视频';
-  $('detail').textContent='视频模式：'+(h.source_mode || 'idle')+'；已处理帧数：'+h.frames;
- }catch(e){
-  if(current!==generation || closed)return;
-  $('watch').disabled=true;$('status').textContent='设备离线或上传通道未接通';
-  $('detail').textContent='请检查狗端上传服务与互联网连接。';stop();
- }finally{
-  clearTimeout(deadline);
-  if(current===generation && !closed)timer=setTimeout(poll,5000);
- }
+/** Robot HTTP + receive-only WebSocket client. Never retries task commands. */
+class RobotClient {
+  constructor({baseUrl = "https://market.safeprohrs.com", deviceId, readToken, controlToken}) {
+    if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(deviceId)) throw new Error("Invalid deviceId");
+    this.base = baseUrl.replace(/\/$/, "") + "/robot-api/dogs/" + deviceId;
+    this.deviceId = deviceId;
+    this.readToken = readToken;
+    this.controlToken = controlToken;
+  }
+  async request(path, {method = "GET", body, requestId, signal} = {}) {
+    const control = method !== "GET";
+    const token = control ? this.controlToken : this.readToken;
+    if (!token) throw new Error(control ? "Control token required" : "Read token required");
+    const headers = {Authorization: "Bearer " + token};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (control) {
+      if (!requestId) throw new Error("Supply a stable requestId for task mutations");
+      headers["Idempotency-Key"] = requestId;
+    }
+    const response = await fetch(this.base + path, {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      signal, cache: "no-store", credentials: "omit"
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      const error = new Error(data.error?.message || data.data?.msg || "HTTP " + response.status);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
+  }
+  tasks() { return this.request("/tasks"); }
+  task(id) { return this.request("/tasks/" + positiveId(id)); }
+  currentRun() { return this.request("/tasks/runs/current"); }
+  maps() { return this.request("/maps"); }
+  pointcloud(maxPoints = 5000) {
+    if (!Number.isInteger(maxPoints) || maxPoints < 1 || maxPoints > 20000)
+      throw new Error("maxPoints must be 1..20000");
+    return this.request("/pointcloud?max_points=" + maxPoints);
+  }
+  async mapPointcloud(mapId, {signal} = {}) {
+    const r = await fetch(this.base + "/maps/" + positiveId(mapId) + "/pointcloud", {
+      headers: {Authorization: "Bearer " + this.readToken}, signal, credentials: "omit"
+    });
+    if (!r.ok) throw new Error("Map download HTTP " + r.status);
+    return r.blob();
+  }
+  createTask(data, requestId) {
+    return this.request("/tasks", {method: "POST", body: data, requestId});
+  }
+  programTask(taskId, program, requestId) {
+    return this.request("/tasks/" + positiveId(taskId) + "/program", {
+      method: "PUT", body: {program}, requestId
+    });
+  }
+  runTask(taskId, requestId, data = {}) {
+    return this.request("/tasks/" + positiveId(taskId) + "/run", {method: "POST", body: data, requestId});
+  }
+  cancelTask(taskId, requestId) {
+    return this.request("/tasks/" + positiveId(taskId) + "/cancel", {method: "POST", body: {}, requestId});
+  }
+  pauseRun(runId, requestId) {
+    return this.request("/tasks/runs/" + positiveId(runId) + "/pause", {method: "POST", body: {}, requestId});
+  }
+  resumeRun(runId, requestId) {
+    return this.request("/tasks/runs/" + positiveId(runId) + "/resume", {method: "POST", body: {}, requestId});
+  }
+  watchTelemetry(onMessage, {onState = () => {}} = {}) {
+    return this.watch("telemetry", event => {
+      const message = JSON.parse(event.data);
+      if (message.type === "telemetry") onMessage(message);
+    }, onState);
+  }
+  watchVideo(image, {onState = () => {}} = {}) {
+    let objectUrl;
+    const clear = () => {
+      image.removeAttribute("src");
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = undefined;
+    };
+    const stop = this.watch("video", event => {
+      if (typeof event.data === "string") return;
+      const previous = objectUrl;
+      objectUrl = URL.createObjectURL(new Blob([event.data], {type: "image/jpeg"}));
+      image.src = objectUrl;
+      if (previous) URL.revokeObjectURL(previous);
+    }, state => {
+      if (state !== "ready") clear();
+      onState(state);
+    });
+    return () => { stop(); clear(); };
+  }
+  watch(channel, onMessage, onState) {
+    if (!this.readToken) throw new Error("Read token required");
+    let stopped = false, socket, timer, attempt = 0;
+    const connect = () => {
+      if (stopped) return;
+      const url = new URL(this.base + "/ws/" + channel);
+      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+      onState("connecting");
+      socket = new WebSocket(url);
+      socket.binaryType = "arraybuffer";
+      socket.onopen = () => socket.send(JSON.stringify({type: "auth", token: this.readToken}));
+      socket.onmessage = event => {
+        if (typeof event.data === "string") {
+          const message = JSON.parse(event.data);
+          if (message.device_id !== this.deviceId) {
+            socket.close(1000, "Device mismatch");
+            return;
+          }
+          if (message.type === "ready") { attempt = 0; onState("ready"); return; }
+        }
+        onMessage(event);
+      };
+      socket.onclose = event => {
+        onState("offline");
+        if (!stopped && ![4400,4401,4429].includes(event.code))
+          timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** attempt++));
+      };
+      socket.onerror = () => onState("offline");
+    };
+    connect();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      if (socket) { socket.onclose = null; socket.close(); }
+      onState("stopped");
+    };
+  }
 }
-$('devices').onchange=()=>{stop();$('watch').disabled=true;poll();};
-$('watch').onclick=()=>{watching=true;$('video').src=path()+'stream.mjpg?t='+Date.now();};
-$('stop').onclick=stop;
-$('video').onerror=()=>{if(watching){stop();$('detail').textContent='视频加载失败，请稍后点击观看重试。';}};
-window.addEventListener('pagehide',()=>{closed=true;++generation;clearTimeout(timer);request?.abort();stop();});
-(async()=>{
+function positiveId(value) {
+  const s = String(value);
+  if (!/^[1-9][0-9]{0,9}$/.test(s)) throw new Error("Positive task/run/map ID required");
+  return s;
+}
+
+const $=id=>document.getElementById(id);
+const put=(id,text)=>$(id).textContent=text;
+let client=null,epoch=0,stops=[],timers=new Set(),requests=new Set(),videoStop=null,cloudData=null,lastTelemetry=0;
+let videoAt=0,cloudAt=0;
+const labels={connecting:'正在连接',ready:'已连接',offline:'连接断开或认证失败',stopped:'已停止'};
+function clearPose(){
+ for(const id of ['battery','frame','localization','updated','x','y','z','roll','pitch','yaw'])put(id,'—');
+ put('charging','数据不可用');put('poseState','数据不可用');put('map','状态不可用');
+ put('coordinateNotice','没有新鲜位姿数据');put('poseRaw','数据不可用');
+}
+function stopVideo(){
+ if(videoStop)videoStop();videoStop=null;videoAt=0;$('video').removeAttribute('src');
+ put('videoToggle','观看视频');put('videoNote','点击观看视频');put('videoState','视频已停止');
+}
+function disconnect(){
+ ++epoch;client=null;lastTelemetry=0;stops.splice(0).forEach(fn=>fn());timers.forEach(clearTimeout);timers.clear();
+ requests.forEach(c=>c.abort());requests.clear();stopVideo();cloudData=null;cloudAt=0;drawCloud();
+ clearPose();put('status','未连接');put('deviceLabel','未连接设备');put('cloudNote','连接后加载点云');
+ put('cloudState','等待数据');put('taskState','未连接');put('tasks','');put('run','等待数据');$('disconnect').disabled=true;
+}
+async function request(path,gen){
+ const controller=new AbortController();requests.add(controller);
+ const timeout=setTimeout(()=>controller.abort(),9000);
+ try{return await client.request(path,{signal:controller.signal});}
+ finally{clearTimeout(timeout);requests.delete(controller);}
+}
+function later(fn,delay,gen){if(gen===epoch){const timer=setTimeout(()=>{timers.delete(timer);fn();},delay);timers.add(timer);}}
+function number(value,digits=3){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(digits):'—';}
+function telemetry(message,gen){
+ if(gen!==epoch)return;lastTelemetry=Date.now();const c=message.channels;
+ put('updated',new Date().toLocaleTimeString());put('status','实时遥测已连接');
+ put('battery',c.battery?.available?number(c.battery.data?.data,0)+' %':'—');
+ put('charging',c.charging?.available?(c.charging.data?.data?'正在充电':'未充电'):'充电状态不可用');
+ const p=c.pose?.available?c.pose.data:null;
+ put('frame',p?.frame_id||'—');put('poseState',p?(p.map_localized?'地图位姿':'局部机身位姿'):'位姿不可用');
+ const loc=c.localization?.available?c.localization.data:null;
+ put('localization',loc?(loc.ready?'定位就绪':loc.phase==='localizing'?'正在定位':loc.phase||'未知'):'—');
+ put('map',loc?.map_id!=null?'地图 ID：'+loc.map_id:'地图状态不可用');
+ const position=p?.position||p?.pose?.position||p;
+ for(const axis of ['x','y','z'])put(axis,number(position?.[axis]));
+ for(const axis of ['roll','pitch','yaw'])put(axis,p?.source==='tf'?number(p[axis]*180/Math.PI,2):'—');
+ put('coordinateNotice',p?(p.map_localized?'已提供地图位姿。':'局部坐标：尚未定位到场地地图，不能当作地图绝对位置。'):'位姿数据不可用');
+ put('poseRaw',JSON.stringify({pose:p,localization:loc},null,2));
+}
+async function pollCloud(gen){
  try{
-  const r=await fetch('./devices.json',{cache:'no-store'});if(!r.ok)throw new Error('设备列表读取失败');
-  const devices=await r.json();
-  for(const d of devices){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;$('devices').append(o);}
-  if(!devices.length){$('status').textContent='尚未登记设备';return;}
-  if(!closed)poll();
- }catch(e){$('status').textContent=e.message;}
+  const response=await request('/pointcloud?max_points=5000',gen);if(gen!==epoch)return;
+  cloudData=response.data;cloudAt=Date.now();put('cloudNote','');
+  put('cloudState',(cloudData.returned_points??cloudData.points?.length??0)+' 点 · '+cloudData.frame_id+' · '+new Date().toLocaleTimeString());
+  drawCloud();
+ }catch(e){if(gen!==epoch)return;cloudData=null;drawCloud();put('cloudNote','点云不可用');put('cloudState','读取失败：'+e.message);}
+ later(()=>pollCloud(gen),2000,gen);
+}
+function nativeData(response){const d=response.data;return d&&Object.hasOwn(d,'code')?d.data:d;}
+async function pollTasks(gen){
+ const results=await Promise.allSettled([request('/tasks',gen),request('/tasks/runs/current',gen)]);
+ if(gen!==epoch)return;
+ const [tasks,run]=results;
+ if(tasks.status==='fulfilled'){
+  const d=nativeData(tasks.value),list=Array.isArray(d)?d:(d?.tasks||d?.items||[]);
+  put('tasks','');for(const task of list){const el=document.createElement('div');el.className='task';el.textContent='#'+(task.id??task.task_id??'—')+' · '+(task.name||task.title||'未命名任务');$('tasks').append(el);}
+  put('taskState',list.length?'已读取 '+list.length+' 个任务 · '+new Date().toLocaleTimeString():'暂无已保存任务');
+ }else{put('tasks','');put('taskState','任务列表不可用：'+tasks.reason.message);}
+ if(run.status==='fulfilled'){const d=nativeData(run.value);put('run',d?JSON.stringify(d,null,2):'当前无运行任务');}
+ else put('run','读取失败：'+run.reason.message);
+ later(()=>pollTasks(gen),10000,gen);
+}
+function drawCloud(){
+ const canvas=$('cloud'),r=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+ canvas.width=Math.max(1,r.width*ratio);canvas.height=Math.max(1,r.height*ratio);
+ const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);const w=r.width,h=r.height;
+ ctx.fillStyle='#080e17';ctx.fillRect(0,0,w,h);
+ if(!cloudData?.points?.length)return;
+ const axis=$('projection').value==='xy'?1:2;
+ const points=cloudData.points.filter(p=>p.length>=3&&p.every(Number.isFinite));
+ if(!points.length)return;
+ let span=1;for(const p of points)span=Math.max(span,Math.abs(p[0]),Math.abs(p[axis]));
+ const scale=(Math.min(w,h)-40)/(2*span);
+ ctx.strokeStyle='#233348';ctx.beginPath();ctx.moveTo(w/2,10);ctx.lineTo(w/2,h-10);ctx.moveTo(10,h/2);ctx.lineTo(w-10,h/2);ctx.stroke();
+ for(const p of points){ctx.fillStyle='hsl('+Math.max(25,Math.min(200,160-p[2]*20))+' 75% 62%)';ctx.fillRect(w/2+p[0]*scale,h/2-p[axis]*scale,2,2);}
+ ctx.fillStyle='#a5bbd1';ctx.font='12px system-ui';ctx.fillText('中心为雷达原点 · 半径 '+span.toFixed(1)+' m',12,h-12);
+}
+$('connect').onclick=async()=>{
+ const token=$('token').value.trim();if(!token){put('status','请先输入只读密钥或导入接入文件');return;}
+ disconnect();const gen=epoch;client=new RobotClient({baseUrl:location.origin,deviceId:$('devices').value,readToken:token});
+ put('status','正在验证设备密钥…');
+ try{await request('/capabilities',gen);if(gen!==epoch)return;}
+ catch(e){if(gen===epoch){disconnect();put('status','连接失败：'+e.message);}return;}
+ $('token').value='';$('disconnect').disabled=false;put('deviceLabel','设备 ID：'+client.deviceId);
+ stops.push(client.watchTelemetry(m=>telemetry(m,gen),{onState:state=>{if(gen===epoch){put('status','遥测：'+labels[state]);if(state!=='ready'){lastTelemetry=0;clearPose();}}}}));
+ pollCloud(gen);pollTasks(gen);
+};
+$('disconnect').onclick=disconnect;
+$('devices').onchange=()=>{disconnect();$('token').value='';};
+$('videoToggle').onclick=()=>{
+ if(videoStop){stopVideo();return;}const gen=epoch;
+ put('videoToggle','停止视频');put('videoNote','正在连接视频…');videoAt=Date.now();
+ if(client){
+  videoStop=client.watchVideo($('video'),{onState:state=>{if(gen===epoch){put('videoState','视频：'+labels[state]);if(state!=='ready')put('videoNote',labels[state]);}}});
+ }else{
+  $('video').src='./dogs/'+encodeURIComponent($('devices').value)+'/stream.mjpg?t='+Date.now();
+  videoStop=()=>{};put('videoState','正在使用公开视频通道');
+ }
+};
+$('video').onload=()=>{videoAt=Date.now();put('videoNote','');put('videoState','视频帧已更新');};
+$('video').onerror=()=>{put('videoNote','视频不可用');put('videoState','视频读取失败，请停止后重试');};
+$('projection').onchange=drawCloud;window.addEventListener('resize',drawCloud);
+$('accessFile').onchange=async event=>{
+ try{const file=event.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
+  const id=d.device_id||d.deviceId||new URL(d.base_url).pathname.split('/').filter(Boolean).at(-1);
+  if(![...$('devices').options].some(o=>o.value===id))throw new Error('接入文件中的设备未登记');
+  if(typeof d.read_token!=='string'||!d.read_token)throw new Error('文件缺少 read_token');
+  disconnect();$('devices').value=id;$('token').value=d.read_token;put('status','接入文件已读取，点击“连接设备”');
+ }catch(e){put('status','导入失败：'+e.message);}finally{event.target.value='';}
+};
+setInterval(()=>{
+ if(lastTelemetry&&Date.now()-lastTelemetry>4000){lastTelemetry=0;clearPose();put('status','遥测已过期，等待新数据');}
+ if(cloudAt&&Date.now()-cloudAt>12000){cloudAt=0;cloudData=null;drawCloud();put('cloudNote','点云已过期');}
+ if(client&&videoStop&&videoAt&&Date.now()-videoAt>10000){$('video').removeAttribute('src');put('videoNote','等待新视频帧');}
+},1000);
+window.addEventListener('pagehide',disconnect);
+(async()=>{
+ try{const r=await fetch('./devices.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
+  for(const d of await r.json()){const o=document.createElement('option');o.value=d.id;o.textContent=d.name+' · '+d.id;$('devices').append(o);}
+  $('connect').disabled=!$('devices').options.length;$('videoToggle').disabled=!$('devices').options.length;
+  put('status',$('devices').options.length?'请选择设备并输入只读密钥；也可单独观看视频。':'暂无登记设备');
+ }catch(e){put('status','设备列表读取失败：'+e.message);}drawCloud();
 })();
-</script></html>
+</script></body></html>
