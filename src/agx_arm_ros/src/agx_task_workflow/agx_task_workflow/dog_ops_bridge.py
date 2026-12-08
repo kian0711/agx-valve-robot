@@ -233,13 +233,15 @@ class DogOpsBridge:
         handed_off = False
         sync_requested = False
         safety_snapshot = None
+        safety_watch = None
         try:
             while time.monotonic() < deadline:
                 self._check_recovery_session()
                 if self._recovery_cancel.is_set():
                     raise ValueError('回位已取消')
                 checked_at = time.monotonic()
-                chassis = self.chassis_state(include_battery=False)
+                chassis = (safety_watch.snapshot() if safety_watch is not None
+                           else self.chassis_state(include_battery=False))
                 safety_snapshot = (checked_at, chassis)
                 estop = chassis.get('estop') or {}
                 if (not chassis.get('connected') or not estop.get('available')
@@ -265,16 +267,18 @@ class DogOpsBridge:
                         # Direct Servo leaves the trajectory controller at its old pose.
                         # Close the gate and reseed planning only, using the existing path.
                         owner = (self.recovery.get('client'), self.recovery.get('seq'))
+                        from agx_task_workflow.return_safety import ReturnSafetyWatch
+                        safety_watch = ReturnSafetyWatch(
+                            lambda: self.chassis_state(include_battery=False), safety_snapshot)
+                        safety_watch.start()
                         def sync_guard():
                             self._check_recovery_session()
                             if (self._recovery_cancel.is_set() or not self.recovery['active']
                                     or owner != (self.recovery.get('client'), self.recovery.get('seq'))):
                                 raise ValueError('回位对齐已取消')
-                            # ROS executor callbacks must never perform chassis network I/O.
-                            # The return worker refreshes this bounded-age safety snapshot.
-                            if safety_snapshot is None or time.monotonic()-safety_snapshot[0]>.8:
-                                raise ValueError('底盘安全反馈过期，对齐已取消')
-                            state = safety_snapshot[1]
+                            # ROS callbacks only inspect a bounded-age sample. Its reader
+                            # runs independently of arm snapshots and controller alignment.
+                            state = safety_watch.snapshot()
                             estop = state.get('estop') or {}
                             if (not state.get('connected') or not estop.get('available')
                                     or estop.get('active') or (state.get('nav_serial') or {}).get('active')):
@@ -301,6 +305,8 @@ class DogOpsBridge:
                             raise ValueError('回位已取消')
                         self.recovery['timings_ms']['control_ready'] = round((time.monotonic()-started)*1000)
                         self.recovery.update(phase='planning', message='控制已就绪，正在提交回位规划')
+                        if safety_watch is not None:
+                            safety_watch.close()
                         handed_off = True
                         self._recover_arm_planned(resident=True)
                         return
@@ -311,6 +317,8 @@ class DogOpsBridge:
             _safety_logger.error('dog_ops_bridge.recovery_tick: recovery preparation failed (details omitted)')
             self.recovery.update(phase='failed', message=str(exc))
         finally:
+            if safety_watch is not None:
+                safety_watch.close()
             if not handed_off:
                 self.node.arm.recovery_active = False
                 self.recovery['active'] = False
