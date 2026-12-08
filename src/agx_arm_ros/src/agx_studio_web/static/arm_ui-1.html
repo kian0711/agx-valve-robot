@@ -54,12 +54,13 @@
 <label for="speedDeg">旋转／关节速度 <span>°/s</span><input id="speedDeg" type="number" value="3" min="0" step="any" required></label></div>
 <div class="arm-relative-actions" style="margin:16px 0;padding:12px;border:1px solid #d2d2d7;border-radius:12px">
 <strong>相对运动 · 底座坐标系</strong>
-<p class="hint">从当前实测位姿开始：绕 Z 轴保持末端位置，沿 X 前进保持姿态。点击确认后完整执行，可随时停止。</p>
+<p class="hint">从当前实测位姿开始：绕 X 轴保持末端位置，沿 X 前进保持姿态。点击确认后完整执行，可随时停止。</p>
 <div class="toolbar">
-<button id="relativeZ90" type="button" onclick="armRelative('relative_base_z90')" disabled>绕 Z 轴 +90°</button>
-<button id="relativeX15" type="button" onclick="armRelative('relative_base_x15')" disabled>沿 X 轴 +15 mm</button>
+<button id="relativeX90" type="button" onclick="armRelative('relative_base_x90')" disabled>绕 X 轴 +90°</button>
+<label>前进距离（mm） <input id="relativeDistance" type="number" min="0.1" max="100" step="any" value="15" required style="width:110px"></label>
+<button id="relativeXAdvance" type="button" onclick="armRelative('relative_base_x')" disabled>沿 X 轴前进</button>
 <button type="button" class="emergency" onclick="armAction('stop')">停止运动</button>
-</div><p id="relativeStatus" class="hint" role="status">等待控制状态 · Z 旋转 10°/s，X 前进 5 mm/s；受模型限速约束。</p>
+</div><p id="relativeStatus" class="hint" role="status">等待控制状态 · X 旋转 10°/s，X 前进 5 mm/s；受模型限速约束。</p>
 </div>
 <details><summary class="hint">规划预览步长</summary><div class="step-settings"><label for="stepMm">平移预览 <span>mm</span><input id="stepMm" type="number" value="2" min="0.5" max="5" step="0.5"></label>
 <label for="stepDeg">旋转预览 <span>°</span><input id="stepDeg" type="number" value="0.5" min="0.2" max="2" step="0.1"></label></div></details>
@@ -166,19 +167,35 @@ async function goValveRecognitionPosition(poseId='recognition'){
  catch(e){if(e.serverRejected)sharedRecoverySeq=null;sharedRecoveryError={pose_id:poseId,message:String(e.message||e)+(e.serverRejected?'':'；正在重新查询任务状态，请勿重复提交')};document.getElementById(statusId).textContent=sharedRecoveryError.message;}
  finally{savedPosePending=false;}
 }
-const relativeNames={'relative_base_z90':'绕底座 Z 轴 +90°','relative_base_x15':'沿底座 X 轴 +15 mm'};
+const relativeNames={'relative_base_x90':'绕底座 X 轴 +90°','relative_base_x':'沿底座 X 轴前进'};
 let relativeSession=false,relativeHeartbeatBusy=false;
+const relativeDistance=document.getElementById('relativeDistance');
+try{
+ const saved=localStorage.getItem('arm.relativeDistanceMm'),v=Number(saved);
+ if(saved!==null&&Number.isFinite(v)&&v>=.1&&v<=100)relativeDistance.value=String(v);
+}catch{}
+relativeDistance.addEventListener('change',()=>{
+ const v=Number(relativeDistance.value);
+ if(relativeDistance.checkValidity()&&Number.isFinite(v)&&v>=.1&&v<=100){
+  try{localStorage.setItem('arm.relativeDistanceMm',String(v));}catch{}
+ }
+});
+
 async function armRelative(action){
  if(!relativeNames[action])return;
  const status=document.getElementById('relativeStatus');
  const block=(relativeSession&&sharedRecoverySeq!==null?'相对动作尚未确认结束，请等待或停止':returnBlockReason());
  if(block){status.textContent=block;return;}
  if(!armData?.boot_home?.ready||armData.teach_active||armData.teach_pending){status.textContent='请等待开机准备完成并退出示教';return;}
- if(!confirm(relativeNames[action]+'：从当前实测位姿开始，确认运动空间无人无障碍、急停可用后执行。'))return;
+ const distance=action==='relative_base_x'?Number(relativeDistance.value):null;
+ if(action==='relative_base_x'&&(!relativeDistance.reportValidity()||!Number.isFinite(distance)||distance<.1||distance>100)){status.textContent='前进距离须为 0.1–100 mm';return;}
+ const name=action==='relative_base_x'?'沿底座 X 轴 +'+distance+' mm':relativeNames[action];
+ if(!confirm(name+'：从当前实测位姿开始，确认运动空间无人无障碍、急停可用后执行。'))return;
+ if(distance!==null){try{localStorage.setItem('arm.relativeDistanceMm',String(distance));}catch{}}
  relativeSession=true;savedPosePending=true;sharedRecoverySeq=++armSeq;
  sharedRecoveryError=null;lastPoseRoute='recovery';
  status.textContent='正在提交相对动作；停稳后规划，可点击停止取消';
- try{sharedRecovery=await recoveryApi('return',{pose_id:action,seq:sharedRecoverySeq,speed_deg_s:10,site_safe:true});}
+ try{sharedRecovery=await recoveryApi('return',{pose_id:action,seq:sharedRecoverySeq,speed_deg_s:10,site_safe:true,...(distance===null?{}:{distance_mm:distance})});}
  catch(e){
   if(e.serverRejected){sharedRecoverySeq=null;relativeSession=false;}
   sharedRecoveryError={pose_id:action,message:String(e.message||e)+(e.serverRejected?'':'；等待状态确认，请勿重复执行')};
@@ -188,7 +205,8 @@ async function armRelative(action){
 setInterval(async()=>{
  const status=document.getElementById('relativeStatus');
  const block=(relativeSession&&sharedRecoverySeq!==null)||returnBlockReason()||!armData?.boot_home?.ready||armData?.teach_active||armData?.teach_pending;
- for(const id of ['relativeZ90','relativeX15'])document.getElementById(id).disabled=!!block;
+ for(const id of ['relativeX90','relativeXAdvance'])document.getElementById(id).disabled=!!block;
+ relativeDistance.disabled=!!block;
  if(relativeNames[sharedRecoveryError?.pose_id])status.textContent=sharedRecoveryError.message;
  else if(relativeNames[sharedRecovery.pose_id])status.textContent=humanizeArmReason(sharedRecovery.message);
  if(!relativeSession||sharedRecoverySeq===null||relativeHeartbeatBusy)return;

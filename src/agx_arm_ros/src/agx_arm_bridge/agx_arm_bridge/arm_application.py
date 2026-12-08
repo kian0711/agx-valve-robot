@@ -167,8 +167,8 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
             if data.get('client')!='dog_ops_recovery' or not self.recovery_active:
                 raise ValueError('相对快捷运动必须经统一恢复会话提交')
             from agx_arm_bridge.relative_shortcuts import shortcut_target
-            target,duration,waypoints=shortcut_target(position,quaternion,shortcut)
-            tolerance=.002
+            target,duration,waypoints=shortcut_target(position,quaternion,shortcut,data.get('distance_mm'))
+            tolerance=min(.002,max(.00005,float(data['distance_mm'])/4000.)) if shortcut=='relative_base_x' else .002
         else:
             if data.get('coordinate_mode')!='absolute':
                 raise ValueError('XYZ 已改为末端绝对位置，请刷新页面后重试')
@@ -179,7 +179,7 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
         self.preview_desired_duration=duration
         self.xyz_operation={'phase':'planning','seq':self.xyz_seq,'target':target,'speed_mm_s':float(data['speed_mm_s']),
                             'message':'正在规划完整相对路径' if shortcut else '正在规划 XYZ 合成直线路径',
-                            'shortcut':shortcut,'client':self.xyz_client}
+                            'shortcut':shortcut,'client':self.xyz_client,'position_tolerance':tolerance}
         command={'seq':self.xyz_seq,'target':target}
         if waypoints:command['waypoints']=[self._target_pose(p).pose for p in waypoints]
         self.plan_target(command)

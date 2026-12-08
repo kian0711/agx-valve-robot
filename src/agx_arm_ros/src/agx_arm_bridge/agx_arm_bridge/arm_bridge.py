@@ -480,10 +480,10 @@ class Bridge(Node):
         if not getattr(self, 'xyz_active', False) and not (
                 self.hold_active and self.hold_axis < 3) and distance > 0.0501:
             raise ValueError("单次点动目标超过 50 mm，请分步移动")
-        bounded_z_shortcut = (getattr(self,'xyz_active',False)
-            and getattr(self,'xyz_operation',{}).get('shortcut')=='relative_base_z90'
+        bounded_x_shortcut = (getattr(self,'xyz_active',False)
+            and getattr(self,'xyz_operation',{}).get('shortcut')=='relative_base_x90'
             and angle <= math.radians(90.1))
-        if angle > math.radians(15.1) and not bounded_z_shortcut and not (
+        if angle > math.radians(15.1) and not bounded_x_shortcut and not (
                 self.hold_active and self.hold_axis >= 3):
             raise ValueError("单次目标姿态变化超过 15°，请分步移动")
         pose = PoseStamped()
@@ -778,9 +778,9 @@ class Bridge(Node):
                 from agx_arm_bridge.xyz_move import xyz_joint_velocity_limits
                 validate_xyz_joint_path(trajectory, JOINT_LIMITS, self.xyz_sample_step, xyz_joint_velocity_limits(), enforce_sample_jump=False)
                 from agx_arm_bridge.xyz_path_geometry import validate_tcp_interpolation
-                if self.xyz_operation.get('shortcut')=='relative_base_z90':
-                    from agx_arm_bridge.relative_shortcuts import validate_z_path
-                    report=validate_z_path(trajectory,target,self._planning_urdf)
+                if self.xyz_operation.get('shortcut')=='relative_base_x90':
+                    from agx_arm_bridge.relative_shortcuts import validate_x_path
+                    report=validate_x_path(trajectory,target,self._planning_urdf)
                 else:
                     report=validate_tcp_interpolation(trajectory,target,self._planning_urdf)
                 self.xyz_operation.update(path_validation=report)

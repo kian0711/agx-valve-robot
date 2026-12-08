@@ -141,7 +141,7 @@ class DogOpsWeb:
                 raise WorkflowError('请先停止任务队列和当前作业再恢复')
             options = {'return_only': True} if parts[-1] == 'return' else ({'align_only':True} if parts[-1]=='control' else {})
             return self.bridge.recover_arm(speed_deg_s=data.get('speed_deg_s',9.),pose_id=data.get('pose_id','initial'),
-                                          client=None if parts[-1]=='control' else data.get('client'),seq=None if parts[-1]=='control' else data.get('seq'), **options)
+                                          client=None if parts[-1]=='control' else data.get('client'),seq=None if parts[-1]=='control' else data.get('seq'), distance_mm=data.get('distance_mm'), **options)
         if parts == ['recovery', 'heartbeat']:
             return self.bridge.recovery_heartbeat(data.get('client'),data.get('seq'))
         if parts == ['recovery', 'stop']:

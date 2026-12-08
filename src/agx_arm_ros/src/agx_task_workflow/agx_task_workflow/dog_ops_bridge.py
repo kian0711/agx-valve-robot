@@ -96,7 +96,7 @@ class DogOpsBridge:
         return {**result, 'target_reached':reached, 'boot_home':gate, 'travel_ready': status.get('travel_ready'),
                 'execution_ready': status.get('execution_ready'), 'alarms': reasons}
 
-    def recover_arm(self, speed_deg_s=9., pose_id='initial', client=None, seq=None, *, return_only=False, align_only=False):
+    def recover_arm(self, speed_deg_s=9., pose_id='initial', client=None, seq=None, *, distance_mm=None, return_only=False, align_only=False):
         from agx_studio_common.speed_limits import requested_speed
         speed_deg_s=requested_speed(speed_deg_s)
         from agx_arm_bridge.saved_pose import select_pose
@@ -108,6 +108,10 @@ class DogOpsBridge:
             from agx_studio_common.boot_gate import require_boot_home
             require_boot_home()
             pose_name,target=SHORTCUTS[pose_id],None
+            if pose_id=='relative_base_x':
+                from agx_arm_bridge.relative_shortcuts import validate_distance
+                distance_mm=validate_distance(distance_mm)
+                pose_name=f'沿底座 X 轴 +{distance_mm:g} mm'
             speed_deg_s=10.
         else:
             pose_id,pose_name,target=select_pose({'pose_id':pose_id},JOINT_LIMITS)
@@ -195,7 +199,8 @@ class DogOpsBridge:
             self._recovery_target=target
             self._recovery_seen=time.monotonic()
             self.recovery = {'active': True, 'phase': 'recovering', 'pose_id':pose_id, 'name':pose_name,
-                             'client':client,'seq':seq,'message': '正在恢复控制并回到'+pose_name, 'speed_deg_s':speed_deg_s}
+                             'client':client,'seq':seq,'message': '正在恢复控制并回到'+pose_name, 'speed_deg_s':speed_deg_s,
+                             'distance_mm':distance_mm if pose_id=='relative_base_x' else None}
             if align_only:
                 self._recovery_target=None
                 self.recovery.update(pose_id='control_ready',name='恢复控制',message='正在受控内收并恢复当前位置控制，不执行完整回位')
