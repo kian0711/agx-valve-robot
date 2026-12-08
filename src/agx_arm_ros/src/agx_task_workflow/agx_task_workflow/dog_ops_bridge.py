@@ -101,7 +101,16 @@ class DogOpsBridge:
         speed_deg_s=requested_speed(speed_deg_s)
         from agx_arm_bridge.saved_pose import select_pose
         from agx_arm_bridge.arm_bridge import JOINT_LIMITS
-        pose_id,pose_name,target=select_pose({'pose_id':pose_id},JOINT_LIMITS)
+        from agx_arm_bridge.relative_shortcuts import SHORTCUTS
+        if pose_id in SHORTCUTS:
+            if not return_only or align_only:
+                raise ValueError('相对动作只能由已确认的手动会话执行')
+            from agx_studio_common.boot_gate import require_boot_home
+            require_boot_home()
+            pose_name,target=SHORTCUTS[pose_id],None
+            speed_deg_s=10.
+        else:
+            pose_id,pose_name,target=select_pose({'pose_id':pose_id},JOINT_LIMITS)
         if client is not None and (not isinstance(client,str) or not 1<=len(client)<=100 or isinstance(seq,bool) or not isinstance(seq,int) or seq<0):
             raise ValueError('恢复会话无效')
         if return_only and client is None:
@@ -210,6 +219,10 @@ class DogOpsBridge:
         if client is not None and seq<=self._recovery_cancelled.get(client,-1):
             self._recovery_cancel.set()
             raise ValueError('本次回位已取消')
+        from agx_arm_bridge.relative_shortcuts import SHORTCUTS
+        if self.recovery.get('pose_id') in SHORTCUTS and time.monotonic()-self._recovery_seen>1.5:
+            self._recovery_cancel.set()
+            raise ValueError('相对运动操作端断联，已取消')
         # Accepted automatic returns are owned by the backend. Explicit stop,
         # feedback, chassis/estop checks and execution deadlines still apply.
 
@@ -408,7 +421,12 @@ class DogOpsBridge:
                     return
             self.recovery['message'] = '正在规划并执行回到'+self.recovery.get('name','初始位置')+'，等待真实关节到位'
             if resident:
-                self._retract_process = ResidentReturn(self.node.arm, self.recovery.get('pose_id','initial'), self.recovery.get('speed_deg_s',9.), self.recovery)
+                from agx_arm_bridge.relative_shortcuts import SHORTCUTS, ResidentShortcut
+                action=self.recovery.get('pose_id','initial')
+                if action in SHORTCUTS:
+                    self._retract_process=ResidentShortcut(self.node.arm,action,self.recovery)
+                else:
+                    self._retract_process = ResidentReturn(self.node.arm, action, self.recovery.get('speed_deg_s',9.), self.recovery)
                 self.recovery['timings_ms']['plan_submitted'] = round((time.time()-self.recovery['received_at'])*1000)
             else:
                 self._launch_return(log_path,self.recovery.get('speed_deg_s',9.),self.recovery.get('pose_id','initial'))
@@ -421,10 +439,13 @@ class DogOpsBridge:
                 if not s.get('connected') or (s.get('nav_serial') or {}).get('active') or not (s.get('estop') or {}).get('available') or (s.get('estop') or {}).get('active'):
                     raise ValueError('底盘连接、导航或急停状态变化，恢复停止')
             if self._retract_process.returncode:
-                raise ValueError('归位单元失败，请查看对应 systemd journal')
+                raise ValueError(getattr(self._retract_process,'message','') or '归位单元失败，请查看对应 systemd journal')
             s = self.arm_status()
             t=s.get('telemetry') or {};actual=t.get('joints') or {}
-            if (not t.get('fresh') or not s.get('execution_ready') or s.get('fault_code')
+            if self._recovery_target is None:
+                if not self._retract_process.verified(s):
+                    raise ValueError('相对动作结束，但真实 TCP 未通过到位核验')
+            elif (not t.get('fresh') or not s.get('execution_ready') or s.get('fault_code')
                     or any(k not in actual or abs(actual[k]-v)>math.radians(.15) for k,v in self._recovery_target.items())):
                 raise ValueError('回位程序结束，但所选目标的真实关节或执行状态未通过核验')
             self.recovery.update(phase='done', message='已核验到达'+self.recovery.get('name','初始位置')+'；不会自动继续其他任务')

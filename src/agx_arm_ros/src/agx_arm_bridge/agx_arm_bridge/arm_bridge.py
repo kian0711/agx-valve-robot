@@ -480,7 +480,10 @@ class Bridge(Node):
         if not getattr(self, 'xyz_active', False) and not (
                 self.hold_active and self.hold_axis < 3) and distance > 0.0501:
             raise ValueError("单次点动目标超过 50 mm，请分步移动")
-        if angle > math.radians(15.1) and not (
+        bounded_z_shortcut = (getattr(self,'xyz_active',False)
+            and getattr(self,'xyz_operation',{}).get('shortcut')=='relative_base_z90'
+            and angle <= math.radians(90.1))
+        if angle > math.radians(15.1) and not bounded_z_shortcut and not (
                 self.hold_active and self.hold_axis >= 3):
             raise ValueError("单次目标姿态变化超过 15°，请分步移动")
         pose = PoseStamped()
@@ -725,7 +728,7 @@ class Bridge(Node):
                     self.hold_step_deg = max(self.hold_min_step_deg, self.hold_step_deg / 2.0)
                     self._plan_hold_trajectory()
                     return
-            if result.error_code.val != 1 or (result.fraction < 0.999 and not self.hold_terminal_segment):
+            if result.error_code.val != 1 or (result.fraction < 0.999 and not (is_hold and self.hold_terminal_segment)):
                 raise ValueError(f"直线路径未全部可达（比例 {result.fraction:.2f}，错误码 {result.error_code.val}）")
             if not trajectory.points:
                 raise ValueError("MoveIt 返回空轨迹")
@@ -775,7 +778,11 @@ class Bridge(Node):
                 from agx_arm_bridge.xyz_move import xyz_joint_velocity_limits
                 validate_xyz_joint_path(trajectory, JOINT_LIMITS, self.xyz_sample_step, xyz_joint_velocity_limits(), enforce_sample_jump=False)
                 from agx_arm_bridge.xyz_path_geometry import validate_tcp_interpolation
-                report=validate_tcp_interpolation(trajectory,target,self._planning_urdf)
+                if self.xyz_operation.get('shortcut')=='relative_base_z90':
+                    from agx_arm_bridge.relative_shortcuts import validate_z_path
+                    report=validate_z_path(trajectory,target,self._planning_urdf)
+                else:
+                    report=validate_tcp_interpolation(trajectory,target,self._planning_urdf)
                 self.xyz_operation.update(path_validation=report)
             display = DisplayTrajectory()
             display.model_id = "agx_arm"

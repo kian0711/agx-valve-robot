@@ -159,17 +159,30 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
         if execute and not self.workflow_sample()['execution_ready']:
             raise ValueError('请先点击“一键启动 · 准备执行”，确认机械臂已使能')
         pose=self.tcp.pose
-        if data.get('coordinate_mode')!='absolute':
-            raise ValueError('XYZ 已改为末端绝对位置，请刷新页面后重试')
-        target,duration,tolerance=xyz_absolute_target([pose.position.x,pose.position.y,pose.position.z],
-            [pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w],data['target_mm'],data['speed_mm_s'])
+        position=[pose.position.x,pose.position.y,pose.position.z]
+        quaternion=[pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w]
+        shortcut=data.get('shortcut') if data.get('coordinate_mode')=='shortcut' else None
+        waypoints=[]
+        if shortcut is not None:
+            if data.get('client')!='dog_ops_recovery' or not self.recovery_active:
+                raise ValueError('相对快捷运动必须经统一恢复会话提交')
+            from agx_arm_bridge.relative_shortcuts import shortcut_target
+            target,duration,waypoints=shortcut_target(position,quaternion,shortcut)
+            tolerance=.002
+        else:
+            if data.get('coordinate_mode')!='absolute':
+                raise ValueError('XYZ 已改为末端绝对位置，请刷新页面后重试')
+            target,duration,tolerance=xyz_absolute_target(position,quaternion,data['target_mm'],data['speed_mm_s'])
         self.owner=self.xyz_client=str(data['client']);self.xyz_seq=int(data['seq'])
         self.xyz_active=True;self.xyz_execute=execute;self.xyz_heartbeat_at=time.monotonic()
         self.xyz_position_tolerance=tolerance;self.joint_verify_target=None
         self.preview_desired_duration=duration
         self.xyz_operation={'phase':'planning','seq':self.xyz_seq,'target':target,'speed_mm_s':float(data['speed_mm_s']),
-                            'message':'正在规划 XYZ 合成直线路径'}
-        self.plan_target({'seq':self.xyz_seq,'target':target})
+                            'message':'正在规划完整相对路径' if shortcut else '正在规划 XYZ 合成直线路径',
+                            'shortcut':shortcut,'client':self.xyz_client}
+        command={'seq':self.xyz_seq,'target':target}
+        if waypoints:command['waypoints']=[self._target_pose(p).pose for p in waypoints]
+        self.plan_target(command)
 
     def _plan_result(self,future,seq,target,generation):
         super()._plan_result(future,seq,target,generation)
