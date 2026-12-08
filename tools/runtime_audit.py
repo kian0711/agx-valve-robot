@@ -79,7 +79,7 @@ def inventory(root=ROOT):
                 records[relative] = {'source': digest(path), 'installed': actual}
                 if records[relative]['source'] != actual:
                     issues.append('source/install mismatch: ' + relative)
-    for folder in ('deploy/boot', 'tools'):
+    for folder in ('deploy/boot', 'deploy/hardware', 'tools'):
         for path in sorted((root / folder).glob('*')):
             if path.is_file() and path.suffix in ('.py', '.sh'):
                 records[str(path.relative_to(root))] = {'source': digest(path)}

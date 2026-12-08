@@ -42,6 +42,14 @@ function mount(){
  const metrics=make('dl','mission-metrics');const refs={};
  for(const [key,label] of [['arm','机械臂状态'],['gripper','夹爪开口'],['home','开机回位'],['control','规划就绪'],['fresh','反馈状态'],['owner','点动会话'],['stop','停止状态']]){metrics.append(make('dt','',label));refs[key]=make('dd','','读取中');metrics.append(refs[key]);}summary.append(metrics);
  const note=make('p','mission-update','等待设备反馈');note.setAttribute('role','status');summary.append(note);
+ const usbNotice=make('p','mission-update');usbNotice.setAttribute('role','alert');usbNotice.hidden=true;summary.append(usbNotice);
+ const checkUsb=async()=>{
+  try{const r=await fetch('/api/runtime-health',{cache:'no-store',signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error();
+   const h=await r.json(),u=h.usb;usbNotice.hidden=u?.state==='healthy';
+   usbNotice.textContent=u?.reason||'USB 监测未就绪';usbNotice.style.color=u?.state==='blocked'?'#b42318':'#856404';
+  }catch{usbNotice.hidden=false;usbNotice.textContent='设备状态读取失败，请检查连接';}
+ };
+ checkUsb();setInterval(checkUsb,5000);
  const healthButton=make('button','','健康检查');healthButton.type='button';healthButton.className='secondary';
  const healthText=make('pre','mission-health');healthText.style.cssText='white-space:pre-wrap;font-size:12px;max-width:100%';healthText.hidden=true;
  healthButton.addEventListener('click',async()=>{healthButton.disabled=true;healthText.hidden=false;healthText.textContent='检查中…';
@@ -49,6 +57,7 @@ function mount(){
    const h=await r.json();healthText.textContent=[
     '反馈：'+(h.feedback_fresh?'实时':'过期')+' · 故障：'+(h.arm_fault??'未知'),
     '开机回位：'+(h.boot_ready?'已核验':'未完成'),
+    'USB/CAN：'+(h.usb?.reason||'监测未就绪'),
     '夹爪：'+(h.gripper_fresh?'实时':'过期')+' / '+(h.gripper_width_mm??'—')+' mm',
     '可用内存：'+h.available_mb+' MB · 1分钟负载：'+h.load_1m,
     '预览编码上限：'+h.preview.max_hz+' 帧/秒',
