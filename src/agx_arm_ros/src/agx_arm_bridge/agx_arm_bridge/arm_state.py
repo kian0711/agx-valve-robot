@@ -9,7 +9,7 @@ from agx_studio_common.boot_gate import boot_status
 _safety_logger = logging.getLogger('valve_detector.safety.agx_arm_bridge.arm_state')
 
 @snapshot_boundary
-def snapshot(self):
+def snapshot(self, *, jog_only=False):
     fresh = time.monotonic()-self.tcp_at < .8 and time.monotonic()-self.joints_at < .8
     reason = ''
     try:
@@ -34,7 +34,7 @@ def snapshot(self):
         self.teach_recovering = False
     elif self.teach_recovering and not self.teach_active:
         reason = '恢复微调中：' + reason
-    segments = self.geometry()
+    segments = None if jog_only else self.geometry()
     display = dict(self.telemetry, fresh=fresh, arm_status=self.status.arm_status if self.status is not None and time.monotonic()-self.status_at<.8 else None)
     if self.teach_active:
         display.update(joints=self.leader_angles, p=None, q=None, fresh=False)
@@ -58,6 +58,8 @@ def snapshot(self):
     jog_reason = cartesian_reason
     if not home['ready']:
         jog_reason = '开机回位未完成：'+home['message']+'；请先点击“一键机械臂回初始位置”'
+    if jog_only:
+        return _jog_snapshot(self, display, home, mode, mode_fresh, jog_reason)
     vector = getattr(self, 'joystick_vector', None)
     session_state = 'idle'
     if getattr(self, 'stop_verifying', False):
@@ -96,3 +98,24 @@ def snapshot(self):
             'enabled_result': self.enabled_result, 'segments': segments,
             'transforms': self.link_transforms, 'model_source': self.model_source,
             'model_error': self.model_error, 'jog_ready': not jog_reason, 'jog_reason': jog_reason}
+
+
+def _jog_snapshot(self, display, home, mode, mode_fresh, jog_reason):
+    """Small control projection, independent of full display/session reports."""
+    vector = getattr(self, 'joystick_vector', None)
+    session_state = 'idle'
+    if getattr(self, 'stop_verifying', False):
+        session_state = 'stopping'
+    elif getattr(self, 'hold_active', False):
+        if getattr(self, 'continuous_starting', False):
+            session_state = 'starting'
+        elif getattr(self, 'continuous_active', False):
+            session_state = 'active'
+    session = dict(client=getattr(self, 'owner', None), seq=getattr(self, 'hold_seq', None),
+                   space=vector[0] if vector else None, state=session_state)
+    return {'telemetry': {k:display.get(k) for k in
+                         ('fresh','error','arm_status','stop_pending')},
+            'event': self.event, 'jog_session': session,
+            'boot_home': home, 'control_mode': mode,
+            'control_mode_fresh': mode_fresh,
+            'jog_ready': not jog_reason, 'jog_reason': jog_reason}

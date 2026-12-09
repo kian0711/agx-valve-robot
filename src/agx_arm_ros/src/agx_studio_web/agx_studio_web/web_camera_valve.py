@@ -605,7 +605,9 @@ class ValveWebNode(Node):
                     return
                 if path == '/api/runtime-health':
                     self._json(runtime_health(node.arm.snapshot(), node._preview_budget.snapshot())); return
-                if path == '/api/arm/status': self._json(node.arm.snapshot()); return
+                if path == '/api/arm/status':
+                    jog_only = parse_qs(urlparse(self.path).query).get('view') == ['jog']
+                    self._json(node.arm.snapshot(jog_only=jog_only)); return
                 if path == '/api/ui-error': self._json(node._ui_error); return
                 if path == '/api/arm/model':
                     self._json({'source': node.arm.model_source, 'visuals': node.arm.visuals, 'error': node.arm.model_error}); return

@@ -372,8 +372,8 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
         self.link_transforms = self.model_view.link_transforms
         return segments
 
-    def snapshot(self):
-        return snapshot_state(self)
+    def snapshot(self, *, jog_only=False):
+        return snapshot_state(self, jog_only=jog_only)
 
     def at_initial_position(self):
         if not self.initial_joints:
