@@ -168,7 +168,7 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
                 raise ValueError('相对快捷运动必须经统一恢复会话提交')
             from agx_arm_bridge.relative_shortcuts import shortcut_target
             target,duration,waypoints=shortcut_target(position,quaternion,shortcut,data.get('distance_mm'))
-            tolerance=min(.002,max(.00005,float(data['distance_mm'])/4000.)) if shortcut=='relative_base_x' else .002
+            tolerance=min(.002,max(.00005,float(data['distance_mm'])/4000.)) if shortcut in ('relative_base_x','relative_base_x_back') else .002
         else:
             if data.get('coordinate_mode')!='absolute':
                 raise ValueError('XYZ 已改为末端绝对位置，请刷新页面后重试')

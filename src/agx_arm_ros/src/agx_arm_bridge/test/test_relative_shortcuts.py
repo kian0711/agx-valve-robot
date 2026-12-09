@@ -192,3 +192,33 @@ def test_small_distance_requires_correspondingly_small_arrival_error():
     assert process.poll() is None
     snapshot['telemetry']['p']=[.0001,0,0]
     assert process.poll()==0
+
+@pytest.mark.parametrize('distance',[.1,5,15,100])
+def test_backward_is_negative_base_x_with_positive_duration(distance):
+    q=R.from_euler('xyz',[.8,.6,1.2]).as_quat().tolist()
+    result,duration,points=shortcut_target([.2,-.1,.3],q,'relative_base_x_back',distance)
+    assert result['p']==pytest.approx([.2-distance/1000.,-.1,.3])
+    assert result['q']==pytest.approx(q)
+    assert duration==distance/5. and not points
+
+@pytest.mark.parametrize('distance',[None,True,-1,0,100.001,float('nan'),float('inf')])
+def test_backward_rejects_invalid_distance(distance):
+    with pytest.raises(ValueError):
+        shortcut_target([0,0,0],[0,0,0,1],'relative_base_x_back',distance)
+
+def test_negative_x_rotation_is_base_axis_and_round_trips():
+    initial=R.from_euler('xyz',[.8,.6,1.2])
+    result,duration,points=shortcut_target([.2,.1,.3],initial.as_quat(),'relative_base_x_minus90')
+    assert duration==9. and len(points)==45
+    for i,point in enumerate(points,1):
+        expected=R.from_rotvec([-math.radians(i*2),0,0])*initial
+        assert (expected.inv()*R.from_quat(point['q'])).magnitude()<1e-12
+        assert point['p']==[.2,.1,.3]
+    validate_x_path(path(range(0,-91,-2)),result,MODEL,direction=-1)
+    restored,_,_=shortcut_target(result['p'],result['q'],'relative_base_x90')
+    assert (initial.inv()*R.from_quat(restored['q'])).magnitude()<1e-12
+
+@pytest.mark.parametrize('angles',[[0,30,90],[0,-40,-20,-90],[0,-91,-90],[0,-20,-40]])
+def test_negative_rotation_rejects_wrong_direction_reversal_and_partial(angles):
+    result,_,_=shortcut_target([.2,.1,.3],R.from_euler('xyz',[.8,.6,1.2]).as_quat(),'relative_base_x_minus90')
+    with pytest.raises(ValueError):validate_x_path(path(angles),result,MODEL,direction=-1)

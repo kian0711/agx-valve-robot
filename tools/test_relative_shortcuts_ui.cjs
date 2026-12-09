@@ -8,10 +8,10 @@ assert(!html.includes('relative_base_z90')&&!html.includes('relative_base_x15'))
 const start=html.indexOf('const relativeNames='),end=html.indexOf("window.addEventListener('keydown'",start);
 assert(start>=0&&end>start);
 function fixture(saved='37.5'){
- const nodes=Object.fromEntries(['relativeX90','relativeXAdvance','relativeStatus','relativeDistance'].map(id=>[id,{disabled:false,textContent:'',value:'15',
+ const nodes=Object.fromEntries(['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack','relativeStatus','relativeDistance','relativeBackDistance'].map(id=>[id,{disabled:false,textContent:'',value:'15',
   checkValidity(){const n=Number(this.value);return this.value!==''&&Number.isFinite(n)&&n>=.1&&n<=100},
   reportValidity(){return this.checkValidity()},addEventListener(type,fn){this[type]=fn}}]));
- const calls=[],intervals=[],events={},storage={'arm.relativeDistanceMm':saved};
+ const calls=[],intervals=[],events={},storage={'arm.relativeDistanceMm':saved,'arm.relativeBackDistanceMm':'8.25'};
  let confirms=true,blocked='';
  const context={document:{hidden:false,getElementById:id=>nodes[id],addEventListener:(type,fn)=>events[type]=fn},
   window:{addEventListener:(type,fn)=>events[type]=fn},setInterval:fn=>intervals.push(fn),
@@ -42,5 +42,17 @@ function fixture(saved='37.5'){
  events.pagehide();assert.deepEqual(calls[4],['stop']);
  assert.equal(fixture('1000').nodes.relativeDistance.value,'15');
  assert.equal(fixture(storage['arm.relativeDistanceMm']).nodes.relativeDistance.value,'42.5');
+ const back=fixture();
+ assert.equal(back.nodes.relativeBackDistance.value,'8.25');
+ for(const value of ['', '0','-1','NaN','100.001']){
+  back.nodes.relativeBackDistance.value=value;await back.context.armRelative('relative_base_x_back');assert.equal(back.calls.length,0);
+ }
+ back.nodes.relativeBackDistance.value='12.5';back.nodes.relativeBackDistance.change();
+ assert.equal(back.storage['arm.relativeBackDistanceMm'],'12.5');
+ assert.equal(back.storage['arm.relativeDistanceMm'],'37.5');
+ await back.context.armRelative('relative_base_x_back');assert.deepEqual(back.calls[0],['start','relative_base_x_back',12.5]);
+ await back.intervals[0]();assert(back.nodes.relativeXBack.disabled&&back.nodes.relativeXMinus90.disabled&&back.nodes.relativeBackDistance.disabled);
+ back.events.pagehide();await back.context.armRelative('relative_base_x_minus90');
+ assert.deepEqual(back.calls.at(-1),['start','relative_base_x_minus90',undefined]);back.events.pagehide();
  console.log('Web syntax, X90, custom/persistent distance, validation, duplicate/boot gates, heartbeat and leave-stop passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

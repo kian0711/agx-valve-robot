@@ -4,13 +4,15 @@ import time
 
 SHORTCUTS = {
     'relative_base_x90': '绕底座 X 轴 +90°',
+    'relative_base_x_minus90': '绕底座 X 轴 −90°',
+    'relative_base_x_back': '沿底座 X 轴后退',
     'relative_base_x': '沿底座 X 轴前进',
 }
 
 
 def validate_distance(value):
     if type(value) not in (int,float) or not math.isfinite(value) or not .1 <= value <= 100.:
-        raise ValueError('X 前进距离须为 0.1–100 mm')
+        raise ValueError('X 移动距离须为 0.1–100 mm')
     return float(value)
 
 
@@ -24,24 +26,29 @@ def shortcut_target(position, quaternion, action, distance_mm=None):
     if norm < 1e-6:
         raise ValueError('当前 TCP 姿态无效')
     q = [v/norm for v in q]
-    if action == 'relative_base_x':
+    if action in ('relative_base_x','relative_base_x_back'):
         distance=validate_distance(distance_mm)
-        return {'p': [p[0]+distance/1000., p[1], p[2]], 'q': q}, distance/5., []
+        direction=-1 if action=='relative_base_x_back' else 1
+        return {'p': [p[0]+direction*distance/1000., p[1], p[2]], 'q': q}, distance/5., []
     # Left multiplication applies a world/base X rotation at the current TCP,
     # not a tool-local rotation or an orbit around the robot base origin.
+    direction=-1 if action=='relative_base_x_minus90' else 1
     x, y, z, w = q
     waypoints = []
     for degrees in range(2, 91, 2):
+        degrees *= direction
         c, s = math.cos(math.radians(degrees)/2), math.sin(math.radians(degrees)/2)
         waypoints.append({'p': list(p), 'q': [c*x+s*w, c*y-s*z, c*z+s*y, c*w-s*x]})
     return waypoints[-1], 9., waypoints
 
 
-def validate_x_path(trajectory, target, model_xml):
-    """Audit joint interpolation for fixed TCP, positive base X and endpoint."""
+def validate_x_path(trajectory, target, model_xml, direction=1):
+    """Audit joint interpolation for fixed TCP, signed base X and endpoint."""
     import numpy as np
     from scipy.spatial.transform import Rotation
     from agx_arm_bridge.xyz_path_geometry import tcp_fk
+    if type(direction) not in (int,float) or direction not in (-1,1):
+        raise ValueError('旋转方向无效')
     if not model_xml or len(trajectory.points) < 2:
         raise ValueError('旋转轨迹或模型不完整')
     names, points = trajectory.joint_names, trajectory.points
@@ -60,9 +67,10 @@ def validate_x_path(trajectory, target, model_xml):
             axis_error = float(Rotation.from_matrix(expected.T @ relative).magnitude())
             if drift > .002 or axis_error > math.radians(.5):
                 raise ValueError('X 旋转路径偏移超过 2 mm / 0.5°')
-            if angle < -math.radians(.5) or angle > math.radians(90.5) or angle < previous-math.radians(.5):
+            progress = direction*angle
+            if progress < -math.radians(.5) or progress > math.radians(90.5) or progress < previous-math.radians(.5):
                 raise ValueError('X 旋转方向或角度异常')
-            previous = angle
+            previous = progress
             max_drift, max_axis = max(max_drift,drift), max(max_axis,axis_error)
     final = tcp_fk(dict(zip(names, points[-1].positions)), model_xml)
     angular = Rotation.from_matrix(Rotation.from_quat(target['q']).as_matrix().T @ final[:3,:3]).magnitude()
