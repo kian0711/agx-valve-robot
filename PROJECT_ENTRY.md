@@ -1,6 +1,6 @@
 # 机器人整项目唯一研发入口
 
-总入口：Jetson `dog@192.168.31.51:/home/dog/agx_arm`。
+总入口：Jetson `dog@192.168.1.26:/home/dog/agx_arm`。
 本机 `/home/kian/hrs/project.py` 只是连接此入口的启动器，不是另一套机器人运行版本。
 所有 Codex 会话都先读本文件及 AGENTS.md；禁止根据旧聊天记忆选择日期副本。
 
