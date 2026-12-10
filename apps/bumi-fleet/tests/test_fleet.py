@@ -247,6 +247,27 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('GET','/api/users',headers=headers)[0],403)
         self.assertEqual(self.request('GET','/api/state',headers=headers)[0],200)
 
+    def test_maintenance_routes_require_admin_and_preserve_identity(self):
+        viewer, _, _ = self.authenticated('viewer')
+        operator, _, _ = self.authenticated('operator')
+        admin, name, _ = self.authenticated()
+        for headers in (viewer, operator):
+            self.assertEqual(self.request('GET','/api/maintenance/backup',headers=headers)[0],403)
+            self.assertEqual(self.request('GET','/api/maintenance/diagnostics',headers=headers)[0],403)
+            self.assertEqual(self.request('POST','/api/maintenance/restore-preview',{},headers)[0],403)
+            self.assertEqual(self.request('POST','/api/maintenance/restore',{},headers)[0],403)
+            self.assertEqual(self.request('POST','/api/site',{'site_name':'test'},headers)[0],403)
+        self.assertEqual(self.request('GET','/api/system',headers=viewer)[0],200)
+        status, body = self.request('GET','/api/maintenance/backup',headers=admin)
+        self.assertEqual(status,200)
+        backup = json.loads(body)
+        self.assertNotIn('users',backup)
+        status, body = self.request('POST','/api/maintenance/restore-preview',backup,admin)
+        self.assertEqual(status,200)
+        token = json.loads(body)['token']
+        self.assertEqual(self.request('POST','/api/maintenance/restore',{'token':token},admin)[0],200)
+        self.assertEqual(json.loads(self.request('GET','/api/session',headers=admin)[1])['name'],name)
+
     def test_csrf_origin_and_logout(self):
         headers, _, _ = self.authenticated()
         self.assertEqual(self.request('POST','/api/command',step(),{**headers,'X-Fleet-Token':'wrong'})[0],403)

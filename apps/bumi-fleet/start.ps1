@@ -1,12 +1,19 @@
-param([int]$Port = 8765)
+param([switch]$Server, [int]$Port = 8765)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $bundledPython = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python313\python.exe'
-Write-Host "Bumi Fleet - SIMULATION http://127.0.0.1:$Port"
-if (Test-Path -LiteralPath $bundledPython) {
-    & $bundledPython server.py --port $Port
-} elseif (Get-Command py -ErrorAction SilentlyContinue) {
-    & py -3 server.py --port $Port
+$launchArguments = @('desktop.py')
+if ($Server) {
+    $customerData = Join-Path $env:LOCALAPPDATA 'HanRuiShan\FleetControl'
+    $launchArguments = @('server.py', '--port', "$Port", '--data-dir', $customerData)
+    Write-Host "HanRuiShan authenticated preview: http://127.0.0.1:$Port"
 } else {
-    & python server.py --port $Port
+    Write-Host 'Opening HanRuiShan desktop launcher (simulation).'
+}
+if (Test-Path -LiteralPath $bundledPython) {
+    & $bundledPython @launchArguments
+} elseif (Get-Command py -ErrorAction SilentlyContinue) {
+    & py -3 @launchArguments
+} else {
+    & python @launchArguments
 }

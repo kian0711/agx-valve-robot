@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 import secrets
+import socket
 import sqlite3
 import threading
 import time
@@ -13,6 +14,9 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from http.cookies import SimpleCookie
 from accounts import Accounts, AuthError
+from maintenance import Maintenance, MaintenanceError
+from runtime import DataDirectoryLock, protect_existing_database
+from product import PRODUCT_VERSION
 
 ROOT = Path(__file__).resolve().parent
 ACTIONS = {"CHEER": "欢呼", "SWING": "摆动", "SHAKE": "摇摆", "DANCE": "舞蹈", "PLAYTEACH": "示教回放", "WALK": "移动", "STOP": "停止移动"}
@@ -32,6 +36,7 @@ class Fleet:
     def __init__(self, db_path):
         self.lock = threading.RLock()
         self.shutdown = threading.Event()
+        self.runtime_fault = None
         self.db = sqlite3.connect(str(db_path), check_same_thread=False)
         self.db.execute("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, message TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS programs (id TEXT PRIMARY KEY, payload TEXT)")
@@ -83,7 +88,8 @@ class Fleet:
                            progress=round(min(100, max(0, elapsed / total * 100)), 1))
             history = [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM runs ORDER BY rowid DESC LIMIT 50")]
             return {"version": "0.2", "mode": "simulation", "live_enabled": False, "robots": robots, "programs": programs,
-                    "run": run, "history": history, "logs": logs, "server_time": now()}
+                    "run": run, "history": history, "logs": logs, "server_time": now(),
+                    "product_version": PRODUCT_VERSION, "runtime_fault": self.runtime_fault}
 
     def logs_page(self, query):
         with self.lock:
@@ -156,6 +162,8 @@ class Fleet:
 
     def command(self, data):
         with self.lock:
+            if self.runtime_fault:
+                raise FleetError("控制服务发生异常，请导出诊断信息并重启服务", 503)
             step = self.action(data)
             return {"at": now(), "action": step["action"], "results": self._send(step, "manual")}
 
@@ -231,6 +239,8 @@ class Fleet:
 
     def start(self, data):
         with self.lock:
+            if self.runtime_fault:
+                raise FleetError("控制服务发生异常，请导出诊断信息并重启服务", 503)
             if self.run and self.run["status"] == "running":
                 raise FleetError("已有编排运行，请先取消", 409)
             report = self.preflight(data)
@@ -326,14 +336,46 @@ class Fleet:
 
     def _tick(self):
         while not self.shutdown.wait(0.05):
-            self._advance()
+            try:
+                self._advance()
+            except Exception as exc:
+                # Stop simulated outputs and latch the fault; never silently lose the worker.
+                with self.lock:
+                    self.runtime_fault = type(exc).__name__
+                    for robot in self.robots.values():
+                        robot.update(until=0, owner=None, mode='待机' if robot['online'] else '离线')
+                    if self.run and self.run['status'] == 'running':
+                        self.run.update(status='failed', message='控制服务异常，模拟任务已中止', finished_at=now())
+                    try:
+                        if self.run:
+                            self._persist_run()
+                        self.log('error', '控制服务异常：' + self.runtime_fault)
+                    except sqlite3.Error:
+                        pass
+                return
 
 
 def create_server(port, db_path):
-    fleet = Fleet(db_path)
-    accounts = Accounts(db_path)
+    data_lock = DataDirectoryLock(db_path)
+    fleet = accounts = None
+    try:
+        protect_existing_database(db_path)
+        fleet = Fleet(db_path)
+        accounts = Accounts(db_path)
+        maintenance = Maintenance(fleet, db_path)
+    except Exception:
+        if fleet:
+            fleet.close()
+        if accounts:
+            accounts.close()
+        data_lock.close()
+        raise
 
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(10)
+            super().setup()
+
         def log_message(self, *_):
             pass
 
@@ -363,6 +405,14 @@ def create_server(port, db_path):
         def asset(self, name, mime):
             return self.respond(200, (ROOT / 'static' / name).read_bytes(), mime)
 
+        def fail_request(self, exc):
+            reference = secrets.token_hex(4)
+            try:
+                fleet.log('error', '请求异常 ' + reference + ' · ' + type(exc).__name__)
+            except Exception:
+                pass
+            self.respond(503, {'error': '服务暂时无法完成请求。请检查运行记录或导出诊断。参考号：' + reference})
+
         def do_GET(self):
             if not self.allowed_host():
                 return self.respond(403, {"error": "仅允许本机访问"})
@@ -374,6 +424,18 @@ def create_server(port, db_path):
                 user = accounts.session(self.sid())
                 if path == '/api/session':
                     return self.respond(200, {k: user[k] for k in ('name', 'role', 'token')})
+                if path == '/api/system':
+                    return self.respond(200, maintenance.info())
+                if path in ('/api/maintenance/backup', '/api/maintenance/diagnostics'):
+                    if user['role'] != 'admin':
+                        raise AuthError('仅管理员可导出维护数据', 403)
+                    if path.endswith('/backup'):
+                        result = maintenance.export()
+                        fleet.log('system', user['name'] + ' 导出业务备份（不含账号）')
+                    else:
+                        result = maintenance.diagnostics()
+                        fleet.log('system', user['name'] + ' 导出脱敏诊断')
+                    return self.respond(200, result)
                 if path == '/api/users':
                     if user['role'] != 'admin':
                         raise AuthError('仅管理员可管理账号', 403)
@@ -387,10 +449,12 @@ def create_server(port, db_path):
                     name, mime = assets[path]
                     return self.asset(name, mime + '; charset=utf-8')
                 self.respond(404, {'error': '页面不存在'})
-            except (AuthError, FleetError) as e:
+            except (AuthError, FleetError, MaintenanceError) as e:
                 if e.status == 401 and path in ('/', '/accounts'):
                     return self.asset('login.html', 'text/html; charset=utf-8')
                 self.respond(e.status, {'error': str(e)})
+            except Exception as exc:
+                self.fail_request(exc)
 
         def do_POST(self):
             if not self.allowed_host():
@@ -402,7 +466,9 @@ def create_server(port, db_path):
                 return self.respond(403, {'error': '请求来源不允许'})
             try:
                 size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 65536:
+                path = urlsplit(self.path).path
+                limit = 8 * 1024 * 1024 if path == '/api/maintenance/restore-preview' else 65536
+                if not 0 < size <= limit:
                     raise FleetError('请求大小无效')
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
@@ -422,8 +488,14 @@ def create_server(port, db_path):
                     accounts.change_password(user['name'], data.get('old'), data.get('password'))
                     fleet.log('system', '账号修改密码：' + user['name'])
                     return self.respond(200, {'ok': True})
-                if path in ('/api/users/create', '/api/users/status', '/api/robots') and user['role'] != 'admin':
+                if (path in ('/api/users/create', '/api/users/status', '/api/robots', '/api/site') or path.startswith('/api/maintenance/')) and user['role'] != 'admin':
                     raise AuthError('仅管理员可执行此操作', 403)
+                if path == '/api/site':
+                    return self.respond(200, maintenance.save_site(data, user['name']))
+                if path == '/api/maintenance/restore-preview':
+                    return self.respond(200, maintenance.preview_restore(data, user['name']))
+                if path == '/api/maintenance/restore':
+                    return self.respond(200, maintenance.restore(data.get('token'), user['name']))
                 if path == '/api/users/create':
                     accounts.create(data.get('name'), data.get('password'), data.get('role'))
                     fleet.log('system', user['name'] + ' 创建账号：' + data['name'])
@@ -444,14 +516,38 @@ def create_server(port, db_path):
                 result = route(data)
                 fleet.log('system', '操作人：' + user['name'] + ' · ' + path)
                 self.respond(200, result)
-            except (FleetError, AuthError) as e:
+            except (FleetError, AuthError, MaintenanceError) as e:
                 self.respond(e.status, {'error': str(e)})
             except (ValueError, TypeError, UnicodeDecodeError):
                 self.respond(400, {'error': '请求格式无效'})
+            except Exception as exc:
+                self.fail_request(exc)
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    class ManagedServer(ThreadingHTTPServer):
+        allow_reuse_address = False
+        daemon_threads = False
+
+        def server_bind(self):
+            if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
+        def server_close(self):
+            super().server_close()
+            fleet.close()
+            accounts.close()
+            data_lock.close()
+
+    try:
+        server = ManagedServer(("127.0.0.1", port), Handler)
+    except Exception:
+        fleet.close()
+        accounts.close()
+        data_lock.close()
+        raise
     server.fleet = fleet
     server.accounts = accounts
+    server.maintenance = maintenance
     return server
 
 

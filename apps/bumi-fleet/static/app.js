@@ -55,6 +55,7 @@ function page(name) {
   $$('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===name));
   if(name==='settings'&&state)renderSettings();
   if(name==='logs')loadLogs();
+  if(name==='maintenance')loadSystem();
   window.scrollTo({top:0});
 }
 $$('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
@@ -70,15 +71,16 @@ function renderRobots() {
   updateControls();
 }
 function updateControls() {
-  const blocked=!connected||pending||accountRole==='viewer';
+  const blocked=!connected||pending||accountRole==='viewer'||!!state?.runtime_fault;
   $('#selected-count').textContent=`已选择 ${selected.size} 台`;
   $$('#actions button').forEach(b=>b.disabled=blocked||!selected.size);
   $$('[data-direction]').forEach(b=>b.disabled=blocked||selected.size!==1);
-  $('#stop-all').disabled=!connected;
-  $('#cancel-run').disabled=!connected||state?.run?.status!=='running';
+  $('#stop-all').disabled=!connected||accountRole==='viewer';
+  $('#cancel-run').disabled=!connected||accountRole==='viewer'||state?.run?.status!=='running';
   $('#save-program').disabled=blocked||!steps.length;
   $$('#program-list [data-run], #program-list [data-archive]').forEach(b=>b.disabled=blocked||(b.dataset.run&&state?.run?.status==='running'));
-  $$('#settings-list button[type=submit]').forEach(b=>b.disabled=blocked);
+  $$('#settings-list button[type=submit]').forEach(b=>b.disabled=blocked||accountRole!=='admin');
+  ['save-site','download-backup','preview-restore','download-diagnostics'].forEach(id=>$('#'+id).disabled=!connected||pending||accountRole!=='admin');
   if(state)$('#selection-summary').innerHTML=[...selected].map(id=>{const r=state.robots.find(r=>r.id===id);return `<span class="selection-chip">${esc(r.name)} <small>${connected?esc(reasons(r)):'状态过期'}</small></span>`;}).join('')||'<span class="muted">在设备列表中勾选目标。</span>';
 }
 $('#robots').onclick=e=>{
@@ -223,7 +225,7 @@ $('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(
 async function refresh(){
   if(refreshPending)return;refreshPending=true;
   try{
-    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');if(session.status===401){location.href='/login';return;}const identity=await session.json();token=identity.token;accountRole=identity.role;}
+    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');const identity=await session.json();token=identity.token;accountRole=identity.role;}
     const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(!response.ok)throw new Error('连接异常');
     const next=await response.json();if(next.version!=='0.2')throw new Error('服务版本未更新');
     state=next;const wasConnected=connected;connected=true;$('#connection-banner').hidden=true;$('#connection').textContent='服务已连接';
@@ -234,6 +236,7 @@ async function refresh(){
     const rs=JSON.stringify(state.robots);if(rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
     const ps=JSON.stringify([state.programs,state.history,state.run?.status]);if(ps!==programSignature||!wasConnected){renderPrograms();programSignature=ps;}
     renderRun();renderRecent();updateControls();
+    if(!wasConnected)loadSystem();
     if(detailId&&$('#modal').open)$('#modal-body').innerHTML=deviceBody(detailId);
     if(currentPage==='logs')loadLogs();
   }catch(e){
@@ -242,6 +245,60 @@ async function refresh(){
     if(state){renderRobots();renderRun();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
   }finally{refreshPending=false;}
 }
+
+let siteDirty=false, restoreToken=null, restoreGeneration=0;
+async function apiGet(path){
+  const response=await fetch(path,{signal:AbortSignal.timeout(10000)});
+  const data=await response.json();
+  if(response.status===401){location.href='/login';throw new Error('请重新登录');}
+  if(!response.ok)throw new Error(data.error||'读取失败');
+  return data;
+}
+async function loadSystem(){
+  try{
+    const info=await apiGet('/api/system');
+    $('#site-label').textContent=info.site.site_name;
+    const mb=n=>(n/1024/1024).toFixed(1)+' MB';
+    $('#system-info').innerHTML=`<dl class="system-metrics"><div><dt>产品版本</dt><dd>${esc(info.version)}</dd></div><div><dt>运行模式</dt><dd>模拟模式 · 5 台</dd></div><div><dt>服务启动时间</dt><dd>${timeText(info.started_at,true)}</dd></div><div><dt>本次运行时长</dt><dd>${Math.floor(info.uptime_seconds/60)} 分钟</dd></div><div><dt>数据库大小</dt><dd>${mb(info.database_bytes)}</dd></div><div><dt>磁盘可用空间</dt><dd>${(info.free_disk_bytes/1024/1024/1024).toFixed(1)} GB</dd></div><div><dt>编排 / 任务历史</dt><dd>${info.program_count} / ${info.history_count}</dd></div><div><dt>运行日志</dt><dd>${info.log_count} 条</dd></div></dl>${info.runtime_fault?'<p class="system-status-warning">控制服务异常：'+esc(info.runtime_fault)+'。请导出诊断后重启。</p>':''}<p class="muted">${info.backup_files.length?'最近恢复前备份：'+esc(info.backup_files[info.backup_files.length-1]):'尚未进行过业务恢复。恢复前会自动保留原配置。'}</p>`;
+    if(!siteDirty){for(const key of ['site_name','customer','notes'])$('#site-form').elements[key].value=info.site[key];}
+  }catch(e){$('#system-info').textContent=e.message;}
+}
+$('#site-form').oninput=()=>siteDirty=true;
+$('#site-form').onsubmit=e=>{e.preventDefault();perform(async()=>{
+  const f=e.target;
+  await api('/api/site',{site_name:f.elements.site_name.value,customer:f.elements.customer.value,notes:f.elements.notes.value});
+  siteDirty=false;await loadSystem();toast('现场配置已保存');
+});};
+$('#refresh-system').onclick=loadSystem;
+$('#download-backup').onclick=()=>perform(async()=>{
+  const backup=await apiGet('/api/maintenance/backup');
+  download(backup,'涵锐杉-业务备份-'+new Date().toISOString().slice(0,10)+'.json');
+  toast('业务备份已导出，不含账号密码');
+});
+$('#download-diagnostics').onclick=()=>perform(async()=>{
+  const report=await apiGet('/api/maintenance/diagnostics');
+  download(report,'涵锐杉-脱敏诊断-'+new Date().toISOString().slice(0,10)+'.json');
+  toast('脱敏诊断已导出');
+});
+$('#restore-file').onchange=()=>{restoreGeneration++;restoreToken=null;$('#restore-preview').textContent='';};
+$('#preview-restore').onclick=()=>perform(async()=>{
+  restoreToken=null;const generation=restoreGeneration, file=$('#restore-file').files[0];
+  if(!file)throw new Error('请先选择业务备份 JSON 文件');
+  if(file.size>8*1024*1024)throw new Error('业务备份不能超过 8 MB');
+  let content;try{content=JSON.parse(await file.text());}catch{throw new Error('不是有效的 JSON 文件');}
+  const report=await api('/api/maintenance/restore-preview',content);
+  if(generation!==restoreGeneration)return;
+  restoreToken=report.token;
+  $('#restore-preview').innerHTML=`<strong>检查通过：${esc(file.name)}</strong><p>现场：${esc(report.site_name)}<br>设备 ${report.devices} 台，编排 ${report.programs} 个。<br>新增 ${report.added} 个，替换 ${report.replaced} 个，移除 ${report.removed} 个现有编排。</p><p class="result-error">${esc(report.message)}</p><button type="button" id="confirm-restore" class="danger">确认恢复这份备份</button><p class="muted">确认有效期 5 分钟。配置有变化时需重新检查。</p>`;
+  $('#confirm-restore').onclick=()=>perform(async()=>{
+    if(!restoreToken)throw new Error('请重新检查备份');
+    const result=await api('/api/maintenance/restore',{token:restoreToken});
+    restoreToken=null;siteDirty=false;programSignature='';robotSignature='';
+    $('#restore-preview').textContent='恢复完成。原配置已保留为：'+result.safety_backup;
+    await loadSystem();toast('业务数据已恢复；账号和历史记录保持不变');
+  });
+});
+
 async function boot(){
   let saved;try{saved=JSON.parse(localStorage.getItem(draftKey)||'null');}catch{}
   if(saved){try{const safe=validateDraft({...saved,name:saved.name||'未命名草稿'});loadEditor({...safe,name:saved.name,id:saved.id,revision:saved.revision});dirty=true;$('#draft-status').textContent='已恢复本浏览器的草稿，请核对后保存';}catch{blankEditor();}}

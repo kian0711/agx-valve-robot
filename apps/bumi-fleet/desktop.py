@@ -13,6 +13,7 @@ import urllib.request
 import urllib.error
 import webbrowser
 from server import create_server
+from product import PRODUCT_VERSION
 
 PRODUCT = '涵锐杉集群控制系统'
 
@@ -63,7 +64,7 @@ def main():
     root = tk.Tk()
     root.title(PRODUCT + ' · 演示版')
     root.geometry('570x510')
-    root.configure(bg='#eef4f2')
+    root.configure(bg='#f0f2f5')
     root.resizable(False, False)
     mutex = None
     if os.name == 'nt':
@@ -76,13 +77,18 @@ def main():
             return
     data = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'HanRuiShan' / 'FleetControl'
     data.mkdir(parents=True, exist_ok=True)
-    server = create_server(0, data / 'fleet.sqlite3')
+    try:
+        server = create_server(0, data / 'fleet.sqlite3')
+    except Exception as exc:
+        messagebox.showerror('无法启动服务', str(exc))
+        root.destroy()
+        return
     thread = None
-    frame = tk.Frame(root, bg='#eef4f2', padx=35, pady=25)
+    frame = tk.Frame(root, bg='#f0f2f5', padx=35, pady=25)
     frame.pack(fill='both', expand=True)
 
-    def label(text, size=12, color='#43665a'):
-        tk.Label(frame, text=text, bg='#eef4f2', fg=color, font=('Microsoft YaHei UI', size), justify='left', wraplength=490).pack(anchor='w', pady=7)
+    def label(text, size=12, color='#59697d'):
+        tk.Label(frame, text=text, bg='#f0f2f5', fg=color, font=('Microsoft YaHei UI', size), justify='left', wraplength=490).pack(anchor='w', pady=7)
 
     def stop():
         if server.fleet.run and server.fleet.run['status'] == 'running':
@@ -106,11 +112,11 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         url = f'http://127.0.0.1:{server.server_port}'
-        label('涵锐杉', 28, '#164438')
-        label('集群控制系统', 19, '#164438')
-        label('v0.3.0  /  Windows 演示版')
+        label('涵锐杉', 28, '#263347')
+        label('集群控制系统', 19, '#263347')
+        label(PRODUCT_VERSION + '  /  Windows 本地预览版')
         label('本地服务已启动。每位使用者均须登录独立账号。\n本版本仅模拟五台机器人，不连接实机。')
-        tk.Button(frame, text='打开登录与控制台', command=lambda: webbrowser.open(url), bg='#087a68', fg='white', font=('Microsoft YaHei UI', 12), padx=20, pady=12).pack(fill='x', pady=15)
+        tk.Button(frame, text='打开登录与控制台', command=lambda: webbrowser.open(url), bg='#245caa', fg='white', font=('Microsoft YaHei UI', 12), padx=20, pady=12).pack(fill='x', pady=15)
         tk.Button(frame, text='打开本地数据目录', command=lambda: os.startfile(str(data)), font=('Microsoft YaHei UI', 11)).pack(fill='x', pady=6)
         label('关闭浏览器不会关闭服务。结束使用时，请关闭此窗口。', 10)
         tk.Button(frame, text='停止服务并退出', command=stop).pack(fill='x', pady=12)
@@ -119,7 +125,7 @@ def main():
     if server.accounts.has_users():
         ready()
     else:
-        label('欢迎使用涵锐杉', 24, '#164438')
+        label('欢迎使用涵锐杉', 24, '#263347')
         label('首次启动 · 设置管理员', 16)
         label('账号使用3～40位英文字母或数字。密码至少12位。\n没有默认账号或默认密码，请自行妥善保管。', 10)
         fields = []
@@ -136,7 +142,7 @@ def main():
                 ready()
             except Exception as e:
                 messagebox.showerror('无法创建管理员', str(e))
-        tk.Button(frame, text='创建管理员并启动', command=initialize, bg='#087a68', fg='white', pady=10).pack(fill='x', pady=18)
+        tk.Button(frame, text='创建管理员并启动', command=initialize, bg='#245caa', fg='white', pady=10).pack(fill='x', pady=18)
     root.mainloop()
 
 
