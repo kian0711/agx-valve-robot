@@ -180,6 +180,16 @@ class RuntimeTests(unittest.TestCase):
         lock = DataDirectoryLock(self.path)
         lock.close()
 
+    def test_upgrade_same_day_creates_a_distinct_backup(self):
+        first = create_server(0, self.path)
+        first.server_close()
+        protect_existing_database(self.path)
+        with patch('runtime.PRODUCT_VERSION', '0.4.99-test'):
+            protect_existing_database(self.path)
+        backups = list((self.path.parent / 'startup-backups').glob('*.sqlite3'))
+        self.assertEqual(len(backups), 2)
+        self.assertTrue(any('0.4.99-test' in p.name for p in backups))
+
     def test_failed_port_binding_releases_resources(self):
         first = create_server(0, self.path)
         other_path = self.path.parent / 'other.sqlite3'

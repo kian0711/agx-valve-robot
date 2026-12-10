@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>涵锐杉集群控制系统</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body>
 <aside class="sidebar"><a class="brand" href="/">涵锐杉</a><div class="brand-sub">集群控制系统</div>
-<nav aria-label="主导航"><button class="nav active" data-page="overview">设备总览</button><button class="nav" data-page="programs">动作编排</button><button class="nav" data-page="logs">运行记录</button><button class="nav" data-page="settings">设备设置</button><button class="nav" data-page="maintenance">系统维护</button></nav>
+<nav aria-label="主导航"><button class="nav active" data-page="overview">设备总览</button><button class="nav" data-page="programs">动作编排</button><button class="nav" data-page="logs">运行记录</button><button class="nav" data-page="settings">设备设置</button><button class="nav" data-page="maintenance">系统维护</button><button class="nav" data-page="help">使用说明</button></nav>
 <div class="sidebar-foot"><div class="connection" id="connection">正在连接本地服务</div><p>本地工作空间<br>Windows · 5 台设备</p><span class="version">预览版 / 0.4</span></div></aside>
 <main><header><div class="breadcrumb"><span id="site-label">本地工作空间</span> / 涵锐杉集控</div><div class="header-right"><span class="pill amber">模拟环境</span><time id="clock"></time><button id="query-last-request" class="text-button" disabled>操作回执</button><a href="/accounts">账号管理</a><button id="logout" class="text-button">退出登录</button></div></header>
 <div id="connection-banner" class="connection-banner" role="alert" hidden>本地服务连接中断，显示的是过期状态。操作已禁用，正在自动重连。</div><div class="notice"><strong>演示环境</strong><span>状态与指令均为模拟，未连接实机。</span></div>
@@ -24,5 +24,15 @@
 <section class="panel"><h2>业务备份与恢复</h2><p class="muted">备份包含现场信息、设备名称/地址及编排库，不包含账号密码、日志或任务历史。请妥善保管文件。</p><button id="download-backup" class="secondary">导出业务备份</button><hr><h3>从备份恢复</h3><p class="muted">先检查文件和影响范围，再确认恢复。系统会保留一份恢复前配置；运行任务期间不能恢复。</p><input id="restore-file" type="file" accept=".json,application/json" aria-label="选择业务备份文件"><button id="preview-restore" class="secondary">检查备份</button><div id="restore-preview" role="status"></div></section>
 <section class="panel"><h2>故障诊断</h2><p class="muted">导出版本、数据库校验结果、服务状态与统计信息，不包含密码、令牌、设备地址、客户名称或原始日志。</p><button id="download-diagnostics" class="secondary">导出脱敏诊断</button><hr><h3>本地数据说明</h3><p class="muted">替换程序不覆盖用户数据。每天首次启动会保留完整本地数据库备份，包含账号哈希，仅保存在数据目录的 startup-backups 中，请勿直接对外发送。</p><p class="muted">本版本仅支持模拟控制。账号登录和权限管理已保留；数字签名与资质认证不在本次范围。</p></section>
 </div></section>
+<section id="help" class="page" hidden>
+<div class="page-heading"><div><h1>使用说明</h1><p>适用于本地演示与管理版。所有设备状态与动作均为模拟。</p></div></div>
+<div class="maintenance-grid">
+<section class="panel"><h2>开始一次演示</h2><ol class="help-list"><li>在“设备总览”确认设备在线、无告警。</li><li>勾选目标设备；单选控制一台，多选批量下发。</li><li>设置模拟时长，选择动作；结果按设备分别显示。</li><li>需要连续动作时，在“动作编排”载入模板或添加步骤。</li><li>保存后点击“检查并运行”，核对目标和时长再开始。</li></ol></section>
+<section class="panel"><h2>核对操作结果</h2><ul class="help-list"><li>“模拟已下发”表示服务端接受了模拟指令，不是实机完成回执。</li><li>请求超时先点顶部“操作回执”，再查看设备状态和运行记录，不要直接重复下发。</li><li>设备显示“手动 · 操作员”时，其他登录会话不能覆盖该动作；计时结束或停止后释放。</li><li>“停止全部模拟任务”用于结束本软件中的模拟任务，不是硬件急停。</li></ul></section>
+<section class="panel"><h2>演示结束与维护</h2><ul class="help-list"><li>结束演示后确认没有运行任务，再退出账号。</li><li>退出账号或关闭网页不会自动取消已启动编排；关闭启动窗口会停止服务。</li><li>管理员可在“系统维护”导出业务备份，再进行现场配置变更。</li><li>遇到故障可导出脱敏诊断；不要直接发送完整数据库或账号信息。</li></ul></section>
+</div>
+<section class="panel history-panel"><h2>账号权限</h2><div class="table-wrap"><table><thead><tr><th>功能</th><th>管理员</th><th>操作员</th><th>只读账号</th></tr></thead><tbody><tr><td>查看状态、编排、日志</td><td>允许</td><td>允许</td><td>允许</td></tr><tr><td>模拟控制、编排编辑与运行</td><td>允许</td><td>允许</td><td>不允许</td></tr><tr><td>设备配置、现场信息</td><td>允许</td><td>不允许</td><td>不允许</td></tr><tr><td>业务备份恢复、诊断导出</td><td>允许</td><td>不允许</td><td>不允许</td></tr><tr><td>创建及停用账号</td><td>允许</td><td>不允许</td><td>不允许</td></tr><tr><td>修改自己的密码</td><td>允许</td><td>允许</td><td>允许</td></tr></tbody></table></div></section>
+<section class="panel history-panel"><h2>常见问题</h2><dl class="help-faq"><dt>为什么无法下发动作？</dt><dd>检查设备是否离线、被其他控制会话或编排占用，是否存在模拟故障或低电量；只读账号不能下发。</dd><dt>为什么恢复备份前要再次检查？</dt><dd>恢复会替换业务配置和编排库。检查会显示新增、替换与移除数量；配置发生变化或超过五分钟后，需要重新检查。</dd><dt>启动时提示数据被占用怎么办？</dt><dd>关闭原有启动窗口或开发预览，不要同时用两个版本打开同一个数据目录。不要通过删除数据库来解决占用问题。</dd><dt>无法登录怎么办？</dt><dd>检查账号与密码，连续失败后等待一分钟再试。账号可能已被停用。首次管理员需在启动窗口设置，系统没有默认密码。</dd><dt>是否可以连接真实机器人？</dt><dd>当前阶段只提供演示与管理。输入 IP 仅保存配置，不会连接机器人；真机接入属于后续开发范围。</dd></dl></section>
+</section>
 <footer><span>涵锐杉集群控制系统 / v0.4 预览版</span><span>本地部署 · 模拟模式</span></footer></main><dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="关闭对话框">×</button></div><div id="modal-body"></div><div id="modal-actions" class="modal-actions"></div></dialog><div id="toast" role="status" hidden></div>
 </body></html>

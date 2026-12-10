@@ -4,6 +4,7 @@ from contextlib import closing
 from pathlib import Path
 import os
 import sqlite3
+from product import PRODUCT_VERSION
 
 
 class DataDirectoryLock:
@@ -40,7 +41,7 @@ def protect_existing_database(db_path):
         return
     backup_dir = path.parent / 'startup-backups'
     day = datetime.now(timezone(timedelta(hours=8))).strftime('%Y%m%d')
-    target = backup_dir / f'{path.stem}-before-start-{day}.sqlite3'
+    target = backup_dir / f'{path.stem}-before-start-{day}-v{PRODUCT_VERSION}.sqlite3'
     # Read-only connection cannot silently recreate a missing or damaged database.
     source = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
     try:
