@@ -10,7 +10,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const timeText = (at, full=false) => new Date(at).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', ...(full?{}:{hour:'2-digit',minute:'2-digit',second:'2-digit'}),hour12:false});
 const ready = r => r.online && !r.owner && r.mode==='待机' && !r.alarm && r.battery>=20;
 const reasons = r => !r.online?'设备离线':r.alarm|| (r.battery<20?'模拟低电量':r.owner?'编排占用':r.mode!=='待机'?'正在执行':'就绪');
-let state, token, connected=false, pending=false, selected=new Set(), steps=[], editingId=null, editingRevision=null;
+let accountRole, state, token, connected=false, pending=false, selected=new Set(), steps=[], editingId=null, editingRevision=null;
 let dirty=false, currentPage='overview', toastTimer, refreshPending=false, robotSignature='', programSignature='', logPage=1, logData, logRequest=0, detailId=null;
 const draftKey='bumi-fleet-draft-v2';
 
@@ -40,6 +40,7 @@ function discardThen(fn) {
 async function api(path,body) {
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Fleet-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
   const data=await response.json();
+  if(response.status===401){location.href='/login';throw new Error('请重新登录');}
   if(response.status===403) token=null;
   if(!response.ok) throw new Error(data.error||'操作失败');
   return data;
@@ -70,7 +71,7 @@ function renderRobots() {
   updateControls();
 }
 function updateControls() {
-  const blocked=!connected||pending;
+  const blocked=!connected||pending||accountRole==='viewer';
   $('#selected-count').textContent=`已选择 ${selected.size} 台`;
   $$('#actions button').forEach(b=>b.disabled=blocked||!selected.size);
   $$('[data-direction]').forEach(b=>b.disabled=blocked||selected.size!==1);
@@ -223,7 +224,7 @@ $('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(
 async function refresh(){
   if(refreshPending)return;refreshPending=true;
   try{
-    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(!session.ok)throw new Error('会话不可用');token=(await session.json()).token;}
+    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');if(session.status===401){location.href='/login';return;}const identity=await session.json();token=identity.token;accountRole=identity.role;}
     const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(!response.ok)throw new Error('连接异常');
     const next=await response.json();if(next.version!=='0.2')throw new Error('服务版本未更新');
     state=next;const wasConnected=connected;connected=true;$('#connection-banner').hidden=true;$('#connection').textContent='本地服务已连接';
@@ -248,4 +249,5 @@ async function boot(){
   else blankEditor();
   await refresh();setInterval(refresh,1000);setInterval(()=>$('#clock').textContent=timeText(new Date(),true),1000);
 }
+$('#logout').onclick=()=>perform(async()=>{await api('/api/logout',{});location.href='/login';});
 boot();

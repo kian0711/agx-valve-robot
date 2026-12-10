@@ -1,5 +1,6 @@
 import http.client
 import json
+import secrets
 import sys
 import tempfile
 import threading
@@ -207,28 +208,69 @@ class HttpTests(unittest.TestCase):
         self.thread.join()
         self.server.server_close()
         self.server.fleet.close()
+        self.server.accounts.close()
         self.temp.cleanup()
 
     def request(self, method, path, data=None, headers=None):
         c = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
-        c.request(method, path, json.dumps(data) if data is not None else None, headers or {})
+        c.request(method, path, json.dumps(data) if data is not None else None, {"Content-Type": "application/json", **(headers or {})})
         response = c.getresponse()
         result = response.status, response.read()
         c.close()
         return result
 
+    def authenticated(self, role='admin'):
+        password = secrets.token_urlsafe(24)
+        name = 'user_' + secrets.token_hex(4)
+        self.server.accounts.create(name, password, role)
+        sid = self.server.accounts.login(name, password)
+        token = self.server.accounts.session(sid)['token']
+        return {'Cookie': 'hrs_session=' + sid, 'X-Fleet-Token': token}, name, password
+
     def test_http_routes_session_and_bad_input(self):
-        self.assertEqual(self.request("GET", "/")[0], 200)
-        self.assertEqual(self.request("GET", "/../server.py")[0], 404)
-        self.assertEqual(self.request("GET", "/api/state", headers={"Host": "evil.example"})[0], 403)
-        self.assertEqual(self.request("POST", "/api/command", step())[0], 403)
-        token = json.loads(self.request("GET", "/api/session")[1])["token"]
-        headers = {"X-Fleet-Token": token}
-        self.assertEqual(self.request("POST", "/api/command", step(), headers)[0], 200)
-        self.assertEqual(self.request("POST", "/api/command", {"action": []}, headers)[0], 400)
-        self.assertEqual(self.request("POST", "/api/robots", {"id": "bumi-01", "mode": "live"}, headers)[0], 409)
-        self.assertEqual(self.request("GET", "/api/logs?page=invalid")[0], 400)
-        self.assertEqual(self.request("GET", "/api/logs?kind=command")[0], 200)
+        self.assertEqual(self.request('GET', '/')[0], 200)
+        self.assertEqual(self.request('GET', '/api/state')[0], 401)
+        self.assertEqual(self.request('GET', '/app.js')[0], 401)
+        self.assertEqual(self.request('POST', '/api/command', step())[0], 401)
+        headers, _, _ = self.authenticated()
+        self.assertEqual(self.request('GET', '/api/session', headers=headers)[0], 200)
+        self.assertEqual(self.request('GET', '/api/state', headers={'Host':'evil.example'})[0], 403)
+        self.assertEqual(self.request('POST', '/api/command', step(), headers)[0], 200)
+        self.assertEqual(self.request('POST', '/api/command', {'action': []}, headers)[0], 400)
+        self.assertEqual(self.request('POST', '/api/robots', {'id':'bumi-01','mode':'live'}, headers)[0], 409)
+        self.assertEqual(self.request('GET', '/api/logs?page=invalid', headers=headers)[0], 400)
+
+    def test_readonly_cannot_mutate_or_manage_accounts(self):
+        headers, _, _ = self.authenticated('viewer')
+        for route, payload in [('/api/command',step()),('/api/stop-all',{}),('/api/robots',{'id':'bumi-01'}),('/api/users/create',{})]:
+            self.assertEqual(self.request('POST',route,payload,headers)[0],403)
+        self.assertEqual(self.request('GET','/api/users',headers=headers)[0],403)
+        self.assertEqual(self.request('GET','/api/state',headers=headers)[0],200)
+
+    def test_csrf_origin_and_logout(self):
+        headers, _, _ = self.authenticated()
+        self.assertEqual(self.request('POST','/api/command',step(),{**headers,'X-Fleet-Token':'wrong'})[0],403)
+        self.assertEqual(self.request('POST','/api/command',step(),{**headers,'Origin':'https://example.com'})[0],403)
+        self.assertEqual(self.request('POST','/api/logout',{},headers)[0],200)
+        self.assertEqual(self.request('GET','/api/state',headers=headers)[0],401)
+
+    def test_password_hash_and_disable_revokes_session(self):
+        admin, actor, _ = self.authenticated()
+        user, name, password = self.authenticated('operator')
+        stored = self.server.accounts.db.execute('SELECT salt,digest FROM users WHERE name=?',(name,)).fetchone()
+        self.assertNotIn(password, stored)
+        self.assertEqual(self.request('POST','/api/users/status',{'name':name,'enabled':False},admin)[0],200)
+        self.assertEqual(self.request('GET','/api/state',headers=user)[0],401)
+        self.assertEqual(self.request('POST','/api/users/status',{'name':actor,'enabled':False},admin)[0],400)
+
+    def test_change_password_revokes_sessions_and_rate_limits_login(self):
+        headers, name, password = self.authenticated()
+        new = secrets.token_urlsafe(24)
+        self.assertEqual(self.request('POST','/api/password',{'old':password,'password':new},headers)[0],200)
+        self.assertEqual(self.request('GET','/api/state',headers=headers)[0],401)
+        for _ in range(5):
+            self.assertEqual(self.request('POST','/api/login',{'name':name,'password':'incorrect'})[0],401)
+        self.assertEqual(self.request('POST','/api/login',{'name':name,'password':new})[0],429)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
+from http.cookies import SimpleCookie
+from accounts import Accounts, AuthError
 
 ROOT = Path(__file__).resolve().parent
 ACTIONS = {"CHEER": "欢呼", "SWING": "摆动", "SHAKE": "摇摆", "DANCE": "舞蹈", "PLAYTEACH": "示教回放", "WALK": "移动", "STOP": "停止移动"}
@@ -329,18 +331,20 @@ class Fleet:
 
 def create_server(port, db_path):
     fleet = Fleet(db_path)
-    token = secrets.token_urlsafe(32)
+    accounts = Accounts(db_path)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
 
-        def respond(self, status, data, content_type="application/json; charset=utf-8"):
+        def respond(self, status, data, content_type="application/json; charset=utf-8", cookie=None):
             body = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode()
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if cookie:
+                self.send_header("Set-Cookie", cookie)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
@@ -349,50 +353,105 @@ def create_server(port, db_path):
         def allowed_host(self):
             return self.headers.get("Host") in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
 
+        def sid(self):
+            try:
+                cookie = SimpleCookie(self.headers.get("Cookie", ""))
+                return cookie['hrs_session'].value if 'hrs_session' in cookie else ''
+            except Exception:
+                return ''
+
+        def asset(self, name, mime):
+            return self.respond(200, (ROOT / 'static' / name).read_bytes(), mime)
+
         def do_GET(self):
             if not self.allowed_host():
                 return self.respond(403, {"error": "仅允许本机访问"})
             path = urlsplit(self.path).path
-            if path == "/api/state":
-                return self.respond(200, fleet.snapshot())
-            if path == "/api/session":
-                return self.respond(200, {"token": token})
-            if path == "/api/logs":
-                try:
+            if path in ('/login', '/login.js', '/auth.css'):
+                name, mime = {'/login': ('login.html', 'text/html'), '/login.js': ('login.js', 'text/javascript'), '/auth.css': ('auth.css', 'text/css')}[path]
+                return self.asset(name, mime + '; charset=utf-8')
+            try:
+                user = accounts.session(self.sid())
+                if path == '/api/session':
+                    return self.respond(200, {k: user[k] for k in ('name', 'role', 'token')})
+                if path == '/api/users':
+                    if user['role'] != 'admin':
+                        raise AuthError('仅管理员可管理账号', 403)
+                    return self.respond(200, accounts.users())
+                if path == '/api/state':
+                    return self.respond(200, fleet.snapshot())
+                if path == '/api/logs':
                     return self.respond(200, fleet.logs_page(parse_qs(urlsplit(self.path).query)))
-                except FleetError as e:
-                    return self.respond(e.status, {"error": str(e)})
-            assets = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
-            if path in assets:
-                name, mime = assets[path]
-                return self.respond(200, (ROOT / "static" / name).read_bytes(), mime)
-            self.respond(404, {"error": "页面不存在"})
+                assets = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'), '/accounts': ('accounts.html', 'text/html'), '/accounts.js': ('accounts.js', 'text/javascript')}
+                if path in assets:
+                    name, mime = assets[path]
+                    return self.asset(name, mime + '; charset=utf-8')
+                self.respond(404, {'error': '页面不存在'})
+            except (AuthError, FleetError) as e:
+                if e.status == 401 and path in ('/', '/accounts'):
+                    return self.asset('login.html', 'text/html; charset=utf-8')
+                self.respond(e.status, {'error': str(e)})
 
         def do_POST(self):
-            if not self.allowed_host() or self.headers.get("X-Fleet-Token") != token:
-                return self.respond(403, {"error": "会话无效，请刷新页面"})
+            if not self.allowed_host():
+                return self.respond(403, {'error': '仅允许本机访问'})
+            if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
+                return self.respond(415, {'error': '需要 JSON 请求'})
+            origin = self.headers.get('Origin')
+            if origin and origin != 'http://' + self.headers.get('Host', ''):
+                return self.respond(403, {'error': '请求来源不允许'})
             try:
-                size = int(self.headers.get("Content-Length", "0"))
+                size = int(self.headers.get('Content-Length', '0'))
                 if not 0 < size <= 65536:
-                    raise FleetError("请求大小无效")
+                    raise FleetError('请求大小无效')
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
-                    raise FleetError("请求必须是对象")
-                routes = {"/api/command": fleet.command, "/api/programs": fleet.save_program,
-                          "/api/programs/archive": fleet.archive_program, "/api/preflight": fleet.preflight,
-                          "/api/run": fleet.start, "/api/cancel": lambda _: fleet.cancel(),
-                          "/api/stop-all": lambda _: fleet.cancel(True), "/api/robots": fleet.configure}
-                route = routes.get(urlsplit(self.path).path)
+                    raise FleetError('请求必须是对象')
+                path = urlsplit(self.path).path
+                if path == '/api/login':
+                    sid = accounts.login(data.get('name'), data.get('password'))
+                    fleet.log('system', '账号登录：' + data['name'])
+                    return self.respond(200, {'ok': True}, cookie=f'hrs_session={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800')
+                user = accounts.session(self.sid(), touch=True)
+                if self.headers.get('X-Fleet-Token') != user['token']:
+                    raise AuthError('会话校验失败，请重新登录', 403)
+                if path == '/api/logout':
+                    accounts.logout(self.sid())
+                    return self.respond(200, {'ok': True}, cookie='hrs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0')
+                if path == '/api/password':
+                    accounts.change_password(user['name'], data.get('old'), data.get('password'))
+                    fleet.log('system', '账号修改密码：' + user['name'])
+                    return self.respond(200, {'ok': True})
+                if path in ('/api/users/create', '/api/users/status', '/api/robots') and user['role'] != 'admin':
+                    raise AuthError('仅管理员可执行此操作', 403)
+                if path == '/api/users/create':
+                    accounts.create(data.get('name'), data.get('password'), data.get('role'))
+                    fleet.log('system', user['name'] + ' 创建账号：' + data['name'])
+                    return self.respond(200, {'ok': True})
+                if path == '/api/users/status':
+                    accounts.set_enabled(data.get('name'), data.get('enabled'), user['name'])
+                    fleet.log('system', user['name'] + ' 更新账号状态：' + data['name'])
+                    return self.respond(200, {'ok': True})
+                if user['role'] == 'viewer':
+                    raise AuthError('只读账号不能下发或修改任务', 403)
+                routes = {'/api/command': fleet.command, '/api/programs': fleet.save_program,
+                          '/api/programs/archive': fleet.archive_program, '/api/preflight': fleet.preflight,
+                          '/api/run': fleet.start, '/api/cancel': lambda _: fleet.cancel(),
+                          '/api/stop-all': lambda _: fleet.cancel(True), '/api/robots': fleet.configure}
+                route = routes.get(path)
                 if not route:
-                    raise FleetError("接口不存在", 404)
-                self.respond(200, route(data))
-            except FleetError as e:
-                self.respond(e.status, {"error": str(e)})
+                    raise FleetError('接口不存在', 404)
+                result = route(data)
+                fleet.log('system', '操作人：' + user['name'] + ' · ' + path)
+                self.respond(200, result)
+            except (FleetError, AuthError) as e:
+                self.respond(e.status, {'error': str(e)})
             except (ValueError, TypeError, UnicodeDecodeError):
-                self.respond(400, {"error": "请求格式无效"})
+                self.respond(400, {'error': '请求格式无效'})
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.fleet = fleet
+    server.accounts = accounts
     return server
 
 
