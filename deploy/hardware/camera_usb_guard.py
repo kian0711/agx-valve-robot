@@ -172,7 +172,6 @@ def main():
     if FAULT.exists():
         publish('blocked', '上次 USB/CAN 故障尚未人工核验，相机保持暂停')
         return 78
-    deadline = time.monotonic()+90
     reason = '等待 USB/CAN 和本次开机回位核验'
     count = 0
     while not STOP:
@@ -186,8 +185,8 @@ def main():
         except Exception:
             reason = '等待机械臂状态服务，相机暂不加载'
         publish('waiting', reason)
-        if time.monotonic() >= deadline:
-            return latch(reason)
+        # Boot dependencies can be slow. Waiting starts no camera process and
+        # must not become a persistent USB/CAN fault on subsequent boots.
         time.sleep(1)
     if STOP:
         publish('stopped', '相机已停止')

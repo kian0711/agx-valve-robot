@@ -30,7 +30,7 @@
 
 ## 开机及运行保护
 
-- 现场已验证接线保存在私有配置 `runtime-private/config/usb-camera-topology.json`。相机启动前等待本次开机回位及新鲜反馈，最长 90 秒，并核对相机、CAN 的 USB 位置与身份；不自动接受未知接线。
+- 现场已验证接线保存在私有配置 `runtime-private/config/usb-camera-topology.json`。相机启动前等待本次开机回位及新鲜反馈，等待期间不加载相机、不因超时永久锁定；同时核对相机、CAN 的 USB 位置与身份；不自动接受未知接线。
 - 相机由 `camera_usb_guard.py` 监督。CAN 消失、接口重建、接收计数连续 3 秒不变或相机进程退出时，结束相机子进程并记录故障，退出码 78 禁止 systemd 自动重试。不会复位 USB、重启控制机或下发机械臂命令。
 - `usb-camera-fault.json` 跨重启保留。检查接线/供电、恢复健康反馈和开机门禁后，才可在总入口写锁内执行 `python3 deploy/hardware/camera_usb_guard.py --clear`，随后人工启动相机服务。接线基线不能随意改成刚探测到的故障拓扑。
 - 驱动通信中断时关闭控制和 Servo 会话，记录本次启动的反馈中断锁定。通信回来也不自动使能；同一次启动中的驱动重载保留锁定。网页的自动回位同样暂停，需核验位置后显式恢复；只有成功的使能请求才解除反馈中断锁定。正常整机开机回位仍沿用原流程。
@@ -68,3 +68,9 @@ G11 RTSP 连接正常不代表两个视频源都正常。此次云台 9011/9012 
 急停话题 /joy_cmd_mux/estop_status 会向新订阅者发送保留状态，其 updated_at 不能直接当作每帧心跳。此次核对的是重启后生成的状态、当前 ROS 发布节点和参数服务响应，同时观察到 /bms_state 持续更新；未修改现有运行安全门禁。
 
 旧进程 log2file=false，日志接口返回 404，尚不能确定云台子节点最初退出的根因。本次证明单次受控重启可恢复，不能据此承诺以后不会复发。完整检查记录保存在 runtime-private/gimbal-driver-restart。
+
+## 慢启动修复与复位证据
+
+启动依赖未就绪时持续等待，不再把 90 秒等待超时写成跨启动 USB 故障。已存在记录须核对接线和机械臂就绪后用 --clear 人工清除；真实运行期掉线仍锁定。
+
+90-agx-persistent-journal.conf 安装到 /etc/systemd/journald.conf.d 后启用持久日志，限制 256 MB、7 天并每 5 秒同步。agx-boot-evidence.timer 每 15 秒记录启动 ID、温度、内存、USB 和 CAN 计数，存于 runtime-private/boot-evidence，最多约 8 MB。计时器只采集，不恢复运动或重启机器。SIGTERM/正常关机与异常复位应结合 journal 判断，不能仅凭 SYS_RESET_N 判定供电故障。

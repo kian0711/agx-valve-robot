@@ -98,6 +98,31 @@ class CameraTests(unittest.TestCase):
 
 
 
+
+    def test_slow_boot_waits_without_latching_and_eventually_starts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);manifest=root/'manifest';manifest.write_text(json.dumps({k:k for k in guard.IDS}))
+            boot=root/'boot';boot.write_text('boot')
+            child=Mock();child.poll.return_value=None
+            count=[0]
+            def sleep(_):
+                count[0]+=1
+                if count[0]>95:guard.STOP=True
+            with patch.multiple(guard,MANIFEST=manifest,BOOT=boot,HEALTH=root/'health',FAULT=root/'fault',STOP=False), patch.object(sys,'argv',['guard','--','camera']), patch.object(guard.signal,'signal'), patch.object(guard,'inspect',return_value=1), patch.object(guard,'arm_ready',side_effect=[False]*95+[True]), patch.object(guard.time,'sleep',side_effect=sleep), patch.object(guard.time,'monotonic',side_effect=lambda:count[0]*2.), patch.object(guard.subprocess,'Popen',return_value=child) as start, patch.object(guard,'stop_child'):
+                self.assertEqual(guard.main(),0)
+                start.assert_called_once()
+                self.assertFalse((root/'fault').exists())
+
+    def test_unready_boot_can_be_stopped_without_starting_or_latching(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);manifest=root/'manifest';manifest.write_text(json.dumps({k:k for k in guard.IDS}))
+            boot=root/'boot';boot.write_text('boot')
+            def sleep(_):guard.STOP=True
+            with patch.multiple(guard,MANIFEST=manifest,BOOT=boot,HEALTH=root/'health',FAULT=root/'fault',STOP=False), patch.object(sys,'argv',['guard','--','camera']), patch.object(guard.signal,'signal'), patch.object(guard,'inspect',side_effect=ValueError('USB missing')), patch.object(guard.time,'sleep',side_effect=sleep), patch.object(guard.subprocess,'Popen') as start:
+                self.assertEqual(guard.main(),0)
+                start.assert_not_called()
+                self.assertFalse((root/'fault').exists())
+
 class FeedbackTests(unittest.TestCase):
     def method(self,name,namespace):
         source=ROOT/'src/agx_arm_ros/src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py'
