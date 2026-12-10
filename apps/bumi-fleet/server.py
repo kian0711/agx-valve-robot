@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 ROOT = Path(__file__).resolve().parent
 ACTIONS = {"CHEER": "欢呼", "SWING": "摆动", "SHAKE": "摇摆", "DANCE": "舞蹈", "PLAYTEACH": "示教回放", "WALK": "移动", "STOP": "停止移动"}
@@ -34,6 +34,14 @@ class Fleet:
         self.db.execute("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, message TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS programs (id TEXT PRIMARY KEY, payload TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, payload TEXT)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, payload TEXT)")
+        # Recover records only. Never replay motion after a process restart.
+        for rid, payload in self.db.execute("SELECT id,payload FROM runs").fetchall():
+            record = json.loads(payload)
+            if record["status"] == "running":
+                record.update(status="interrupted", finished_at=now(), message="服务重启，模拟任务已中断，未自动恢复")
+                self.db.execute("UPDATE runs SET payload=? WHERE id=?", (json.dumps(record, ensure_ascii=False), rid))
+        self.db.commit()
         self.robots = {}
         for i in range(1, 6):
             rid = f"bumi-{i:02}"
@@ -63,8 +71,38 @@ class Fleet:
             programs = [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM programs ORDER BY rowid DESC")]
             logs = [{"id": r[0], "at": r[1], "kind": r[2], "message": r[3]}
                     for r in self.db.execute("SELECT id,at,kind,message FROM logs ORDER BY id DESC LIMIT 100")]
-            return {"mode": "simulation", "live_enabled": False, "robots": robots, "programs": programs,
-                    "run": json.loads(json.dumps(self.run)), "logs": logs, "server_time": now()}
+            run = json.loads(json.dumps(self.run))
+            if run:
+                remaining = max(0, run["deadline"] - time.monotonic()) if run["status"] == "running" else 0
+                total = sum(s["duration"] for s in run["steps"])
+                elapsed = (sum(s["duration"] for s in run["steps"][:run["step"]]) - remaining
+                           if run["status"] == "running" else run.get("elapsed_seconds", 0))
+                run.update(remaining_seconds=round(remaining, 1), total_seconds=total,
+                           progress=round(min(100, max(0, elapsed / total * 100)), 1))
+            history = [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM runs ORDER BY rowid DESC LIMIT 50")]
+            return {"version": "0.2", "mode": "simulation", "live_enabled": False, "robots": robots, "programs": programs,
+                    "run": run, "history": history, "logs": logs, "server_time": now()}
+
+    def logs_page(self, query):
+        with self.lock:
+            try:
+                page = max(1, int(query.get("page", ["1"])[0]))
+            except (TypeError, ValueError):
+                raise FleetError("页码无效")
+            kind, search = query.get("kind", ["all"])[0], query.get("q", [""])[0]
+            clauses, values = [], []
+            if kind != "all":
+                clauses.append("kind=?")
+                values.append(kind)
+            if search:
+                clauses.append("instr(message,?)>0")
+                values.append(search[:200])
+            where = " WHERE " + " AND ".join(clauses) if clauses else ""
+            total = self.db.execute("SELECT COUNT(*) FROM logs" + where, values).fetchone()[0]
+            page = min(page, max(1, (total + 24) // 25))
+            rows = self.db.execute("SELECT id,at,kind,message FROM logs" + where + " ORDER BY id DESC LIMIT 25 OFFSET ?", [*values, (page - 1) * 25]).fetchall()
+            return {"page": page, "total": total, "pages": max(1, (total + 24) // 25),
+                    "items": [dict(zip(("id", "at", "kind", "message"), r)) for r in rows]}
 
     def targets(self, values):
         if not isinstance(values, list) or not values or len(values) > 5:
@@ -82,7 +120,7 @@ class Fleet:
         if program and action == "WALK":
             raise FleetError("初版编排不支持移动；请使用有时限的单台移动控制")
         duration = data.get("duration", 3)
-        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or not 0.1 <= duration <= 60:
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not 0.1 <= duration <= 60 or not math.isfinite(duration):
             raise FleetError("动作时长必须在 0.1～60 秒之间")
         if action == "WALK" and duration > 2:
             raise FleetError("模拟移动指令最多持续 2 秒")
@@ -100,6 +138,8 @@ class Fleet:
         for rid in step["targets"]:
             r = self.robots[rid]
             reason = "设备离线" if not r["online"] else "设备被编排占用" if r["owner"] not in (None, owner) else None
+            if not reason and step["action"] != "STOP":
+                reason = r["alarm"] or ("模拟电量低于 20%" if r["battery"] < 20 else None)
             if reason:
                 results.append({"id": rid, "ok": False, "message": reason})
                 self.log("error", f"{rid} · {ACTIONS[step['action']]}未下发：{reason}")
@@ -115,7 +155,17 @@ class Fleet:
     def command(self, data):
         with self.lock:
             step = self.action(data)
-            return {"results": self._send(step, "manual")}
+            return {"at": now(), "action": step["action"], "results": self._send(step, "manual")}
+
+    def get_program(self, pid):
+        row = self.db.execute("SELECT payload FROM programs WHERE id=?", (str(pid),)).fetchone()
+        if not row:
+            raise FleetError("编排不存在", 404)
+        return json.loads(row[0])
+
+    def _persist_run(self):
+        self.db.execute("INSERT OR REPLACE INTO runs VALUES(?,?)", (self.run["id"], json.dumps(self.run, ensure_ascii=False)))
+        self.db.commit()
 
     def save_program(self, data):
         with self.lock:
@@ -126,35 +176,86 @@ class Fleet:
             if not isinstance(steps, list) or not 1 <= len(steps) <= 30:
                 raise FleetError("编排需要 1～30 个步骤")
             steps = [self.action(s, program=True) for s in steps]
-            program = {"id": uuid.uuid4().hex, "name": name.strip(), "steps": steps, "created_at": now()}
-            self.db.execute("INSERT INTO programs VALUES(?,?)", (program["id"], json.dumps(program, ensure_ascii=False)))
+            previous = self.get_program(data["id"]) if data.get("id") else None
+            if previous:
+                if data.get("revision") != previous.get("revision", 1):
+                    raise FleetError("编排已在其他页面更新，请重新载入后编辑", 409)
+                if previous.get("archived"):
+                    raise FleetError("请先恢复已归档的编排", 409)
+            program = {"id": previous["id"] if previous else uuid.uuid4().hex, "name": name.strip(), "steps": steps,
+                       "created_at": previous["created_at"] if previous else now(), "updated_at": now(),
+                       "revision": previous.get("revision", 1) + 1 if previous else 1, "archived": False}
+            self.db.execute("INSERT OR REPLACE INTO programs VALUES(?,?)", (program["id"], json.dumps(program, ensure_ascii=False)))
             self.db.commit()
             self.log("program", f"保存编排：{name}")
             return program
+
+    def archive_program(self, data):
+        with self.lock:
+            program = self.get_program(data.get("id"))
+            archived = data.get("archived")
+            if type(archived) is not bool:
+                raise FleetError("归档状态无效")
+            program.update(archived=archived, revision=program.get("revision", 1) + 1, updated_at=now())
+            self.db.execute("UPDATE programs SET payload=? WHERE id=?", (json.dumps(program, ensure_ascii=False), program["id"]))
+            self.db.commit()
+            self.log("program", f"{'归档' if archived else '恢复'}编排：{program['name']}")
+            return {"ok": True}
+
+    def preflight(self, data):
+        with self.lock:
+            program = self.get_program(data.get("id"))
+            ids = sorted({rid for s in program["steps"] for rid in s["targets"]})
+            checks = []
+            for rid in ids:
+                r = self.robots[rid]
+                reasons = []
+                if not r["online"]:
+                    reasons.append("设备离线")
+                if r["mode"] != "待机" or r["owner"]:
+                    reasons.append("设备未就绪")
+                if r["alarm"]:
+                    reasons.append(r["alarm"])
+                if r["battery"] < 20:
+                    reasons.append("模拟电量低于 20%")
+                checks.append({"id": rid, "name": r["name"], "ok": not reasons, "reasons": reasons})
+            errors = []
+            if program.get("archived"):
+                errors.append("编排已归档")
+            if self.run and self.run["status"] == "running":
+                errors.append("已有编排运行")
+            return {"ok": not errors and all(c["ok"] for c in checks), "checks": checks, "errors": errors,
+                    "program": program, "total_seconds": sum(s["duration"] for s in program["steps"])}
 
     def start(self, data):
         with self.lock:
             if self.run and self.run["status"] == "running":
                 raise FleetError("已有编排运行，请先取消", 409)
-            row = self.db.execute("SELECT payload FROM programs WHERE id=?", (str(data.get("id", "")),)).fetchone()
-            if not row:
-                raise FleetError("编排不存在", 404)
-            program = json.loads(row[0])
+            report = self.preflight(data)
+            if not report["ok"]:
+                raise FleetError("启动检查未通过：" + "；".join(report["errors"] + [c["id"] + " " + "、".join(c["reasons"]) for c in report["checks"] if not c["ok"]]), 409)
+            program = report["program"]
+            if "revision" in data and data["revision"] != program.get("revision", 1):
+                raise FleetError("编排已修改，请重新进行启动检查", 409)
             ids = sorted({rid for s in program["steps"] for rid in s["targets"]})
             if any(not self.robots[rid]["online"] or self.robots[rid]["mode"] != "待机" for rid in ids):
                 raise FleetError("参与机器人必须全部在线且待机", 409)
-            self.run = {"id": uuid.uuid4().hex, "name": program["name"], "status": "running", "steps": program["steps"],
+            self.run = {"id": uuid.uuid4().hex, "program_id": program["id"], "revision": program.get("revision", 1),
+                        "name": program["name"], "status": "running", "steps": program["steps"],
                         "step": 0, "deadline": time.monotonic(), "targets": ids, "started_at": now(), "message": "模拟编排准备中"}
             for rid in ids:
                 self.robots[rid]["owner"] = self.run["id"]
             self.log("program", f"开始模拟编排：{program['name']}")
+            self._persist_run()
             return {"ok": True}
 
     def _finish(self, status, message):
-        self.run.update(status=status, message=message, finished_at=now())
+        elapsed = sum(s["duration"] for s in self.run["steps"][:self.run["step"]]) - max(0, self.run["deadline"] - time.monotonic())
+        self.run.update(status=status, message=message, finished_at=now(), elapsed_seconds=max(0, elapsed))
         for rid in self.run["targets"]:
             self.robots[rid].update(owner=None, until=0, mode="待机" if self.robots[rid]["online"] else "离线")
         self.log("program", message)
+        self._persist_run()
 
     def cancel(self, all_devices=False):
         with self.lock:
@@ -180,14 +281,21 @@ class Fleet:
             online = data.get("online", r["online"])
             if type(online) is not bool:
                 raise FleetError("在线状态必须为布尔值")
+            battery, alarm = data.get("battery", r["battery"]), data.get("alarm", r["alarm"])
+            if type(battery) is not int or not 0 <= battery <= 100:
+                raise FleetError("模拟电量必须是 0～100 的整数")
+            if alarm not in ("", "模拟电机故障", "模拟温度报警"):
+                raise FleetError("不支持的模拟故障")
             changed_online = online != r["online"]
-            r.update(name=name.strip(), ip=ip.strip(), online=online)
+            r.update(name=name.strip(), ip=ip.strip(), online=online, battery=battery, alarm=alarm)
             if changed_online:
                 r.update(mode="待机" if online else "离线", until=0)
             self.db.execute("INSERT OR REPLACE INTO settings VALUES(?,?)", (rid, json.dumps({"name": r["name"], "ip": r["ip"]})))
             self.db.commit()
-            if not online and self.run and self.run["status"] == "running" and rid in self.run["targets"]:
-                self._finish("failed", f"模拟编排中止：{rid} 离线")
+            if (not online or alarm or battery < 20) and self.run and self.run["status"] == "running" and rid in self.run["targets"]:
+                self._finish("failed", f"模拟编排中止：{rid} {'离线' if not online else alarm or '电量低于 20%'}")
+            elif alarm or battery < 20:
+                r.update(until=0, mode="待机" if online else "离线")
             self.log("config", f"更新 {rid} 配置；地址仅保存，不连接实机")
             return {"ok": True}
 
@@ -212,6 +320,7 @@ class Fleet:
                 self._finish("failed", "模拟编排中止：步骤下发失败")
                 return
             run.update(step=run["step"] + 1, deadline=t + step["duration"], message="按配置时长推进，无实机完成回执")
+            self._persist_run()
 
     def _tick(self):
         while not self.shutdown.wait(0.05):
@@ -233,7 +342,7 @@ def create_server(port, db_path):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -248,6 +357,11 @@ def create_server(port, db_path):
                 return self.respond(200, fleet.snapshot())
             if path == "/api/session":
                 return self.respond(200, {"token": token})
+            if path == "/api/logs":
+                try:
+                    return self.respond(200, fleet.logs_page(parse_qs(urlsplit(self.path).query)))
+                except FleetError as e:
+                    return self.respond(e.status, {"error": str(e)})
             assets = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
             if path in assets:
                 name, mime = assets[path]
@@ -265,6 +379,7 @@ def create_server(port, db_path):
                 if not isinstance(data, dict):
                     raise FleetError("请求必须是对象")
                 routes = {"/api/command": fleet.command, "/api/programs": fleet.save_program,
+                          "/api/programs/archive": fleet.archive_program, "/api/preflight": fleet.preflight,
                           "/api/run": fleet.start, "/api/cancel": lambda _: fleet.cancel(),
                           "/api/stop-all": lambda _: fleet.cancel(True), "/api/robots": fleet.configure}
                 route = routes.get(urlsplit(self.path).path)

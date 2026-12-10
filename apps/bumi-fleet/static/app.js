@@ -1,116 +1,251 @@
-'use strict';
-const $ = (s) => document.querySelector(s);
-const $$ = (s) => [...document.querySelectorAll(s)];
-const esc = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const actions = {CHEER:'欢呼',SWING:'摆动',SHAKE:'摇摆',DANCE:'舞蹈',PLAYTEACH:'示教回放',STOP:'停止移动'};
 const kinds = {system:'系统',command:'动作',program:'编排',error:'异常',config:'配置'};
-let state, token, connected = false, selected = new Set(), steps = [], toastTimer;
-const timeText = (at, full = false) => new Date(at).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', ...(full ? {} : {hour:'2-digit',minute:'2-digit',second:'2-digit'}),hour12:false});
+const statuses = {running:'模拟运行中',completed:'模拟计时结束',cancelled:'已取消',failed:'已中止',interrupted:'服务重启中断'};
+const ids = [1,2,3,4,5].map(i => `bumi-0${i}`);
+const clone = x => JSON.parse(JSON.stringify(x));
+const timeText = (at, full=false) => new Date(at).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', ...(full?{}:{hour:'2-digit',minute:'2-digit',second:'2-digit'}),hour12:false});
+const ready = r => r.online && !r.owner && r.mode==='待机' && !r.alarm && r.battery>=20;
+const reasons = r => !r.online?'设备离线':r.alarm|| (r.battery<20?'模拟低电量':r.owner?'编排占用':r.mode!=='待机'?'正在执行':'就绪');
+let state, token, connected=false, pending=false, selected=new Set(), steps=[], editingId=null, editingRevision=null;
+let dirty=false, currentPage='overview', toastTimer, refreshPending=false, robotSignature='', programSignature='', logPage=1, logData, logRequest=0, detailId=null;
+const draftKey='bumi-fleet-draft-v2';
+
 const robotSvg = `<svg viewBox="0 0 130 140" fill="none" aria-hidden="true"><ellipse cx="65" cy="132" rx="34" ry="5" fill="#dce9e4"/><path d="M46 83 44 111 38 127 55 128 61 103 62 85M68 85 69 104 76 128 93 127 85 111 84 83" fill="#d8e2e1" stroke="#9db2af" stroke-width="1.5"/><path d="M46 85h38l5-39-19-7H58l-18 7z" fill="#f6f9f8" stroke="#9db2af" stroke-width="1.5"/><path d="m42 47-10 8-5 29 10 5 10-26M87 47l11 8 5 29-10 5-10-26" fill="#e3ece9" stroke="#9db2af" stroke-width="1.5"/><circle cx="33" cy="85" r="7" fill="#284b49"/><circle cx="97" cy="85" r="7" fill="#284b49"/><rect x="45" y="12" width="40" height="32" rx="12" fill="#f3f7f5" stroke="#9db2af" stroke-width="1.5"/><rect x="49" y="21" width="32" height="14" rx="7" fill="#254a48"/><rect x="54" y="26" width="7" height="3" rx="1.5" fill="#9ce2cb"/><rect x="69" y="26" width="7" height="3" rx="1.5" fill="#9ce2cb"/><path d="m52 55 13 7 13-7v16H52z" fill="#e0eeea"/><circle cx="65" cy="60" r="3" fill="#007d75"/><path d="M43 123h13v7H36v-4zM75 123h13l7 3v4H75z" fill="#254a48"/><path d="M45 94h13M72 94h13" stroke="#7f9893" stroke-width="4"/></svg>`;
 
-function toast(message, error=false) {
-  clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').className = error ? 'error' : ''; $('#toast').hidden = false;
-  toastTimer = setTimeout(() => $('#toast').hidden = true, 5500);
+function toast(message,error=false) {
+  clearTimeout(toastTimer); $('#toast').textContent=message; $('#toast').className=error?'error':''; $('#toast').hidden=false;
+  toastTimer=setTimeout(()=>$('#toast').hidden=true,5500);
 }
-async function api(path, body) {
-  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json','X-Fleet-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
-  const data = await response.json();
-  if(!response.ok) throw new Error(data.error || '操作失败');
+function modal(title,body,buttons=[]) {
+  detailId=null; $('#modal-title').textContent=title; $('#modal-body').innerHTML=body; $('#modal-actions').replaceChildren();
+  buttons.forEach(({label,fn,primary=false,disabled=false})=>{
+    const b=document.createElement('button'); b.textContent=label; b.className=primary?'primary':'secondary'; b.disabled=disabled;
+    b.onclick=()=>fn(); $('#modal-actions').append(b);
+  });
+  if(!$('#modal').open) $('#modal').showModal();
+}
+function closeModal(){ $('#modal').close(); detailId=null; }
+$('#modal-close').onclick=closeModal;
+$('#modal').addEventListener('close',()=>detailId=null);
+function discardThen(fn) {
+  if(!dirty) return fn();
+  modal('切换编排？','<p>当前草稿尚未保存到编排库。切换将替换这份草稿。</p>',[
+    {label:'继续编辑',fn:closeModal},{label:'放弃草稿并切换',fn:()=>{closeModal();fn();},primary:true}
+  ]);
+}
+async function api(path,body) {
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Fleet-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
+  const data=await response.json();
+  if(response.status===403) token=null;
+  if(!response.ok) throw new Error(data.error||'操作失败');
   return data;
 }
-async function perform(fn) { try { await fn(); await refresh(); } catch(e) { toast(e.message, true); } }
-function page(name) {
-  $$('.page').forEach(el => el.hidden = el.id !== name);
-  $$('.nav').forEach(el => el.classList.toggle('active', el.dataset.page === name));
-  if(name === 'settings' && state) renderSettings();
+async function perform(fn,{urgent=false}={}) {
+  if(pending&&!urgent) return;
+  pending=true;updateControls();
+  try{await fn();await refresh();}catch(e){toast(e.name==='TimeoutError'?'请求超时，结果尚未确认。请查看状态和运行记录，勿重复下发。':e.message,true);}
+  finally{pending=false;updateControls();}
 }
-$$('[data-page]').forEach(el => el.addEventListener('click', () => page(el.dataset.page)));
-$$('[data-goto]').forEach(el => el.addEventListener('click', () => page(el.dataset.goto)));
+function page(name) {
+  currentPage=name; $$('.page').forEach(el=>el.hidden=el.id!==name);
+  $$('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===name));
+  if(name==='settings'&&state)renderSettings();
+  if(name==='logs')loadLogs();
+  window.scrollTo({top:0});
+}
+$$('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
+$$('[data-goto]').forEach(b=>b.onclick=()=>page(b.dataset.goto));
 
 function renderRobots() {
-  $('#robots').innerHTML = state.robots.map((r,i) => `<article class="robot-card ${selected.has(r.id)?'selected':''} ${r.online?'':'offline'}" data-robot="${r.id}"><div class="robot-top"><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" data-select="${r.id}" ${selected.has(r.id)?'checked':''}></label><span class="robot-number">UNIT / 0${i+1}</span></div><div class="robot-visual">${robotSvg}</div><div class="robot-info"><div class="robot-name">${esc(r.name)}</div><div class="robot-id">${esc(r.id)} · 模拟设备</div><div class="robot-state"><span class="state-label">${esc(r.mode)}</span><span>${r.online?r.battery+'%':'—'}</span></div><progress class="battery-meter" aria-label="模拟电量" value="${r.online?r.battery:0}" max="100"></progress></div><div class="robot-bottom"><span>${r.online?'模拟在线':'模拟离线'}</span><strong>${r.owner?'编排占用':'可选择'}</strong></div></article>`).join('');
+  if(!state)return;
+  const query=$('#robot-search').value.trim().toLowerCase(), filter=$('#robot-filter').value;
+  const visible=state.robots.filter(r=>(r.name+' '+r.id).toLowerCase().includes(query)&&(filter==='all'||filter==='ready'&&ready(r)||filter==='busy'&&r.online&&(r.owner||r.mode!=='待机')||filter==='attention'&&(!r.online||r.alarm||r.battery<20)));
+  $('#robots').innerHTML=visible.map(r=>`<article class="robot-card ${selected.has(r.id)?'selected':''} ${!r.online||!connected?'offline':''}" data-robot="${r.id}"><div class="robot-top"><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label><span class="robot-number">UNIT / ${r.id.slice(-2)}</span></div><div class="robot-visual">${robotSvg}</div><div class="robot-info"><div class="robot-name">${esc(r.name)}</div><div class="robot-id">${r.id} · 模拟设备</div><div class="robot-state"><span class="state-label">${!connected?'状态已过期':esc(r.mode)}</span><span>${r.online&&connected?r.battery+'%':'—'}</span></div><progress class="battery-meter" aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress>${r.alarm||r.battery<20?`<div class="device-warning">${esc(r.alarm||'模拟低电量')}</div>`:''}</div><div class="robot-bottom"><strong>${connected?esc(reasons(r)):'状态已过期'}</strong><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></div></article>`).join('')||'<div class="empty fleet-empty">没有符合条件的设备。调整搜索或筛选试试。</div>';
+  const attention=state.robots.filter(r=>!r.online||r.alarm||r.battery<20).length;
+  $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'设备无模拟故障'}`:'连接已断开 · 数据过期';
   updateControls();
 }
 function updateControls() {
-  $('#selected-count').textContent = `已选择 ${selected.size} 台`;
-  $$('#actions button').forEach(b => b.disabled = !connected || !selected.size);
-  $$('[data-direction]').forEach(b => b.disabled = !connected || selected.size !== 1);
-  $('#stop-all').disabled = !connected;
-  $('#cancel-run').disabled = !connected || state?.run?.status !== 'running';
+  const blocked=!connected||pending;
+  $('#selected-count').textContent=`已选择 ${selected.size} 台`;
+  $$('#actions button').forEach(b=>b.disabled=blocked||!selected.size);
+  $$('[data-direction]').forEach(b=>b.disabled=blocked||selected.size!==1);
+  $('#stop-all').disabled=!connected;
+  $('#cancel-run').disabled=!connected||state?.run?.status!=='running';
+  $('#save-program').disabled=blocked||!steps.length;
+  $$('#program-list [data-run], #program-list [data-archive]').forEach(b=>b.disabled=blocked||(b.dataset.run&&state?.run?.status==='running'));
+  $$('#settings-list button[type=submit]').forEach(b=>b.disabled=blocked);
+  if(state)$('#selection-summary').innerHTML=[...selected].map(id=>{const r=state.robots.find(r=>r.id===id);return `<span class="selection-chip">${esc(r.name)} <small>${connected?esc(reasons(r)):'状态过期'}</small></span>`;}).join('')||'<span class="muted">在上方设备卡片勾选目标。</span>';
 }
-$('#robots').addEventListener('click', e => {
-  const card = e.target.closest('[data-robot]'); if(!card) return;
-  if(e.target.closest('label') && e.target.tagName !== 'INPUT') return;
-  const id = card.dataset.robot; selected.has(id) ? selected.delete(id) : selected.add(id); renderRobots();
-});
-$('#select-all').onclick = () => { if(state){selected = new Set(state.robots.map(r=>r.id));renderRobots();} };
-$('#select-none').onclick = () => { selected.clear(); if(state) renderRobots(); };
-async function send(action, direction) {
-  const results = await api('/api/command',{targets:[...selected],action,duration:direction?0.5:Number($('#duration').value),index:Number($('#teach-index').value),direction:direction||'forward'});
-  $('#results').innerHTML = results.results.map(r => `<div class="${r.ok?'':'result-error'}">${esc(r.id)} · ${esc(r.message)}</div>`).join('');
+$('#robots').onclick=e=>{
+  const d=e.target.closest('[data-detail]');if(d){showDevice(d.dataset.detail);return;}
+  const card=e.target.closest('[data-robot]');if(!card)return;
+  if(e.target.closest('label')&&e.target.tagName!=='INPUT')return;
+  const id=card.dataset.robot;selected.has(id)?selected.delete(id):selected.add(id);renderRobots();
+};
+$('#select-all').onclick=()=>{selected=new Set(ids);renderRobots();};
+$('#select-ready').onclick=()=>{selected=new Set(connected?state.robots.filter(ready).map(r=>r.id):[]);renderRobots();};
+$('#select-none').onclick=()=>{selected.clear();renderRobots();};
+$('#robot-search').oninput=renderRobots;$('#robot-filter').onchange=renderRobots;
+function deviceBody(id) {
+  const r=state.robots.find(r=>r.id===id);
+  return `<div class="detail-hero">${robotSvg}<div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${r.owner?'动作编排':'无编排占用'}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><p class="muted">本版没有读取实机 IMU、关节或摄像头。以上信息均来自本地模拟器。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
 }
-$('#actions').onclick = e => { const b=e.target.closest('[data-action]'); if(b) perform(()=>send(b.dataset.action)); };
+function showDevice(id){modal('设备详情',deviceBody(id),[{label:'关闭',fn:closeModal}]);detailId=id;}
+async function send(action,direction) {
+  const result=await api('/api/command',{targets:[...selected],action,duration:direction?0.5:Number($('#duration').value),index:Number($('#teach-index').value),direction:direction||'forward'});
+  const success=result.results.filter(r=>r.ok).length;
+  $('#results').innerHTML=`<div class="receipt-heading">最近一次下发 · ${timeText(result.at)} · ${esc(actions[action]||'移动')}</div><strong>${success} 台模拟已下发 / ${result.results.length-success} 台失败</strong>`+result.results.map(r=>`<div class="${r.ok?'':'result-error'}">${r.ok?'✓':'!'} ${esc(r.id)} · ${esc(r.message)}</div>`).join('');
+}
+$('#actions').onclick=e=>{const b=e.target.closest('[data-action]');if(b)perform(()=>send(b.dataset.action));};
 $$('[data-direction]').forEach(b=>b.onclick=()=>perform(()=>send('WALK',b.dataset.direction)));
-$('#stop-all').onclick = ()=>perform(async()=>{await api('/api/stop-all',{});toast('已停止全部模拟任务；不是实机急停');});
-$('#cancel-run').onclick = ()=>perform(async()=>{await api('/api/cancel',{});toast('已取消模拟编排');});
+$('#stop-all').onclick=()=>perform(async()=>{await api('/api/stop-all',{});toast('全部模拟任务已停止；不是实机急停');},{urgent:true});
+$('#cancel-run').onclick=()=>perform(async()=>{await api('/api/cancel',{});toast('已取消模拟编排，后续步骤不会下发');},{urgent:true});
 
 function runHtml() {
-  const r = state.run;
-  if(!r) return '<div class="empty"><div class="empty-icon">≋</div>尚无运行中的编排<br>创建一段动作，让五台机器人一起参与。</div>';
-  const labels={running:'模拟运行中',completed:'模拟计时结束',cancelled:'已取消',failed:'已中止'};
-  return `<div class="run-box"><div class="run-meta"><span>${labels[r.status]}</span><span>步骤 ${r.step} / ${r.steps.length}</span></div><strong>${esc(r.name)}</strong><p>${esc(r.message)}</p><progress value="${r.step}" max="${r.steps.length}" aria-label="编排步骤进度"></progress></div>`;
+  const r=state.run;
+  if(!r)return '<div class="empty"><div class="empty-icon">≋</div>尚无运行中的编排<br>从欢迎模板开始，编排你的第一次协作。</div>';
+  const active=r.status==='running';
+  return `<div class="run-box"><div class="run-meta"><span>${!connected?'状态已过期':statuses[r.status]}</span><span>步骤 ${r.step} / ${r.steps.length}</span></div><strong>${esc(r.name)}</strong><div class="progress-caption"><span>${r.progress}% · 共 ${r.total_seconds.toFixed(1)} 秒</span><span>${active&&connected?'本步剩余 '+r.remaining_seconds.toFixed(1)+' 秒':''}</span></div><progress value="${r.progress}" max="100" aria-label="模拟计时进度"></progress><ol class="run-timeline">${r.steps.map((s,i)=>`<li class="${i+1===r.step&&active?'current':i+1<r.step||r.status==='completed'?'done':''}"><span>${i+1}. ${actions[s.action]}</span><small>${s.targets.length} 台 · ${s.duration}s</small></li>`).join('')}</ol><p>${esc(r.message)}</p></div>`;
 }
-function renderLogs() {
-  $('#recent-logs').innerHTML = state.logs.slice(0,4).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('');
-  $('#log-table').innerHTML = filteredLogs().map(l=>`<tr><td>${timeText(l.at,true)}</td><td><span class="pill">${kinds[l.kind]||esc(l.kind)}</span></td><td>${esc(l.message)}</td></tr>`).join('') || '<tr><td colspan="3">暂无符合条件的记录</td></tr>';
-}
-const filteredLogs=()=>state.logs.filter(l=>$('#log-filter').value==='all'||l.kind===$('#log-filter').value);
-$('#log-filter').onchange=()=>state&&renderLogs();
-$('#export-logs').onclick=()=>{
-  if(!state) return;
-  const blob = new Blob([JSON.stringify(filteredLogs(),null,2)],{type:'application/json'}), url=URL.createObjectURL(blob), a=document.createElement('a');
-  a.href=url;a.download='bumi-simulation-logs.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
+function renderRun(){ $('#run-overview').innerHTML=runHtml();$('#run-programs').innerHTML=runHtml(); }
 function renderPrograms() {
-  $('#program-list').innerHTML = state.programs.map(p=>`<div class="program-item"><div><h3>${esc(p.name)}</h3><p>${p.steps.length} 个步骤 · ${p.steps.reduce((n,s)=>n+s.duration,0).toFixed(1)} 秒 · 模拟执行</p></div><button class="secondary" data-run="${p.id}" ${state.run?.status==='running'||!connected?'disabled':''}>运行模拟</button></div>`).join('') || '<div class="empty">还没有编排。<br>在左侧添加步骤并保存。</div>';
-  $('#run-overview').innerHTML=runHtml();$('#run-programs').innerHTML=runHtml();
+  const archived=$('#program-filter').value==='archived';
+  const list=state.programs.filter(p=>!!p.archived===archived);
+  $('#program-list').innerHTML=list.map(p=>`<article class="program-item"><div class="program-description"><h3>${esc(p.name)}</h3><p>${p.steps.length} 步 · ${p.steps.reduce((n,s)=>n+s.duration,0).toFixed(1)} 秒 · v${p.revision||1}</p><div class="program-actions">${!archived?`<button class="text-button" data-edit="${p.id}">编辑</button>`:''}<button class="text-button" data-copy="${p.id}">复制</button><button class="text-button" data-export="${p.id}">导出</button><button class="text-button" data-archive="${p.id}">${archived?'恢复':'归档'}</button></div></div>${!archived?`<button class="secondary" data-run="${p.id}">检查并运行</button>`:''}</article>`).join('')||`<div class="empty">${archived?'没有已归档的编排。':'还没有可用编排，试试左侧的欢迎模板。'}</div>`;
+  $('#run-history').innerHTML=state.history.length?`<div class="table-wrap"><table><thead><tr><th>启动时间</th><th>编排</th><th>状态</th><th>进度</th><th></th></tr></thead><tbody>${state.history.map(r=>`<tr><td>${timeText(r.started_at,true)}</td><td>${esc(r.name)}</td><td><span class="pill ${r.status==='failed'||r.status==='interrupted'?'amber':''}">${statuses[r.status]}</span></td><td>${r.step}/${r.steps.length}</td><td><button class="text-button" data-history="${r.id}">详情</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">运行一次编排后，记录会保留在这里。</div>';
+  updateControls();
 }
-$('#program-list').onclick=e=>{const b=e.target.closest('[data-run]');if(b)perform(async()=>{await api('/api/run',{id:b.dataset.run});toast('模拟编排已启动');});};
+$('#program-filter').onchange=()=>state&&renderPrograms();
+$('#program-list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.run)perform(async()=>{
+    const report=await api('/api/preflight',{id:b.dataset.run}), p=report.program;
+    modal('启动检查 · '+p.name,`<p class="muted">${p.steps.length} 个步骤 · ${report.total_seconds.toFixed(1)} 秒 · 仅模拟执行</p><div class="preflight-list">${report.checks.map(c=>`<div><strong>${esc(c.name)}</strong><span class="${c.ok?'check-ok':'result-error'}">${c.ok?'✓ 就绪':esc(c.reasons.join('、'))}</span></div>`).join('')}</div>${report.errors.map(x=>`<p class="result-error">${esc(x)}</p>`).join('')}<p class="muted">启动时会重新检查设备状态与编排版本。</p>`,[
+      {label:'返回',fn:closeModal},{label:'开始模拟',primary:true,disabled:!report.ok,fn:()=>perform(async()=>{await api('/api/run',{id:p.id,revision:p.revision||1});closeModal();toast('模拟编排已启动');})}
+    ]);
+  });
+  const p=state.programs.find(p=>p.id===(b.dataset.edit||b.dataset.copy||b.dataset.export||b.dataset.archive));
+  if(!p)return;
+  if(b.dataset.edit||b.dataset.copy)discardThen(()=>loadEditor(p,!!b.dataset.copy));
+  if(b.dataset.export)downloadProgram(p);
+  if(b.dataset.archive)perform(async()=>{await api('/api/programs/archive',{id:p.id,archived:!p.archived});toast(p.archived?'编排已恢复':'编排已归档，可在“已归档”中恢复');});
+};
+$('#run-history').onclick=e=>{
+  const b=e.target.closest('[data-history]');if(!b)return;
+  const r=state.history.find(r=>r.id===b.dataset.history);
+  modal('任务记录',`<h3>${esc(r.name)}</h3><p class="muted">${statuses[r.status]} · ${timeText(r.started_at,true)}</p><p>${esc(r.message)}</p><ol class="run-timeline">${r.steps.map((s,i)=>`<li><span>${i+1}. ${actions[s.action]}</span><small>${s.targets.map(x=>x.slice(-2)).join('、')}号 · ${s.duration}秒</small></li>`).join('')}</ol><p class="muted">本记录保存启动时的动作快照；后续编辑编排不影响历史。</p>`,[{label:'关闭',fn:closeModal}]);
+};
+function validateDraft(data) {
+  if(!data||typeof data!=='object'||typeof data.name!=='string'||!data.name.trim()||data.name.length>60)throw new Error('请填写 1～60 字的编排名称');
+  if(!Array.isArray(data.steps)||data.steps.length<1||data.steps.length>30)throw new Error('编排需要 1～30 个步骤');
+  return {name:data.name.trim(),steps:data.steps.map((s,i)=>{
+    if(!s||!Object.hasOwn(actions,s.action)||typeof s.duration!=='number'||!Number.isFinite(s.duration)||s.duration<.1||s.duration>60||!Number.isInteger(s.index??1)||(s.index??1)<1||(s.index??1)>999||!Array.isArray(s.targets)||!s.targets.length||s.targets.length>5||s.targets.some(id=>!ids.includes(id)))throw new Error(`步骤 ${i+1} 的动作、目标、时长或示教编号无效`);
+    return {action:s.action,duration:s.duration,index:s.index??1,targets:[...new Set(s.targets)]};
+  })};
+}
+function stashDraft() {
+  dirty=true;
+  try{localStorage.setItem(draftKey,JSON.stringify({id:editingId,revision:editingRevision,name:$('#program-name').value,steps}));$('#draft-status').textContent='未保存到编排库 · 草稿已自动保存在本浏览器';}
+  catch{$('#draft-status').textContent='浏览器不允许保存草稿，请及时保存到编排库';}
+  renderEditorSummary();
+}
+function renderEditorSummary(){const secs=steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0);$('#editor-summary').textContent=`${steps.length} 个步骤 · ${secs.toFixed(1)} 秒 · ${new Set(steps.flatMap(s=>s.targets)).size} 台参与`;}
+function loadEditor(p,copy=false) {
+  editingId=copy?null:p.id||null;editingRevision=copy?null:p.revision||1;
+  $('#program-name').value=(p.name+(copy?' · 副本':'')).slice(0,60);steps=clone(p.steps);
+  $('#editor-title').textContent=editingId?'编辑编排':'新建编排';$('#save-program').textContent=editingId?'保存修改':'保存编排';
+  renderSteps();stashDraft();if(!copy&&editingId){dirty=false;$('#draft-status').textContent=`已载入 v${editingRevision} · 修改后保存更新`;}
+}
+function blankEditor(){editingId=null;editingRevision=null;$('#program-name').value='';steps=[{action:'CHEER',duration:3,index:1,targets:[...ids]}];$('#editor-title').textContent='新建编排';$('#save-program').textContent='保存编排';renderSteps();stashDraft();dirty=false;}
+$('#new-program').onclick=()=>discardThen(blankEditor);
+$('#load-template').onclick=()=>discardThen(()=>loadEditor({name:'五机欢迎表演',steps:[{action:'CHEER',duration:3,index:1,targets:[...ids]},{action:'SWING',duration:4,index:1,targets:['bumi-01','bumi-02']},{action:'DANCE',duration:8,index:1,targets:['bumi-03','bumi-04','bumi-05']}]}));
 function renderSteps() {
-  $('#steps').innerHTML=steps.map((s,i)=>`<div class="step" data-step="${i}"><div class="step-head"><strong>步骤 ${i+1}</strong><div><button class="text-button" data-up="${i}" ${i===0?'disabled':''}>上移</button><button class="text-button" data-remove="${i}">移除</button></div></div><div class="step-fields"><label>动作<select data-field="action">${Object.entries(actions).map(([k,v])=>`<option value="${k}" ${s.action===k?'selected':''}>${v}</option>`).join('')}</select></label><label>时长 / 秒<input data-field="duration" type="number" min="0.1" max="60" step="0.1" value="${s.duration}"></label><label>示教编号<input data-field="index" type="number" min="1" max="999" value="${s.index}"></label></div><div class="target-options">${[1,2,3,4,5].map(n=>`<label><input type="checkbox" data-target="bumi-0${n}" ${s.targets.includes('bumi-0'+n)?'checked':''}>0${n} 号</label>`).join('')}</div></div>`).join('');
+  $('#steps').innerHTML=steps.map((s,i)=>`<div class="step" data-step="${i}"><div class="step-head"><strong>步骤 ${i+1}</strong><div><button class="text-button" data-up="${i}" ${i===0?'disabled':''}>上移</button><button class="text-button" data-down="${i}" ${i===steps.length-1?'disabled':''}>下移</button><button class="text-button" data-clone="${i}">复制</button><button class="text-button" data-remove="${i}">移除</button></div></div><div class="step-fields"><label>动作<select data-field="action">${Object.entries(actions).map(([k,v])=>`<option value="${k}" ${s.action===k?'selected':''}>${v}</option>`).join('')}</select></label><label>时长 / 秒<input data-field="duration" type="number" min="0.1" max="60" step="0.1" value="${esc(s.duration)}"></label><label>示教编号<input data-field="index" type="number" min="1" max="999" value="${esc(s.index)}" ${s.action!=='PLAYTEACH'?'disabled':''}></label></div><div class="target-options">${ids.map(id=>`<label><input type="checkbox" data-target="${id}" ${s.targets.includes(id)?'checked':''}>${id.slice(-2)}号</label>`).join('')}</div></div>`).join('')||'<div class="empty">点击“添加步骤”开始编排。</div>';
+  renderEditorSummary();updateControls();
 }
-$('#add-step').onclick=()=>{if(steps.length>=30)return toast('最多 30 个步骤',true);steps.push({action:'CHEER',duration:3,index:1,targets:['bumi-01','bumi-02','bumi-03','bumi-04','bumi-05']});renderSteps();};
-$('#steps').onchange=e=>{const box=e.target.closest('[data-step]');if(!box)return;const s=steps[Number(box.dataset.step)];if(e.target.dataset.field){const f=e.target.dataset.field;s[f]=f==='action'?e.target.value:Number(e.target.value);}if(e.target.dataset.target){const id=e.target.dataset.target;s.targets=e.target.checked?[...s.targets,id]:s.targets.filter(x=>x!==id);}};
-$('#steps').onclick=e=>{const remove=e.target.closest('[data-remove]'),up=e.target.closest('[data-up]');if(remove){steps.splice(Number(remove.dataset.remove),1);renderSteps();}if(up){const i=Number(up.dataset.up);[steps[i-1],steps[i]]=[steps[i],steps[i-1]];renderSteps();}};
-$('#save-program').onclick=()=>perform(async()=>{await api('/api/programs',{name:$('#program-name').value,steps});toast('编排已保存到本地');});
+$('#add-step').onclick=()=>{if(steps.length>=30)return toast('最多 30 个步骤',true);steps.push({action:'CHEER',duration:3,index:1,targets:[...ids]});renderSteps();stashDraft();};
+$('#steps').oninput=e=>{
+  const box=e.target.closest('[data-step]');if(!box)return;const s=steps[Number(box.dataset.step)];
+  if(e.target.dataset.field){const f=e.target.dataset.field;s[f]=f==='action'?e.target.value:Number(e.target.value);if(f==='action')box.querySelector('[data-field="index"]').disabled=s.action!=='PLAYTEACH';}
+  if(e.target.dataset.target){const id=e.target.dataset.target;s.targets=e.target.checked?[...new Set([...s.targets,id])]:s.targets.filter(x=>x!==id);}
+  stashDraft();
+};
+$('#steps').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.remove!==undefined)steps.splice(Number(b.dataset.remove),1);
+  if(b.dataset.up!==undefined){const i=Number(b.dataset.up);[steps[i-1],steps[i]]=[steps[i],steps[i-1]];}
+  if(b.dataset.down!==undefined){const i=Number(b.dataset.down);[steps[i],steps[i+1]]=[steps[i+1],steps[i]];}
+  if(b.dataset.clone!==undefined){if(steps.length>=30)return toast('最多 30 个步骤',true);const i=Number(b.dataset.clone);steps.splice(i+1,0,clone(steps[i]));}
+  renderSteps();stashDraft();
+};
+$('#program-name').oninput=stashDraft;
+$('#save-program').onclick=()=>perform(async()=>{
+  const draft=validateDraft({name:$('#program-name').value,steps});
+  const result=await api('/api/programs',{...draft,...(editingId?{id:editingId,revision:editingRevision}:{})});
+  loadEditor(result);dirty=false;toast(`已保存到编排库 · v${result.revision}`);
+});
+function download(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function downloadProgram(p){download({format:'bumi-fleet-program',version:1,...validateDraft(p)},'bumi-program.json');}
+$('#export-draft').onclick=()=>{try{downloadProgram({name:$('#program-name').value,steps});}catch(e){toast(e.message,true);}};
+$('#import-program').onclick=()=>$('#import-file').click();
+$('#import-file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{if(file.size>65536)throw new Error('编排文件不能超过 64 KB');const p=validateDraft(JSON.parse(await file.text()));discardThen(()=>loadEditor(p));}
+  catch(e){toast('导入失败：'+e.message,true);}finally{$('#import-file').value='';}
+};
 
-function renderSettings() {
-  $('#settings-list').innerHTML=state.robots.map(r=>`<form class="panel setting-row" data-settings="${r.id}"><div class="identity">${r.id}<small>模拟接入</small></div><label>设备名称<input name="name" maxlength="30" value="${esc(r.name)}" required></label><label>实机 IP / 地址（预留）<input name="ip" maxlength="100" placeholder="尚未配置" value="${esc(r.ip)}"></label><label class="online-toggle"><input type="checkbox" name="online" ${r.online?'checked':''}>模拟在线</label><button class="secondary" type="submit">保存</button></form>`).join('');
+function renderRecent(){ $('#recent-logs').innerHTML=state.logs.slice(0,4).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join(''); }
+async function loadLogs(){
+  const request=++logRequest;
+  try{
+    const query=new URLSearchParams({page:logPage,kind:$('#log-filter').value,q:$('#log-search').value.trim()});
+    const response=await fetch('/api/logs?'+query,{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('记录加载失败');
+    const data=await response.json();if(request!==logRequest)return;logData=data;logPage=data.page;
+    $('#log-table').innerHTML=data.items.map(l=>`<tr><td>${timeText(l.at,true)}</td><td><span class="pill ${l.kind==='error'?'amber':''}">${kinds[l.kind]||esc(l.kind)}</span></td><td>${esc(l.message)}</td></tr>`).join('')||'<tr><td colspan="3">没有匹配记录，试试其他关键词。</td></tr>';
+    $('#log-page-info').textContent=`共 ${data.total} 条 · 第 ${data.page} / ${data.pages} 页`;
+    $('#logs-prev').disabled=data.page<=1;$('#logs-next').disabled=data.page>=data.pages;
+  }catch(e){if(request===logRequest)$('#log-page-info').textContent='记录加载失败；显示内容可能已过期';}
 }
-$('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(async()=>{await api('/api/robots',{id:form.dataset.settings,name:form.elements.name.value,ip:form.elements.ip.value,online:form.elements.online.checked});toast('配置已保存，仍为模拟模式');});};
-let refreshPending = false, robotSignature = '';
-async function refresh() {
-  if(refreshPending) return; refreshPending=true;
-  try {
+let searchTimer;
+$('#log-search').oninput=()=>{clearTimeout(searchTimer);logPage=1;searchTimer=setTimeout(loadLogs,250);};
+$('#log-filter').onchange=()=>{logPage=1;loadLogs();};
+$('#logs-prev').onclick=()=>{logPage--;loadLogs();};$('#logs-next').onclick=()=>{logPage++;loadLogs();};
+$('#export-logs').onclick=()=>{if(logData)download(logData.items,'bumi-logs-page-'+logData.page+'.json');};
+function renderSettings(){
+  $('#settings-list').innerHTML=state.robots.map(r=>`<form class="panel setting-card" data-settings="${r.id}"><div class="setting-title"><strong>${esc(r.name)}</strong><span class="pill">${r.id} · 模拟接入</span></div><div class="setting-fields"><label>设备名称<input name="name" maxlength="30" value="${esc(r.name)}" required></label><label>实机 IP / 地址（预留）<input name="ip" maxlength="100" placeholder="尚未配置" value="${esc(r.ip)}"></label><label>模拟电量 / %<input name="battery" type="number" min="0" max="100" step="1" value="${r.battery}" required></label><label>模拟故障<select name="alarm">${['','模拟电机故障','模拟温度报警'].map(a=>`<option value="${a}" ${a===r.alarm?'selected':''}>${a||'无故障'}</option>`).join('')}</select></label></div><div class="setting-footer"><label class="online-toggle"><input type="checkbox" name="online" ${r.online?'checked':''}>模拟在线</label><button class="secondary" type="submit">保存设置</button></div></form>`).join('');updateControls();
+}
+$('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(async()=>{await api('/api/robots',{id:form.dataset.settings,name:form.elements.name.value,ip:form.elements.ip.value,online:form.elements.online.checked,battery:Number(form.elements.battery.value),alarm:form.elements.alarm.value});toast('设置已保存；低电量或故障会中止相关模拟任务');});};
+async function refresh(){
+  if(refreshPending)return;refreshPending=true;
+  try{
+    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(!session.ok)throw new Error('会话不可用');token=(await session.json()).token;}
     const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(!response.ok)throw new Error('连接异常');
-    state=await response.json();connected=true;$('#connection').textContent='本地服务已连接';
-    $('#online-count').innerHTML=state.robots.filter(r=>r.online).length+'<small>/ 5 台</small>';
+    const next=await response.json();if(next.version!=='0.2')throw new Error('服务版本未更新');
+    state=next;const wasConnected=connected;connected=true;$('#connection-banner').hidden=true;$('#connection').textContent='本地服务已连接';
     const online=state.robots.filter(r=>r.online);
+    $('#online-count').innerHTML=online.length+'<small>/ 5 台</small>';
     $('#battery-average').innerHTML=online.length?Math.round(online.reduce((n,r)=>n+r.battery,0)/online.length)+'<small>%</small>':'—';
     $('#busy-count').innerHTML=state.robots.filter(r=>r.online&&(r.owner||r.mode!=='待机')).length+'<small>台</small>';
-    const signature=JSON.stringify(state.robots);if(signature!==robotSignature){renderRobots();robotSignature=signature;}
-    renderPrograms();renderLogs();updateControls();
-  } catch(e) {
-    connected=false;$('#connection').textContent='本地服务断开 · 状态已过期';updateControls();
+    const rs=JSON.stringify(state.robots);if(rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
+    const ps=JSON.stringify([state.programs,state.history,state.run?.status]);if(ps!==programSignature||!wasConnected){renderPrograms();programSignature=ps;}
+    renderRun();renderRecent();updateControls();
+    if(detailId&&$('#modal').open)$('#modal-body').innerHTML=deviceBody(detailId);
+    if(currentPage==='logs')loadLogs();
+  }catch(e){
+    connected=false;token=null;$('#connection-banner').hidden=false;$('#connection').textContent='连接中断 · 正在重连';
     $('#online-count').textContent='—';$('#battery-average').textContent='—';$('#busy-count').textContent='—';
-    $$('#program-list button').forEach(b=>b.disabled=true);
-    $$('.robot-card').forEach(c=>{c.classList.add('offline');c.querySelector('.state-label').textContent='状态已过期';});
-    robotSignature='';
-  } finally {refreshPending=false;}
+    if(state){renderRobots();renderRun();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
+  }finally{refreshPending=false;}
 }
-async function boot() {
-  try{const response=await fetch('/api/session');token=(await response.json()).token;await refresh();}catch(e){toast('本地服务连接失败，请刷新页面',true);}
-  $('#add-step').click();updateControls();
-  setInterval(refresh,1000);setInterval(()=>$('#clock').textContent=timeText(new Date(),true),1000);
+async function boot(){
+  let saved;try{saved=JSON.parse(localStorage.getItem(draftKey)||'null');}catch{}
+  if(saved){try{const safe=validateDraft({...saved,name:saved.name||'未命名草稿'});loadEditor({...safe,name:saved.name,id:saved.id,revision:saved.revision});dirty=true;$('#draft-status').textContent='已恢复本浏览器的草稿，请核对后保存';}catch{blankEditor();}}
+  else blankEditor();
+  await refresh();setInterval(refresh,1000);setInterval(()=>$('#clock').textContent=timeText(new Date(),true),1000);
 }
 boot();

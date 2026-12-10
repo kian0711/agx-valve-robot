@@ -107,6 +107,80 @@ class FleetTests(unittest.TestCase):
         with self.assertRaises(FleetError):
             self.f.configure({"id": "bumi-01", "mode": "live"})
 
+    def test_update_revision_conflict_does_not_overwrite(self):
+        p = self.f.save_program({"name": "v1", "steps": [step()]})
+        updated = self.f.save_program({**p, "name": "v2"})
+        self.assertEqual(updated["revision"], 2)
+        with self.assertRaises(FleetError):
+            self.f.save_program({**p, "name": "stale"})
+        self.assertEqual(self.f.get_program(p["id"])["name"], "v2")
+
+    def test_archived_program_is_recoverable_and_cannot_start(self):
+        p = self.f.save_program({"name": "saved", "steps": [step()]})
+        self.f.archive_program({"id": p["id"], "archived": True})
+        self.assertFalse(self.f.preflight({"id": p["id"]})["ok"])
+        with self.assertRaises(FleetError):
+            self.f.start({"id": p["id"]})
+        self.f.archive_program({"id": p["id"], "archived": False})
+        self.assertTrue(self.f.preflight({"id": p["id"]})["ok"])
+
+    def test_start_rechecks_revision_and_device_after_preflight(self):
+        p = self.f.save_program({"name": "check", "steps": [step()]})
+        self.assertTrue(self.f.preflight({"id": p["id"]})["ok"])
+        self.f.save_program({**p, "name": "new version"})
+        with self.assertRaises(FleetError):
+            self.f.start({"id": p["id"], "revision": 1})
+        self.f.configure({"id": "bumi-01", "battery": 10})
+        with self.assertRaises(FleetError):
+            self.f.start({"id": p["id"], "revision": 2})
+        self.assertIsNone(self.f.run)
+
+    def test_fault_aborts_current_program_and_blocks_manual(self):
+        self.start_program()
+        self.f.configure({"id": "bumi-01", "alarm": "模拟温度报警"})
+        self.assertEqual(self.f.run["status"], "failed")
+        self.assertFalse(self.f.command(step())["results"][0]["ok"])
+        self.assertTrue(self.f.command(step(action="STOP"))["results"][0]["ok"])
+
+    def test_progress_does_not_complete_at_dispatch(self):
+        p = self.f.save_program({"name": "progress", "steps": [step(duration=10)]})
+        self.f.start({"id": p["id"]})
+        self.f._advance()
+        self.assertLess(self.f.snapshot()["run"]["progress"], 1)
+        self.f.run["deadline"] = time.monotonic() + 5
+        self.f.cancel()
+        self.assertAlmostEqual(self.f.snapshot()["run"]["progress"], 50, delta=1)
+
+    def test_active_run_uses_immutable_program_snapshot(self):
+        p = self.f.save_program({"name": "snapshot", "steps": [step()]})
+        self.f.start({"id": p["id"]})
+        self.f.save_program({**p, "steps": [step(action="DANCE")]})
+        self.assertEqual(self.f.run["steps"][0]["action"], "CHEER")
+        self.f.cancel()
+        self.assertEqual(self.f.snapshot()["history"][0]["steps"][0]["action"], "CHEER")
+
+    def test_history_records_interrupted_run_after_restart(self):
+        self.start_program()
+        self.f.close()
+        self.f = Fleet(self.path)
+        self.assertEqual(self.f.snapshot()["history"][0]["status"], "interrupted")
+        self.assertIsNone(self.f.run)
+
+    def test_logs_search_and_pagination_reach_older_records(self):
+        for i in range(110):
+            self.f.log("command", f"event-{i:03} robot")
+        first = self.f.logs_page({"kind": ["command"]})
+        last = self.f.logs_page({"kind": ["command"], "page": ["5"]})
+        self.assertEqual(first["total"], 110)
+        self.assertEqual(first["pages"], 5)
+        self.assertEqual(last["items"][-1]["message"], "event-000 robot")
+        self.assertEqual(self.f.logs_page({"q": ["event-105"]})["total"], 1)
+        self.assertEqual(self.f.logs_page({"q": ["%' OR 1=1 --"]})["total"], 0)
+
+    def test_huge_duration_is_rejected_without_overflow(self):
+        with self.assertRaises(FleetError):
+            self.f.command(step(duration=10**500))
+
     def test_restart_persists_config_programs_logs_but_no_execution(self):
         self.f.configure({"id": "bumi-01", "name": "迎宾", "ip": "192.0.2.1"})
         self.start_program()
@@ -153,6 +227,8 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/command", step(), headers)[0], 200)
         self.assertEqual(self.request("POST", "/api/command", {"action": []}, headers)[0], 400)
         self.assertEqual(self.request("POST", "/api/robots", {"id": "bumi-01", "mode": "live"}, headers)[0], 409)
+        self.assertEqual(self.request("GET", "/api/logs?page=invalid")[0], 400)
+        self.assertEqual(self.request("GET", "/api/logs?kind=command")[0], 200)
 
 
 if __name__ == "__main__":
