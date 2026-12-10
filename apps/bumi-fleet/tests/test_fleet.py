@@ -213,7 +213,7 @@ class HttpTests(unittest.TestCase):
 
     def request(self, method, path, data=None, headers=None):
         c = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
-        c.request(method, path, json.dumps(data) if data is not None else None, {"Content-Type": "application/json", **(headers or {})})
+        c.request(method, path, json.dumps(data) if data is not None else None, {"Content-Type": "application/json", "X-Request-ID": secrets.token_hex(16), **(headers or {})})
         response = c.getresponse()
         result = response.status, response.read()
         c.close()
@@ -267,6 +267,22 @@ class HttpTests(unittest.TestCase):
         token = json.loads(body)['token']
         self.assertEqual(self.request('POST','/api/maintenance/restore',{'token':token},admin)[0],200)
         self.assertEqual(json.loads(self.request('GET','/api/session',headers=admin)[1])['name'],name)
+
+    def test_request_receipts_and_manual_session_isolation(self):
+        alice, _, _ = self.authenticated('operator')
+        bob, _, _ = self.authenticated('operator')
+        request_id = secrets.token_hex(16)
+        headers = {**alice, 'X-Request-ID': request_id}
+        payload = {**step(), 'duration': 30}
+        first = json.loads(self.request('POST','/api/command',payload,headers)[1])
+        second = json.loads(self.request('POST','/api/command',payload,headers)[1])
+        self.assertTrue(first['results'][0]['ok'])
+        self.assertTrue(second['replayed'])
+        self.assertEqual(first['at'],second['at'])
+        self.assertFalse(json.loads(self.request('POST','/api/command',payload,bob)[1])['results'][0]['ok'])
+        self.assertEqual(self.request('GET','/api/requests?id='+request_id,headers=alice)[0],200)
+        self.assertEqual(self.request('GET','/api/requests?id='+request_id,headers=bob)[0],404)
+        self.assertEqual(self.request('POST','/api/command',payload,{**alice,'X-Request-ID':''})[0],400)
 
     def test_csrf_origin_and_logout(self):
         headers, _, _ = self.authenticated()

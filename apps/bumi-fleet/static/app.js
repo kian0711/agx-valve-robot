@@ -9,8 +9,8 @@ const ids = [1,2,3,4,5].map(i => `bumi-0${i}`);
 const clone = x => JSON.parse(JSON.stringify(x));
 const timeText = (at, full=false) => new Date(at).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', ...(full?{}:{hour:'2-digit',minute:'2-digit',second:'2-digit'}),hour12:false});
 const ready = r => r.online && !r.owner && r.mode==='待机' && !r.alarm && r.battery>=20;
-const reasons = r => !r.online?'设备离线':r.alarm|| (r.battery<20?'模拟低电量':r.owner?'编排占用':r.mode!=='待机'?'正在执行':'就绪');
-let accountRole, state, token, connected=false, pending=false, selected=new Set(), steps=[], editingId=null, editingRevision=null;
+const reasons = r => !r.online?'设备离线':r.alarm|| (r.battery<20?'模拟低电量':r.owner?(r.owner_label||'已占用'):r.mode!=='待机'?'正在执行':'就绪');
+let accountName, lastRequest, accountRole, state, token, connected=false, pending=false, selected=new Set(), steps=[], editingId=null, editingRevision=null;
 let dirty=false, currentPage='overview', toastTimer, refreshPending=false, robotSignature='', programSignature='', logPage=1, logData, logRequest=0, detailId=null;
 const draftKey='bumi-fleet-draft-v2';
 
@@ -37,7 +37,13 @@ function discardThen(fn) {
   ]);
 }
 async function api(path,body) {
-  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Fleet-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
+  const requestId=crypto.randomUUID();
+  if(['/api/command','/api/run','/api/stop-all','/api/cancel','/api/programs','/api/programs/archive','/api/robots'].includes(path)){
+    lastRequest=requestId;
+    try{localStorage.setItem('hrs-last-request:'+accountName,requestId);}catch{}
+    updateControls();
+  }
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Fleet-Token':token,'X-Request-ID':requestId},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
   const data=await response.json();
   if(response.status===401){location.href='/login';throw new Error('请重新登录');}
   if(response.status===403) token=null;
@@ -47,7 +53,7 @@ async function api(path,body) {
 async function perform(fn,{urgent=false}={}) {
   if(pending&&!urgent) return;
   pending=true;updateControls();
-  try{await fn();await refresh();}catch(e){toast(e.name==='TimeoutError'?'请求超时，结果尚未确认。请查看状态和运行记录，勿重复下发。':e.message,true);}
+  try{await fn();await refresh();}catch(e){toast(e.name==='TimeoutError'?'请求超时，结果尚未确认。请点击顶部“操作回执”核对，勿重复下发。':e.message,true);}
   finally{pending=false;updateControls();}
 }
 function page(name) {
@@ -65,13 +71,14 @@ function renderRobots() {
   if(!state)return;
   const query=$('#robot-search').value.trim().toLowerCase(), filter=$('#robot-filter').value;
   const visible=state.robots.filter(r=>(r.name+' '+r.id).toLowerCase().includes(query)&&(filter==='all'||filter==='ready'&&ready(r)||filter==='busy'&&r.online&&(r.owner||r.mode!=='待机')||filter==='attention'&&(!r.online||r.alarm||r.battery<20)));
-  $('#robots').innerHTML=visible.map(r=>`<tr class="robot-row ${selected.has(r.id)?'selected':''}" data-robot="${r.id}"><td><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label></td><td><strong class="device-name">${esc(r.name)}</strong><small class="device-id">${r.id}</small></td><td><span class="status-tag ${connected&&r.online?'online':'offline'}">${!connected?'状态过期':r.online?'在线':'离线'}</span></td><td><span class="${r.alarm||r.battery<20?'result-error':''}">${connected?esc(r.alarm||r.mode):'—'}</span></td><td><div class="battery-cell"><progress aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress><span>${r.online&&connected?r.battery+'%':'—'}</span></div></td><td>${connected?r.owner?'编排占用':'未占用':'—'}</td><td><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">没有符合条件的设备，请调整筛选条件。</td></tr>';
+  $('#robots').innerHTML=visible.map(r=>`<tr class="robot-row ${selected.has(r.id)?'selected':''}" data-robot="${r.id}"><td><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label></td><td><strong class="device-name">${esc(r.name)}</strong><small class="device-id">${r.id}</small></td><td><span class="status-tag ${connected&&r.online?'online':'offline'}">${!connected?'状态过期':r.online?'在线':'离线'}</span></td><td><span class="${r.alarm||r.battery<20?'result-error':''}">${connected?esc(r.alarm||r.mode):'—'}</span></td><td><div class="battery-cell"><progress aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress><span>${r.online&&connected?r.battery+'%':'—'}</span></div></td><td><span class="owner-text" title="${connected?esc(r.owner_label||'未占用'):'状态过期'}">${connected?esc(r.owner_label||'未占用'):'—'}</span></td><td><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">没有符合条件的设备，请调整筛选条件。</td></tr>';
   const attention=state.robots.filter(r=>!r.online||r.alarm||r.battery<20).length;
   $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'设备无模拟故障'}`:'连接已断开 · 数据过期';
   updateControls();
 }
 function updateControls() {
   const blocked=!connected||pending||accountRole==='viewer'||!!state?.runtime_fault;
+  $('#query-last-request').disabled=!connected||!lastRequest;
   $('#selected-count').textContent=`已选择 ${selected.size} 台`;
   $$('#actions button').forEach(b=>b.disabled=blocked||!selected.size);
   $$('[data-direction]').forEach(b=>b.disabled=blocked||selected.size!==1);
@@ -95,7 +102,7 @@ $('#select-none').onclick=()=>{selected.clear();renderRobots();};
 $('#robot-search').oninput=renderRobots;$('#robot-filter').onchange=renderRobots;
 function deviceBody(id) {
   const r=state.robots.find(r=>r.id===id);
-  return `<div class="detail-hero"><div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${r.owner?'动作编排':'无编排占用'}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><p class="muted">本版没有读取实机 IMU、关节或摄像头。以上信息均来自本地模拟器。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
+  return `<div class="detail-hero"><div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${esc(r.owner_label||'未占用')}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><p class="muted">本版没有读取实机 IMU、关节或摄像头。以上信息均来自本地模拟器。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
 }
 function showDevice(id){modal('设备详情',deviceBody(id),[{label:'关闭',fn:closeModal}]);detailId=id;}
 async function send(action,direction) {
@@ -225,7 +232,7 @@ $('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(
 async function refresh(){
   if(refreshPending)return;refreshPending=true;
   try{
-    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');const identity=await session.json();token=identity.token;accountRole=identity.role;}
+    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');const identity=await session.json();token=identity.token;accountRole=identity.role;accountName=identity.name;try{lastRequest=localStorage.getItem('hrs-last-request:'+accountName);}catch{lastRequest=null;}}
     const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(!response.ok)throw new Error('连接异常');
     const next=await response.json();if(next.version!=='0.2')throw new Error('服务版本未更新');
     state=next;const wasConnected=connected;connected=true;$('#connection-banner').hidden=true;$('#connection').textContent='服务已连接';
@@ -305,5 +312,14 @@ async function boot(){
   else blankEditor();
   await refresh();setInterval(refresh,1000);setInterval(()=>$('#clock').textContent=timeText(new Date(),true),1000);
 }
+
+$('#query-last-request').onclick=()=>perform(async()=>{
+  if(!lastRequest)throw new Error('当前账号尚无操作回执');
+  const receipt=await apiGet('/api/requests?id='+encodeURIComponent(lastRequest));
+  const labels={succeeded:'服务端已处理',rejected:'服务端已拒绝',pending:'待核对',uncertain:'执行结果待核对'};
+  const routeNames={'/api/command':'手动动作','/api/run':'启动编排','/api/stop-all':'全部停止','/api/cancel':'取消编排','/api/programs':'保存编排','/api/programs/archive':'归档操作','/api/robots':'设备配置'};
+  const response=receipt.response;
+  modal('操作回执',`<dl class="detail-grid"><div><dt>操作类型</dt><dd>${routeNames[receipt.route]||esc(receipt.route)}</dd></div><div><dt>处理状态</dt><dd>${labels[receipt.status]}</dd></div><div><dt>提交时间</dt><dd>${timeText(receipt.created_at,true)}</dd></div><div><dt>请求编号</dt><dd>${esc(receipt.request_id)}</dd></div></dl>${response?.results?response.results.map(r=>`<p class="${r.ok?'':'result-error'}">${esc(r.id)} · ${esc(r.message)}</p>`).join(''):response?.error?'<p class="result-error">'+esc(response.error)+'</p>':''}<p class="muted">这是服务端处理回执，不是实机动作完成证明。结果待核对时请结合设备状态与运行记录判断，不要直接重复下发。</p>`,[{label:'关闭',fn:closeModal}]);
+});
 $('#logout').onclick=()=>perform(async()=>{await api('/api/logout',{});location.href='/login';});
 boot();

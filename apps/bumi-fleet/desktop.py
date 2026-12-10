@@ -43,7 +43,7 @@ def self_test(report):
             assert len(snapshot['robots']) == 5
             for asset in ('/', '/app.js', '/style.css', '/accounts', '/accounts.js', '/login', '/login.js', '/auth.css'):
                 assert len(opener.open(base + asset).read()) > 50
-            req = urllib.request.Request(base + '/api/command', json.dumps({'action': 'CHEER', 'targets': ['bumi-01'], 'duration': 0.1}).encode(), {'Content-Type': 'application/json', 'X-Fleet-Token': identity['token']})
+            req = urllib.request.Request(base + '/api/command', json.dumps({'action': 'CHEER', 'targets': ['bumi-01'], 'duration': 0.1}).encode(), {'Content-Type': 'application/json', 'X-Fleet-Token': identity['token'], 'X-Request-ID': secrets.token_hex(16)})
             assert json.load(opener.open(req))['results'][0]['ok']
             results.update(login=True, packaged_assets=True, five_simulated_robots=True, authenticated_command=True)
         finally:

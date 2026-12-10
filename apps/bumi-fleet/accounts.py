@@ -70,7 +70,7 @@ class Accounts:
                 raise AuthError('账号或密码不正确', 401)
             self.sessions = {k: v for k, v in self.sessions.items() if now - v['last'] < 1800 and now - v['created'] < 28800}
             sid = secrets.token_urlsafe(32)
-            self.sessions[sid] = {'name': name, 'role': row[2], 'token': secrets.token_urlsafe(32), 'last': now, 'created': now}
+            self.sessions[sid] = {'name': name, 'role': row[2], 'token': secrets.token_urlsafe(32), 'control_id': secrets.token_hex(16), 'last': now, 'created': now}
             return sid
 
     def session(self, sid, touch=False):
