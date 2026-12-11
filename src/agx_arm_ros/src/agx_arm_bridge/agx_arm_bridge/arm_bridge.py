@@ -377,6 +377,7 @@ class Bridge(Node):
                       "can_id": hex(frame.arbitration_id), "data": frame.data.hex(),
                       "target_mm": target_mm})
                 return
+            self.gripper_stream = None
             self._send_gripper_can(target_mm, force_n)
             self.gripper_busy = True
             self.gripper_target_mm = target_mm
@@ -412,6 +413,7 @@ class Bridge(Node):
                 self.emit({"type": "gripper", "state": "reached", "seq": seq,
                       "width_mm": round(current_mm, 2), "message": "夹爪已接近最大开口"})
                 return
+            self.gripper_stream = None
             next_mm = min(maximum_mm, current_mm + 5.0)
             self._send_gripper_can(next_mm, 0.5)
             self.gripper_busy = True
@@ -426,7 +428,14 @@ class Bridge(Node):
             self.emit({"type": "gripper", "state": "rejected", "seq": seq, "message": str(exc)})
 
     def _hold_gripper(self):
-        if self.gripper_busy and self.gripper_status is not None:
+        stream = getattr(self, "gripper_stream", None)
+        stream_holding = bool(stream and stream.contact)
+        if stream is not None:
+            stream.active = False
+            stream.contact = False
+            if stream.owner:
+                stream.blocked_owners.add(stream.owner)
+        if (self.gripper_busy or stream_holding) and self.gripper_status is not None:
             if time.monotonic() - self.gripper_at <= 0.8 and self.gripper_status.driver_enable_status:
                 try:
                     self._send_gripper_can(self.gripper_status.width * 1000.0, 0.5)
@@ -921,7 +930,9 @@ class Bridge(Node):
             self._stop("网页控制心跳超时，已请求停止")
         if self.stop_futures:
             self.stop_futures = [future for future in self.stop_futures if not future.done()]
-        if self.gripper_busy:
+        from agx_arm_bridge.gripper_stream import tick as tick_gripper_stream
+        tick_gripper_stream(self, now)
+        if self.gripper_busy and not getattr(getattr(self, "gripper_stream", None), "active", False):
             try:
                 status = self._gripper_ready()
                 if now > self.gripper_deadline:
@@ -1075,7 +1086,9 @@ class Bridge(Node):
                                        or self.gripper_status.sensor_status
                                        or self.gripper_status.driver_error_status),
                          "fresh": now - self.gripper_at < 0.8,
-                         "busy": self.gripper_busy}
+                         "busy": self.gripper_busy,
+                         "stream_owner": getattr(getattr(self, "gripper_stream", None), "owner", None),
+                         "grasp_holding": getattr(getattr(self, "gripper_stream", None), "contact", False)}
                         if self.gripper_status else None),
             "moveit": self.cartesian_service.service_is_ready() and self.execute_action.server_is_ready(),
         })

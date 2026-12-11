@@ -32,7 +32,7 @@ COMMANDS = frozenset(('jog_start joint_start jog_heartbeat jog_stop stop disable
     'prepare execute cancel confirm run retract saved_pose_move saved_pose_heartbeat '
     'xyz_move xyz_preview xyz_heartbeat teach_on teach_off preview joint_preview '
     'workflow_plan workflow_execute workflow_gripper workflow_gripper_preview '
-    'gripper_command gripper_preview gripper_max gripper_max_preview plan check_execute').split())
+    'gripper_velocity gripper_command gripper_preview gripper_max gripper_max_preview plan check_execute').split())
 PARAMETERS = frozenset(('seq', 'axis', 'direction', 'speed', 'speed_deg_s', 'speed_mm_s',
     'speed_percent', 'velocity', 'position', 'angle', 'joint', 'map_id', 'waypoint_id',
     'confirmed', 'all', 'enabled', 'paired_pose', 'joints', 'tcp'))

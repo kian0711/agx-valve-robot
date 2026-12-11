@@ -43,6 +43,7 @@ def submit_command(self, data):
             raise ValueError('机械臂恢复中，请等待完成或先停止')
     allowed = {'enable', 'disable', 'jog_start', 'jog_heartbeat', 'jog_stop', 'stop', 'preview', 'teach_on', 'teach_off', 'joint_start', 'joint_preview'}
     allowed |= {'workflow_plan','workflow_execute','workflow_gripper','workflow_gripper_preview'}
+    allowed.add("gripper_velocity")
     allowed |= {'xyz_move','xyz_preview','xyz_heartbeat'}
     allowed |= {'saved_pose_move','saved_pose_heartbeat'}
     if data.get('cmd') not in allowed:
@@ -73,6 +74,8 @@ def submit_command(self, data):
         self.cancel_sequence(str(data.get('client','')), int(data['seq']))
     if data['cmd'] in LIMIT_CHECK_COMMANDS:
         self.assert_limits_ready()
+    if data.get("cmd") == "gripper_velocity":
+        data = dict(data, _gripper_received_at=time.monotonic())
     self.inbox.put_nowait(data)
 
 
@@ -105,6 +108,10 @@ def process_commands(self):
                 continue
             if cmd in ('xyz_move','xyz_preview'):
                 self.start_xyz(data,execute=cmd=='xyz_move')
+                continue
+            if cmd == 'gripper_velocity':
+                from agx_arm_bridge.gripper_stream import handle
+                handle(self, data)
                 continue
             if cmd.startswith('workflow_'):
                 if not self.workflow_owner or token != self.workflow_owner:
