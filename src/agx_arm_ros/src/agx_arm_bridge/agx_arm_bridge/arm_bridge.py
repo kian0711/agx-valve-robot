@@ -290,13 +290,16 @@ class Bridge(Node):
             return
         self.gripper_action_active = any(item.status in (1, 2, 3) for item in msg.status_list)
 
-    def _gripper_ready(self):
+    def _gripper_ready(self, *, allow_disabled=False):
         if self.effector_type == "none":
             raise ValueError("未安装末端执行器")
         if self.gripper_status is None or time.monotonic() - self.gripper_at > 0.8:
             raise ValueError("未收到新鲜的夹爪反馈")
         status = self.gripper_status
-        if not status.driver_enable_status:
+        # Nero JXB2 V2.0.7 bit 7 is stall protection (SDK names it homing_status).
+        if status.homing_status:
+            raise ValueError("夹爪堵转保护状态异常，请检查厂家诊断")
+        if not allow_disabled and not status.driver_enable_status:
             raise ValueError("夹爪驱动尚未使能")
         if (status.voltage_too_low or status.motor_overheating or status.driver_overcurrent
                 or status.driver_overheating or status.sensor_status or status.driver_error_status):
@@ -433,6 +436,8 @@ class Bridge(Node):
         if stream is not None:
             stream.active = False
             stream.contact = False
+            if not stream.failure:
+                stream.failure = "夹爪控制已被停止，请关闭再开启并回中"
             if stream.owner:
                 stream.blocked_owners.add(stream.owner)
         if (self.gripper_busy or stream_holding) and self.gripper_status is not None:
@@ -1088,6 +1093,9 @@ class Bridge(Node):
                          "fresh": now - self.gripper_at < 0.8,
                          "busy": self.gripper_busy,
                          "stream_owner": getattr(getattr(self, "gripper_stream", None), "owner", None),
+                         "stream_error": getattr(getattr(self, "gripper_stream", None), "failure", ""),
+                         "stream_target_mm": getattr(getattr(self, "gripper_stream", None), "last_sent_target", None),
+                         "stream_frames_sent": getattr(getattr(self, "gripper_stream", None), "frames_sent", 0),
                          "grasp_holding": getattr(getattr(self, "gripper_stream", None), "contact", False)}
                         if self.gripper_status else None),
             "moveit": self.cartesian_service.service_is_ready() and self.execute_action.server_is_ready(),

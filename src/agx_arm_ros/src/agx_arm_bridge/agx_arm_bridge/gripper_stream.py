@@ -23,6 +23,10 @@ class Stream:
         self.anchor = None
         self.stationary_at = 0.
         self.blocked_owners = set()
+        self.failure = ""
+        self.enable_deadline = 0.
+        self.frames_sent = 0
+        self.last_sent_target = None
 
     def command(self, owner, seq, velocity, width, maximum, lead, now):
         if not isinstance(owner, str) or not 1 <= len(owner) <= 100:
@@ -36,7 +40,7 @@ class Stream:
         if self.active and (now >= self.deadline or owner != self.owner):
             raise ValueError('gripper lease expired or owned by another session')
         if velocity and owner in self.blocked_owners:
-            raise ValueError('expired gripper session; release and rearm')
+            raise ValueError(self.failure or '夹爪会话已停止，请关闭再开启并回中')
         if owner == self.owner and not velocity:
             self.seq = seq
             return self.release(width)
@@ -51,6 +55,7 @@ class Stream:
         if velocity > 0 and self.velocity <= 0 or velocity < 0 and self.velocity > 0:
             self.contact = False
             self.target = width
+        self.failure = ""
         self.owner, self.seq = owner, seq
         self.velocity, self.maximum, self.lead = velocity, maximum, lead
         self.deadline, self.active = now + LEASE, True
@@ -58,6 +63,7 @@ class Stream:
 
     def release(self, width, expired=False):
         if expired and self.owner:
+            self.failure = "夹爪控制心跳中断，已保持当前位置；请关闭再开启"
             self.blocked_owners.add(self.owner)
             if len(self.blocked_owners) > 256:
                 raise ValueError('too many expired sessions; restart controller')
@@ -108,12 +114,14 @@ def handle(node, data):
     if stream is None:
         stream = node.gripper_stream = Stream()
     velocity = data.get('velocity_mm_s')
+    was_active = stream.active
+    waiting_enable = bool(stream.enable_deadline)
     if velocity == 0 and data.get('client') == stream.owner:
-        status = node._gripper_ready()
+        status = node._gripper_ready(allow_disabled=waiting_enable)
     else:
         node._healthy()
         node.assert_limits_ready()
-        status = node._gripper_ready()
+        status = node._gripper_ready(allow_disabled=waiting_enable or not was_active)
         if (node.hold_active or node.busy or node.arm_action_active or node.gripper_action_active
                 or node.teach_active or node.teach_pending or node.xyz_active
                 or node.status.motion_status != 0 or node.status.ctrl_mode != 1
@@ -125,10 +133,20 @@ def handle(node, data):
                            data.get('lead_mm', 5.), now)
     node.gripper_busy = stream.active
     node.gripper_seq = data.get('seq')
-    node.gripper_enable_until = 0.
+    if not status.driver_enable_status and not was_active and stream.active:
+        # First authenticated operator deflection enables at the measured width.
+        # No travel target is sent until a NEW enabled feedback frame arrives.
+        stream.enable_deadline = now + .8
+        node.gripper_enable_until = stream.enable_deadline
+        node._send_gripper_can(status.width * 1000., 1.)
+    elif not stream.active and stream.enable_deadline:
+        node.gripper_busy = True
+        node._hold_gripper()
+        stream.enable_deadline = 0.
+        frame = None
     if frame is not None:
         node._send_gripper_can(*frame)
-    node.emit({'type':'gripper','state':'streaming' if stream.active else 'holding',
+    node.emit({'type':'gripper','state':('enabling' if stream.enable_deadline else 'streaming') if stream.active else 'holding',
                'seq':data.get('seq'), 'grasp_holding':stream.contact})
 
 
@@ -138,16 +156,34 @@ def tick(node, now):
         return
     try:
         node._healthy()
-        status = node._gripper_ready()
+        status = node._gripper_ready(allow_disabled=bool(stream.enable_deadline))
         if (node.status.ctrl_mode != 1 or node.status.motion_status != 0
                 or node.hold_active or node.busy or node.arm_action_active
                 or node.gripper_action_active or node.teach_active or node.teach_pending
                 or node.xyz_active or any(abs(v) > .1 for v in node.joints.velocity)):
             raise ValueError('机械臂状态改变，停止夹爪移动')
+        if stream.enable_deadline:
+            if now >= stream.deadline:
+                raise TimeoutError('使能期间遥控心跳中断，已取消')
+            if now >= stream.enable_deadline:
+                raise TimeoutError('未收到夹爪使能确认，请检查厂家通信状态')
+            if not status.driver_enable_status:
+                stream.last = now
+                return
+            stream.enable_deadline = 0.
+            node.gripper_enable_until = 0.
+            stream.target = status.width * 1000.
+            stream.anchor, stream.stationary_at = stream.target, now
+            stream.last = now
+            return
         frame = stream.tick(status.width * 1000., status.force, now)
         if frame is not None:
             node._send_gripper_can(*frame)
+            stream.frames_sent += 1
+            stream.last_sent_target = frame[0]
         node.gripper_busy = stream.active
     except Exception as exc:
+        stream.failure = str(exc)
         node._hold_gripper()
+        stream.enable_deadline = 0.
         node.emit({'type':'gripper','state':'failed','seq':node.gripper_seq,'message':str(exc)})

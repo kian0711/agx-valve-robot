@@ -69,7 +69,7 @@ from unittest.mock import Mock
 from agx_arm_bridge.gripper_stream import handle, tick
 
 def node():
-    status=NS(width=.03,force=0.)
+    status=NS(width=.03,force=0.,driver_enable_status=True)
     return NS(_healthy=Mock(),assert_limits_ready=Mock(),_gripper_ready=Mock(return_value=status),
               hold_active=False,busy=None,arm_action_active=False,gripper_action_active=False,
               teach_active=False,teach_pending=False,xyz_active=False,gripper_busy=False,
@@ -137,3 +137,60 @@ def test_release_never_restores_stale_grasp_after_external_move():
     s=grasp()
     assert s.command('a',11,0,60,100,5,10.5)==(60,1)
     assert not s.contact
+
+
+def test_disabled_gripper_enables_at_current_width_before_travel(monkeypatch):
+    clock=[10.];monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic',lambda:clock[0])
+    n=node();status=n._gripper_ready.return_value;status.driver_enable_status=False
+    handle(n,request());n._send_gripper_can.assert_called_once_with(30.,1.)
+    assert n.gripper_stream.active and n.gripper_stream.enable_deadline==10.8
+    tick(n,10.1);assert n._send_gripper_can.call_count==1
+    clock[0]=10.2;handle(n,dict(request(10.2),seq=2))
+    assert n._send_gripper_can.call_count==1 # no duplicate enable and no travel
+    status.driver_enable_status=True;tick(n,10.25)
+    assert n._send_gripper_can.call_count==1
+    tick(n,10.3)
+    assert n._send_gripper_can.call_args.args==(pytest.approx(29),3.)
+    assert n.gripper_stream.enable_deadline==0.
+
+def test_enable_without_feedback_times_out_despite_live_operator(monkeypatch):
+    clock=[10.];monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic',lambda:clock[0])
+    n=node();n._gripper_ready.return_value.driver_enable_status=False
+    handle(n,request())
+    for seq in range(2,6):
+        clock[0]=10+(seq-1)*.2;handle(n,dict(request(clock[0]),seq=seq));tick(n,clock[0])
+    n._hold_gripper.assert_called_once()
+    assert '使能确认' in n.gripper_stream.failure
+    n._send_gripper_can.assert_called_once_with(30.,1.)
+
+def test_neutral_cancels_enable_wait(monkeypatch):
+    monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic',lambda:10.)
+    n=node();n._gripper_ready.return_value.driver_enable_status=False
+    handle(n,request());handle(n,dict(request(),seq=2,velocity_mm_s=0))
+    n._hold_gripper.assert_called_once()
+    assert n.gripper_stream.enable_deadline==0 and not n.gripper_stream.active
+    assert n._send_gripper_can.call_count==1
+
+def test_failed_session_preserves_original_reason():
+    s=start();s.failure='驱动停止：原始故障';s.blocked_owners.add('a');s.active=False
+    with pytest.raises(ValueError,match='原始故障'):s.command('a',2,-20,30,100,5,10.1)
+    s.command('b',1,-20,30,100,5,10.2)
+    assert not s.failure
+
+def test_neutral_does_not_enable_disabled_gripper(monkeypatch):
+    monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic',lambda:10.)
+    n=node();n._gripper_ready.return_value.driver_enable_status=False
+    handle(n,dict(request(),velocity_mm_s=0));n._send_gripper_can.assert_not_called()
+
+
+@pytest.mark.parametrize('fault',['homing_status','voltage_too_low','motor_overheating','driver_overcurrent','driver_overheating','sensor_status','driver_error_status'])
+def test_enable_wait_does_not_bypass_firmware_faults(monkeypatch,fault):
+    from agx_arm_bridge.arm_bridge import Bridge
+    monkeypatch.setattr('agx_arm_bridge.arm_bridge.time.monotonic',lambda:10.)
+    fields=dict(driver_enable_status=False,homing_status=False,voltage_too_low=False,motor_overheating=False,
+                driver_overcurrent=False,driver_overheating=False,sensor_status=False,driver_error_status=False)
+    n=NS(effector_type='agx_gripper',gripper_at=10.,status_at=10.,status=NS(err_status=0),gripper_status=NS(**fields))
+    assert Bridge._gripper_ready(n,allow_disabled=True) is n.gripper_status
+    with pytest.raises(ValueError,match='使能'):Bridge._gripper_ready(n)
+    setattr(n.gripper_status,fault,True)
+    with pytest.raises(ValueError):Bridge._gripper_ready(n,allow_disabled=True)
