@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 from aiohttp.test_utils import TestClient, TestServer
+from aiohttp import web, ClientSession
 from robot_fault_monitor import Store, Health, JsonTail, Monitor, make_app, clean
 
 class EvidenceTests(unittest.TestCase):
@@ -94,6 +95,33 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(d["capabilities"]["physical_posture"])
         for path in ("/status","/stand","/recover","/clear_error"):
             self.assertEqual((await self.client.post(path,headers=headers,json={})).status,405)
+    async def test_chunked_response_split_inside_unicode_is_read_completely(self):
+        payload=json.dumps({"message":"夹爪故障记录"*10000},ensure_ascii=False).encode()
+        async def serve(request):
+            r=web.StreamResponse(headers={"Content-Type":"application/json"})
+            await r.prepare(request)
+            # Split both a JSON document and a multibyte UTF-8 sequence.
+            for chunk in (payload[:15],payload[15:1001],payload[1001:]):
+                await r.write(chunk);await asyncio.sleep(.01)
+            await r.write_eof();return r
+        app=web.Application();app.router.add_get("/status",serve)
+        server=TestServer(app);await server.start_server()
+        try:
+            async with ClientSession() as session:
+                result=await self.m.request_json(session,"GET",str(server.make_url("/status")))
+                self.assertEqual(result,json.loads(payload))
+        finally:await server.close()
+
+    async def test_oversized_chunked_response_is_rejected(self):
+        async def serve(request):return web.Response(body=b"x"*(1024*1024+1))
+        app=web.Application();app.router.add_get("/status",serve)
+        server=TestServer(app);await server.start_server()
+        try:
+            async with ClientSession() as session:
+                with self.assertRaisesRegex(ValueError,"Oversized"):
+                    await self.m.request_json(session,"GET",str(server.make_url("/status")))
+        finally:await server.close()
+
     async def test_request_guard_never_allows_movement(self):
         for method,path in (("POST","/api/nav/tasks/26/run"),("PUT","/enable"),("POST","/api/nav/login/evil")):
             with self.assertRaises(ValueError):

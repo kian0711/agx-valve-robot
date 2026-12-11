@@ -182,9 +182,11 @@ class Monitor:
             if r.status == 401:
                 self.nav_token = None
             r.raise_for_status()
-            raw = await r.content.read(1024*1024+1)
-            if len(raw) > 1024*1024:
-                raise ValueError("Oversized response")
+            raw = bytearray()
+            async for chunk in r.content.iter_chunked(16384):
+                raw.extend(chunk)
+                if len(raw) > 1024*1024:
+                    raise ValueError("Oversized response")
             return json.loads(raw)
 
     async def nav_get(self, s, path):
@@ -286,6 +288,7 @@ class Monitor:
                 raise ValueError("Peer evidence stale")
             self.current["chassis"] = p
             self.current["chassis_fresh"] = True
+            self.current.pop("peer_error", None)
             self.health.observe("collector_link", False)
             self.health.observe("recorder_stale", False)
             cursor_key = "peer_"+p["store_id"]
