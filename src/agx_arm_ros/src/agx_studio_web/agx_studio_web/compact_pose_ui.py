@@ -30,7 +30,7 @@ def compact_pose_layout(html):
         return match.group()
     buttons=[]
     for ident,label in [('goValveRecognition','一键到阀门识别位置'),('goValveRotation','一键到旋转阀门的位置'),
-                        ('goHandleHorizontal','一键回到按把手的位置（水平方向）'),('goHandleVertical','一键回到按把手的位置（垂直方向）'),('goInitial','一键回到初始位置')]:
+                        ('goHandleHorizontal','一键回到按把手的位置（水平方向）'),('goHandleVertical','一键回到按把手的位置（垂直方向）'),('goInitial','回初始位置 · 可直接点动'),('goStow','收纳位置')]:
         button=element('button',ident)
         button=re.sub(r'>[^<]*</button>$','>'+label+'</button>',button)
         if ident=='goHandleVertical':

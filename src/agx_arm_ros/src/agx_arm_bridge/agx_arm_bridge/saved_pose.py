@@ -43,7 +43,13 @@ def select_pose(data, limits):
     if isinstance(key,str) and key.startswith('custom-'):
         from agx_arm_bridge.custom_poses import CustomPoses
         return CustomPoses().get(key,limits)
-    if key == 'initial':
+    if key == 'control_initial':
+        from agx_arm_bridge.operator_poses import load_control_initial
+        name, target = '初始位置（可直接点动）', load_control_initial(limits=limits)
+    elif key == 'stow':
+        name, target = '收纳位置', load_initial_target(limits=limits)
+    elif key == 'initial':
+        # Legacy internal boot/navigation target remains the transport stow.
         name, target = '初始位置', load_initial_target(limits=limits)
     else:
         if key not in POSES:

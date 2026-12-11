@@ -11,12 +11,18 @@ def _handle_pose_cards():
     import math
     from agx_arm_bridge.saved_pose import POSES
     from agx_arm_bridge.initial_pose import load_initial_target
+    from agx_arm_bridge.operator_poses import load_control_initial
     from agx_arm_bridge.arm_bridge import JOINT_LIMITS
     try:
-        initial_target=load_initial_target(limits=JOINT_LIMITS)
+        initial_target=load_control_initial(limits=JOINT_LIMITS)
         initial_data=json.dumps({'name':'初始位置','joint_names':list(initial_target),'joint_rad':list(initial_target.values())},ensure_ascii=False)
     except (OSError,ValueError,TypeError):
         initial_data=json.dumps({'name':'初始位置','joint_names':[],'joint_rad':[]},ensure_ascii=False)
+    try:
+        stow_target=load_initial_target(limits=JOINT_LIMITS)
+        stow_data=json.dumps({'name':'收纳位置','joint_names':list(stow_target),'joint_rad':list(stow_target.values())},ensure_ascii=False)
+    except (OSError,ValueError,TypeError):
+        stow_data=json.dumps({'name':'收纳位置','joint_names':[],'joint_rad':[]},ensure_ascii=False)
     cards=[]
     for key,prefix,stamp in [('handle_horizontal','handleHorizontal','2026-10-25 用户提供'),
                              ('handle_vertical','handleVertical','2026-10-25 用户提供')]:
@@ -30,9 +36,13 @@ def _handle_pose_cards():
             initial_control = (
                 '<div class="toolbar" style="margin-top:12px"><label>初始位关节速度（°/s） '
                 '<input id="initialSpeed" type="number" min="0" step="any" value="10" required style="width:110px"></label>'
-                '<button id="goInitial" onclick="goValveRecognitionPosition(\'initial\')" disabled>一键机械臂回初始位置</button></div>\n'
-                '<p id="initialStatus" class="hint" role="status">使用已保存的初始位置；执行前请清空机械臂运动范围。</p>\n'
+                '<button id="goInitial" onclick="goValveRecognitionPosition(\'control_initial\')" disabled>一键机械臂回初始位置</button></div>\n'
+                '<p id="initialStatus" class="hint" role="status">与开机准备姿态一致，到位后可直接使用 XYZ/RPY。</p>\n'
                 f'<pre id="initialJointData" hidden>\n{initial_data}</pre>\n'
+                '<div class="toolbar"><button id="goStow" onclick="goValveRecognitionPosition(\'stow\')" disabled>回到收纳位置</button></div>\n'
+                '<p id="stowStatus" class="hint" role="status">收纳后点动可能受自碰撞保护限制；继续操作请先回初始位置。</p>\n'
+                f'<pre id="stowJointData" hidden>\n{stow_data}</pre>\n'
+
             )
         cards.append(
             f'<details id="{prefix}Position" open style="margin:18px 0;padding:16px;border:1px solid #e8e8ed;border-radius:14px;background:#fafafa">\n'

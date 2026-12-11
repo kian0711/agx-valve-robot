@@ -132,7 +132,8 @@ const savedPoseControls={
  rotation:{button:'goValveRotation',status:'valveRotationStatus',speed:'rotationSpeedDeg',record:'valveRotationJointData'},
  handle_horizontal:{button:'goHandleHorizontal',status:'handleHorizontalStatus',speed:'handleHorizontalSpeed',record:'handleHorizontalData'},
  handle_vertical:{button:'goHandleVertical',status:'handleVerticalStatus',speed:'handleVerticalSpeed',record:'handleVerticalData'},
- initial:{button:'goInitial',status:'initialStatus',speed:'initialSpeed',record:'initialJointData'}
+ control_initial:{button:'goInitial',status:'initialStatus',speed:'initialSpeed',record:'initialJointData'},
+ stow:{button:'goStow',status:'stowStatus',speed:'initialSpeed',record:'stowJointData'}
 };
 function savedPoseBlock(poseId,data){
  const record=JSON.parse(document.getElementById(savedPoseControls[poseId].record).textContent);
@@ -157,7 +158,7 @@ async function goValveRecognitionPosition(poseId='recognition'){
  const controls=savedPoseControls[poseId];if(!controls)return;
  const statusId=controls.status,block=returnBlockReason()||savedPoseBlock(poseId,armData);
  if(block){document.getElementById(statusId).textContent=block;return;}
- if(armData.boot_home?.ready===false&&poseId!=='initial'){document.getElementById(statusId).textContent='请先一键回初始位置，完成本次开机回位核验';return;}
+ if(armData.boot_home?.ready===false&&poseId!=='stow'){document.getElementById(statusId).textContent='请先完成开机回位核验；故障时请使用恢复控制';return;}
  const input=document.getElementById(controls.speed),speed=Number(input.value);
  if(!input.reportValidity()||!Number.isFinite(speed)||speed<=0){document.getElementById(statusId).textContent='关节速度必须大于零';return;}
  const name=JSON.parse(document.getElementById(controls.record).textContent).name;
@@ -452,6 +453,6 @@ if(!armControlReady)document.getElementById('armBlock').textContent='实时控�
 if(t.p){document.getElementById('tcpReadout').textContent='TCP (mm)：'+t.p.map(v=>(v*1000).toFixed(1)).join(', ')+'\nRPY (°)：'+(t.q?.length===4?tcpRpy(t.q).map(v=>v.toFixed(1)).join(', '):'--')+'\n四元数：'+(t.q||[]).map(v=>v.toFixed(4)).join(', ');if(t.fresh&&(!trace.length||Math.hypot(...t.p.map((v,i)=>v-trace[trace.length-1][i]))>.001)){trace.push(t.p);if(trace.length>400)trace.shift();}}
 document.getElementById('jointReadout').textContent=Object.entries(t.joints||{}).map(([k,v])=>k+': '+(v*180/Math.PI).toFixed(1)+'°').join(' · ');
 if(armData.event&&armData.event.timestamp>lastArmEvent){let event=armData.event;lastArmEvent=event.timestamp;document.getElementById('armEvent').textContent=humanizeArmReason(event.message)||JSON.stringify(event);if(holding!==null&&event.seq===holding&&(event.type==='error'||event.ok===false||['stopped','rejected','cancelled'].includes(event.state)))releaseArm();}
-if(!t.fresh&&holding!==null)releaseArm();try{drawArm();}catch(e){document.getElementById('armModelStatus').textContent='模型渲染异常：'+e.message;reportArmUiError(e);}}catch(e){if(epoch!==armControlEpoch||requestedSeq!==armSeq)return;if(holding!==null)releaseArm();if(armStatusAt&&Date.now()-armStatusAt<5000&&armControlReady){document.getElementById('armState').textContent='状态更新延迟，正在重试；实时控制通道仍在线';reportArmUiError(e);return;}armStatusAt=0;const pose=armData?.saved_pose;armData=null;document.querySelectorAll('.armJog,.jointJog,.jointPreview,#previewButton,#teachOn,#teachOff,#restoreMode,#prepareArm,#goValveRecognition,#goValveRotation,#goHandleHorizontal,#goHandleVertical,#goInitial').forEach(b=>b.disabled=true);releaseArm();document.getElementById('armState').textContent='当前不是实时状态：连接中断，显示内容可能已过期，正在等待重新连接';document.getElementById('prepareArmStatus').textContent='状态读取失败，原准备结果已失效';reportArmUiError(e);}finally{clearTimeout(timeout);if(armStatusRequest===controller)armStatusRequest=null;armPollBusy=false;}}
+if(!t.fresh&&holding!==null)releaseArm();try{drawArm();}catch(e){document.getElementById('armModelStatus').textContent='模型渲染异常：'+e.message;reportArmUiError(e);}}catch(e){if(epoch!==armControlEpoch||requestedSeq!==armSeq)return;if(holding!==null)releaseArm();if(armStatusAt&&Date.now()-armStatusAt<5000&&armControlReady){document.getElementById('armState').textContent='状态更新延迟，正在重试；实时控制通道仍在线';reportArmUiError(e);return;}armStatusAt=0;const pose=armData?.saved_pose;armData=null;document.querySelectorAll('.armJog,.jointJog,.jointPreview,#previewButton,#teachOn,#teachOff,#restoreMode,#prepareArm,#goValveRecognition,#goValveRotation,#goHandleHorizontal,#goHandleVertical,#goInitial,#goStow').forEach(b=>b.disabled=true);releaseArm();document.getElementById('armState').textContent='当前不是实时状态：连接中断，显示内容可能已过期，正在等待重新连接';document.getElementById('prepareArmStatus').textContent='状态读取失败，原准备结果已失效';reportArmUiError(e);}finally{clearTimeout(timeout);if(armStatusRequest===controller)armStatusRequest=null;armPollBusy=false;}}
 connectArmControl();setInterval(armRefresh,1000);armRefresh();try{drawArm();}catch(e){reportArmUiError(e);}
 </script>
