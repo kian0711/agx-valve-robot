@@ -26,6 +26,7 @@ G11 交叉编译需要本机工具链：在 `/home/kian/hrs` 执行
 | 底盘容器主动视频上传 / 浏览器 SDK | 本目录 deploy/cloud-video/chassis、browser-sdk、fleet.html，tools/render_cloud_video_fleet.py | 底盘 192.168.123.100:24 的 /root/agx-video-upload 为安装端；服务器 /robot-video/ 按设备 ID 展示；原观看入口转到设备页，禁止回退 Jetson 中转；底盘公网连接仍待修复 |
 | 机械臂实时视频 | `/home/dog/arm-video-rtc` | `.venv` 是运行依赖，不上传 |
 | 底盘安全 / 速度桥 / 语音 | `/home/dog/ros2_ws/src` | build、install 为构建产物；禁止在 install 直接研发 |
+| 底盘故障记录 / 恢复检查 | 本目录 `tools/robot_fault_monitor.py`、`deploy/robot-health` | 底盘容器 supervisor 与 Jetson `agx-robot-health.service`；网页 `/robot-health/`，只读监测与恢复指引，不自动运动；日志及只读密钥仅在 private/runtime-private |
 | 登录网关 | `/home/dog/agx_arm/deploy/web-login` | hrs-web-login.service |
 | 网页反向代理 | `/etc/nginx/sites-available/agx-studio` | 现场配置；变更经总入口，提取无敏感信息的部署模板后再提交 |
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Read-only robot fault evidence and recovery guidance
+After=network-online.target
+StartLimitIntervalSec=0
+[Service]
+Type=simple
+WorkingDirectory=/home/dog/agx_arm
+ExecStart=/home/dog/arm-video-rtc/.venv/bin/python -B /home/dog/agx_arm/tools/robot_fault_monitor.py --config /home/dog/agx_arm/runtime-private/robot-health/config.json
+Restart=on-failure
+RestartSec=3
+UMask=0077
+Nice=10
+MemoryMax=192M
+NoNewPrivileges=yes
+[Install]
+WantedBy=default.target

@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>故障记录与恢复检查</title>
+<style>body{font:16px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;background:#f6f3f1;color:#302a28;margin:0}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:26px}section{background:#fff;padding:20px;border:1px solid #e6dcd7;border-radius:12px;margin:16px 0}.bad{color:#a51222}.ok{color:#246740}button,a{color:#9d1926}button{background:white;border:1px solid #cbbab6;border-radius:6px;padding:9px 16px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}small{color:#685b55}.event{border-top:1px solid #eee;padding:8px 0}details{margin:8px 0}li{margin:7px 0}</style>
+<main><a href="/">返回控制台</a><h1>故障记录与恢复检查</h1><p id="stamp">正在读取…</p><button id="refresh">重新检查</button>
+<section><h2>当前监测</h2><div id="faults"></div><p id="coverage"></p></section>
+<section><h2>恢复步骤</h2><ol><li>先停止遥控器和网页操作，确认机械狗停稳、机械臂有支撑。</li><li>按故障提示检查电源、连接或急停；监测连接会自动重试。</li><li>确认故障信号恢复、完整运动范围安全后，再由现场人员主动下发所需动作。</li></ol><strong>不会自动站立、解除急停、重启底盘驱动或补发中断的动作。任务完成仍需现场核对实物。</strong></section>
+<section><h2>最近事件</h2><p><small>事件以来源标识、主机启动标识、时间和单调时钟关联。重启校时可能改变墙上时间；历史事件不代表当前仍有故障。</small></p><div id="events"></div></section></main>
+<script>
+let busy=false;const byId=id=>document.getElementById(id);
+function line(parent,text,cls){const p=document.createElement('p');p.textContent=text;if(cls)p.className=cls;parent.append(p);}
+async function refresh(){if(busy||document.hidden)return;busy=true;const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch('/robot-health/status',{cache:'no-store',signal:c.signal});if(!r.ok||r.redirected)throw Error();const d=await r.json(),peer=d.status?.chassis,good=d.update_age_s!==null&&d.update_age_s<12&&d.status?.chassis_fresh===true;byId('stamp').textContent=(good?'更新于 ':'监测不完整，不能判断设备正常 · ')+new Date().toLocaleTimeString();const box=byId('faults');box.replaceChildren();for(const f of [...(d.active_faults||[]),...(good?peer?.active_faults||[]:[])])line(box,f.guidance,'bad');if(!box.children.length)line(box,good?'已覆盖的监测信号未发现异常。':'底盘监测尚未恢复。',good?'ok':'bad');byId('coverage').textContent=d.capabilities.note;
+const events=byId('events');events.replaceChildren();for(const e of d.events||[]){const node=document.createElement('details');node.className='event';const label=document.createElement('summary');label.textContent=new Date(e.time*1000).toLocaleString()+' · '+e.kind;const p=document.createElement('pre');p.textContent=JSON.stringify(e.data,null,2);node.append(label,p);events.append(node);}
+}catch(_){byId('stamp').textContent='读取失败或登录已失效。当前状态未知，请重新登录并检查连接。';byId('faults').replaceChildren();line(byId('faults'),'无法确认当前状态。','bad');}finally{clearTimeout(t);busy=false;}}
+byId('refresh').onclick=refresh;setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);refresh();
+</script></html>
