@@ -733,6 +733,12 @@ class AgxArmRosNode(Node):
                 tracking_speed_scale=self.servo_tracking_governor.scale,
                 tracking_lead_rad=self.servo_tracking_governor.lead,
                 tracking_soft_lead_rad=self.servo_tracking_governor.max_lead)
+            from agx_arm_ctrl.servo_position_envelope import limit_approach_velocity
+            velocities, limit_scale = limit_approach_velocity(
+                names, velocities, previous if previous is not None else start,
+                actual, self.arm_limits, min(horizon, .05) if previous is None else elapsed)
+            self.servo_diagnostics.update(
+                limit_approach_scale=limit_scale, limit_approach_velocity=list(velocities))
             integrated = anchored_servo_stream_target(
                 names, velocities, start, previous, elapsed, horizon,
             )
@@ -790,7 +796,8 @@ class AgxArmRosNode(Node):
                 raise ValueError('连续点动指令超时，已停止')
             elapsed = now-self.servo_sample_at
             if not 0 < elapsed <= .05:
-                raise ValueError('连续轨迹输出周期异常，已停止')
+                self.servo_diagnostics['rejected_sample_gap_ms'] = round(elapsed*1000, 3)
+                raise ValueError(f'连续轨迹输出周期异常（{elapsed*1000:.1f} ms，最大 50 ms），已停止')
             q = self.agx_arm.get_joint_angles()
             status = self.agx_arm.get_arm_status()
             if (q is None or q.hz < 10 or status is None or status.hz < 10

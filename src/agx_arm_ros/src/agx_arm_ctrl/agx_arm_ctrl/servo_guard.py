@@ -17,7 +17,7 @@ def validate_servo_setpoint(
     for name, value in target.items():
         lo, hi = limits[name]
         if not math.isfinite(value) or not lo <= value <= hi:
-            raise ValueError("Servo 输出超出关节限位")
+            raise ValueError(f"Servo 输出超出关节限位：{name} 目标 {math.degrees(value):.3f}°，允许 {math.degrees(lo):.3f}°..{math.degrees(hi):.3f}°")
         if name not in actual or abs(value - actual[name]) > feedback_leash:
             raise ValueError("Servo 输出与实测位置偏差过大")
     if any(not math.isfinite(v) or abs(v) > velocity_ceiling for v in velocities):
