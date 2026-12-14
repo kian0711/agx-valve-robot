@@ -22,6 +22,9 @@ class Timing:
     arrival_gap_ns: int | None
     processing_ns: int | None
     outcome: str
+    source_ns: int | None = None
+    ingress_seq: int | None = None
+    viewers: int = 0
 
 
 class FrameTiming:
@@ -32,10 +35,19 @@ class FrameTiming:
         if type(capacity) is not int or not 1 <= capacity <= 16384:
             raise ValueError("invalid capacity")
         self._rows = deque(maxlen=capacity)
+        self.clear()
+
+    @property
+    def capacity(self):
+        return self._rows.maxlen
+
+    def clear(self):
+        self._rows.clear()
         self._at = self._stamp = self._frame = None
         self.dropped = 0
 
-    def record(self, *, received_ns, frame, source_ns, outcome, viewers, finished_ns=None):
+    def record(self, *, received_ns, frame, source_ns, outcome, viewers, finished_ns=None,
+               ingress_seq=None):
         """Return a Sample only for a new accepted frame with trusted serial/time.
 
         frame is a capture counter, never a request count. Unknown serials can
@@ -45,6 +57,8 @@ class FrameTiming:
         """
         _uint(viewers, MAX_AGE)
         _uint(received_ns)
+        if ingress_seq is not None:
+            _uint(ingress_seq)
         if frame is not None:
             _uint(frame)
         if source_ns is not None:
@@ -62,14 +76,17 @@ class FrameTiming:
             outcome, arrival = "unknown", None
         else:
             self._at = received_ns
-            if duplicate and outcome == "accepted":
+            # Ingress-only instrumentation reports the actual reader decision.
+            # Its stamp filter is reset on each subscription, even after a retry.
+            if duplicate and outcome == "accepted" and (ingress_seq is None or frame is not None):
                 outcome = "duplicate"
             self._stamp, self._frame = source_ns, frame
         if source is not None and source < 0:
             source = None
         if cost is not None and cost < 0:
             cost = None
-        self._rows.append(Timing(received_ns, frame, source, arrival, cost, outcome))
+        self._rows.append(Timing(received_ns, frame, source, arrival, cost, outcome,
+                                 source_ns, ingress_seq, viewers))
         if outcome != "accepted":
             self.dropped = (self.dropped + 1) & MASK
         elif frame is not None and viewers:

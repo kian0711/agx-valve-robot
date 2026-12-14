@@ -1,0 +1,83 @@
+--- a/ros_frames.py
++++ b/ros_frames.py
+@@ -38,7 +38,11 @@
+
+
+ class LatestFrame:
+-    def __init__(self, sessions, fps):
++    def __init__(self, sessions, fps, *, timing=None):
++        self._probe = None
++        if timing is not None:
++            from latest_frame_probe import LatestFrameProbe
++            self._probe = LatestFrameProbe(timing)
+         self.sessions = sessions
+         self.fps = fps
+         self.image = None
+@@ -48,8 +52,14 @@
+         self.changed = asyncio.Event()
+         self.generation = 0
+
++    def local_timing(self):
++        if self._probe is not None:
++            return self._probe.snapshot(len(self.sessions))
++
+     def reset(self):
+         self.generation += 1
++        if self._probe is not None:
++            self._probe.reset(self.generation)
+         self.image = None
+         self.at = 0
+
+@@ -80,9 +90,18 @@
+         due = 0.
+         pending = threading.Event()
+
+-        def deliver(at, image):
++        probe = self._probe
++
++        def deliver(at, image, ticket=None):
+             pending.clear()
++            if probe is None:
++                self.publish(epoch, at, image)
++                return
++            before = self.fetches
+             self.publish(epoch, at, image)
++            outcome = ('accepted' if self.fetches != before else
++                       'expired' if self.sessions and self.generation == epoch else 'unknown')
++            probe.finish(ticket, outcome)
+
+         def receive(msg):
+             nonlocal stamp, due
+@@ -90,19 +109,30 @@
+             key = (msg.header.stamp.sec, msg.header.stamp.nanosec)
+             if key != (0, 0) and key == stamp:
+                 self.duplicates += 1
++                if probe is not None:
++                    probe.finish(probe.begin(epoch, at, key, len(self.sessions)), 'duplicate')
+                 return
+             stamp = key
+-            if pending.is_set() or at < due - .003:
++            busy = pending.is_set()
++            ticket = probe.begin(epoch, at, key, len(self.sessions)) if probe is not None else None
++            if busy or at < due - .003:
+                 self.skipped += 1
++                if probe is not None:
++                    probe.finish(ticket, 'busy' if busy else 'rate_limited')
+                 return
+             try:
+                 image = convert(msg, codec)
+             except (ValueError, av.error.FFmpegError):
+                 self.errors += 1
++                if probe is not None:
++                    probe.finish(ticket, 'unknown')
+                 return
+             due = max(at - .015, due) + 1 / self.fps
+             pending.set()
+-            loop.call_soon_threadsafe(deliver, at, image)
++            if probe is None:
++                loop.call_soon_threadsafe(deliver, at, image)
++            else:
++                loop.call_soon_threadsafe(deliver, at, image, ticket)
+
+         node = self.node
+         subscription = None
