@@ -906,7 +906,7 @@ class ValveWebNode(Node):
 def main(args=None):
     require_managed_web()
     rclpy.init(args=args)
-    node = ValveWebNode()
+    node = ValveWebNode(demand_media=os.environ.get('AGX_WEB_DEMAND_MEDIA') == '1')
     executor = SingleThreadedExecutor()
     executor.add_node(node)
     executor.add_node(node.arm)

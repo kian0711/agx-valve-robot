@@ -142,6 +142,21 @@ class CameraTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.node = make_node(True, self.tmp.name)
 
+    def test_managed_entry_opt_in(self):
+        # Evaluate only the constructor call, never the ROS startup or worker.
+        main = next(n for n in TREE_AST.body if getattr(n, "name", "") == "main")
+        calls = [n for n in ast.walk(main) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "ValveWebNode"]
+        self.assertEqual(len(calls), 1)
+        code = compile(ast.Expression(calls[0]), str(HOST), "eval")
+        for value in (None, "", "0", "true", " 1", "1"):
+            with self.subTest(value=value):
+                env = {} if value is None else {"AGX_WEB_DEMAND_MEDIA": value}
+                build = Mock(side_effect=lambda *, demand_media: make_node(demand_media))
+                node = eval(code, {"ValveWebNode": build, "os": NS(environ=env)})
+                build.assert_called_once_with(demand_media=value == "1")
+                self.assertEqual(isinstance(node.media, camera_media.CameraMedia), value == "1")
+
     def test_default_comparison_and_dimensions(self):
         old = make_node(False)
         self.assertIsNone(old.media)
