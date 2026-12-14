@@ -170,7 +170,9 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
             if data.get('client')!='dog_ops_recovery' or not self.recovery_active:
                 raise ValueError('相对快捷运动必须经统一恢复会话提交')
             from agx_arm_bridge.relative_shortcuts import shortcut_target
-            target,duration,waypoints=shortcut_target(position,quaternion,shortcut,data.get('distance_mm'))
+            target, duration, waypoints = shortcut_target(
+                position, quaternion, shortcut, data.get('distance_mm'),
+                model_xml=getattr(self, '_planning_urdf', None))
             tolerance=min(.002,max(.00005,float(data['distance_mm'])/4000.)) if shortcut in ('relative_base_x','relative_base_x_back') else .002
         else:
             if data.get('coordinate_mode')!='absolute':

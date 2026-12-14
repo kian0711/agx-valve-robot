@@ -13,7 +13,7 @@ from agx_studio_common.mode import load_ros_mode
 from agx_studio_common.site_config import load_site
 import math
 from agx_arm_bridge.motion_speed import positive_speed, model_speed_limits, trajectory_speed_scale
-from agx_arm_bridge import jaw_pivot, jaw_clearance
+from agx_arm_bridge import gripper_local_z, jaw_pivot, jaw_clearance
 from agx_arm_bridge.relative_shortcuts import FIXED_WRIST_X, SLOW_X_ACTIONS, check_wrist_path
 import queue
 import sys
@@ -717,9 +717,10 @@ class Bridge(Node):
             from agx_arm_bridge.cartesian_diagnostics import checked_fraction, cartesian_failure
             checked_fraction(result.fraction)
             if (getattr(self, 'xyz_active', False)
-                    and self.xyz_operation.get('shortcut') == FIXED_WRIST_X):
+                    and self.xyz_operation.get('shortcut') in (FIXED_WRIST_X, gripper_local_z.ACTION)):
                 path = getattr(getattr(result, 'solution', None), 'joint_trajectory', None)
-                check_wrist_path(path, JOINT_LIMITS, result.fraction)
+                name = '夹爪自转' if self.xyz_operation['shortcut'] == gripper_local_z.ACTION else '固定手腕旋转'
+                check_wrist_path(path, JOINT_LIMITS, result.fraction, name)
             if (getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') in SLOW_X_ACTIONS
                     and result.fraction < .999999):
                 if self.xyz_operation['shortcut'] == jaw_pivot.ACTION:
@@ -817,7 +818,9 @@ class Bridge(Node):
                 from agx_arm_bridge.xyz_move import xyz_joint_velocity_limits
                 validate_xyz_joint_path(trajectory, JOINT_LIMITS, self.xyz_sample_step, xyz_joint_velocity_limits(), enforce_sample_jump=False)
                 from agx_arm_bridge.xyz_path_geometry import validate_tcp_interpolation
-                if self.xyz_operation.get('shortcut') == jaw_pivot.ACTION:
+                if self.xyz_operation.get('shortcut') == gripper_local_z.ACTION:
+                    report = gripper_local_z.validate_path(trajectory, target, self._planning_urdf)
+                elif self.xyz_operation.get('shortcut') == jaw_pivot.ACTION:
                     jaw_pivot.check_joint_clearance(trajectory, JOINT_LIMITS)
                     report = jaw_pivot.validate_path(trajectory, target, self._planning_urdf)
                 elif self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
@@ -1066,7 +1069,7 @@ class Bridge(Node):
                         and orientation_distance(current_q, target["q"]) < angle_tolerance
                         )
                 if (pose_reached and getattr(self, 'xyz_active', False)
-                        and self.xyz_operation.get('shortcut') == jaw_pivot.ACTION):
+                        and self.xyz_operation.get('shortcut') in (jaw_pivot.ACTION, gripper_local_z.ACTION)):
                     error = jaw_pivot.center_error(current_p, current_q, target)
                     self.xyz_operation['jaw_center_error_mm'] = round(error * 1000, 3)
                     pose_reached = error <= jaw_pivot.MAX_DRIFT_M

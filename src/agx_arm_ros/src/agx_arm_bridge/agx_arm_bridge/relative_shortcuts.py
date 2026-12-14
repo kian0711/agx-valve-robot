@@ -4,11 +4,12 @@ import time
 
 from agx_arm_bridge.base_x_lower import ACTION as BASE_X_LOWER, NAME as BASE_X_LOWER_NAME
 
-from agx_arm_bridge import jaw_pivot
+from agx_arm_bridge import gripper_local_z, jaw_pivot
 
 FIXED_WRIST_X = 'relative_base_x_minus90_fixed_tcp'
-SLOW_X_ACTIONS = (BASE_X_LOWER, jaw_pivot.ACTION, FIXED_WRIST_X)
+SLOW_X_ACTIONS = (BASE_X_LOWER, jaw_pivot.ACTION, FIXED_WRIST_X, gripper_local_z.ACTION)
 SHORTCUTS = {
+    gripper_local_z.ACTION: gripper_local_z.NAME,
     FIXED_WRIST_X: '手腕固定 · 基座 X −90°',
     jaw_pivot.ACTION: jaw_pivot.NAME,
     BASE_X_LOWER: BASE_X_LOWER_NAME,
@@ -25,7 +26,9 @@ def validate_distance(value):
     return float(value)
 
 
-def shortcut_target(position, quaternion, action, distance_mm=None):
+def shortcut_target(position, quaternion, action, distance_mm=None, *, model_xml=None):
+    if action == gripper_local_z.ACTION:
+        return gripper_local_z.target(position, quaternion, model_xml)
     if action == jaw_pivot.ACTION:
         return jaw_pivot.target(position, quaternion)
     if action == BASE_X_LOWER:
@@ -59,7 +62,7 @@ def shortcut_target(position, quaternion, action, distance_mm=None):
     return waypoints[-1], 9., waypoints
 
 
-def check_wrist_path(trajectory, limits, fraction):
+def check_wrist_path(trajectory, limits, fraction, operation='固定手腕旋转'):
     """A partial MoveIt path is diagnostic only, even if it ends near the goal."""
     from agx_arm_bridge.limit_recovery import TRIGGER_MARGIN
     if trajectory is not None:
@@ -67,9 +70,9 @@ def check_wrist_path(trajectory, limits, fraction):
             for name, value in zip(trajectory.joint_names, point.positions):
                 lo, hi = limits[name]
                 if not lo + TRIGGER_MARGIN <= value <= hi - TRIGGER_MARGIN:
-                    raise ValueError(f'固定手腕旋转路径接近 {name} 限位，未执行运动')
+                    raise ValueError(f'{operation}路径接近 {name} 限位，未执行运动')
     if fraction < .999999 or trajectory is None:
-        raise ValueError(f'固定手腕旋转完整路径不可达（{fraction:.1%}），未执行运动')
+        raise ValueError(f'{operation}完整路径不可达（{fraction:.1%}），未执行运动')
 
 
 def validate_x_path(trajectory, target, model_xml, direction=1):
@@ -168,7 +171,7 @@ class ResidentShortcut:
             return False
         try:
             from agx_arm_bridge.arm_bridge import orientation_distance
-            if self.action == jaw_pivot.ACTION:
+            if self.action in (jaw_pivot.ACTION, gripper_local_z.ACTION):
                 if not jaw_pivot.center_error(t['p'], t['q'], self.target) <= jaw_pivot.MAX_DRIFT_M:
                     return False
             return (math.dist(t['p'], self.target['p']) <= self.position_tolerance
