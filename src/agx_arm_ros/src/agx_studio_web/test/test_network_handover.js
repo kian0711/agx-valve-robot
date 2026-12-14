@@ -12,7 +12,10 @@ function armHarness(fetch){
   setTimeout:(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
   releaseArm:()=>{if(c.holding!==null)c.releases++;c.holding=null;},cancelArmPreparation:()=>{},armRefresh:()=>c.refreshes++,
   WebSocket:class{constructor(){sockets.push(this);}close(){this.onclose?.({code:1006});}send(){throw Error('unexpected movement command');}}};
- vm.createContext(c);vm.runInContext(arm.slice(arm.indexOf('let armControlSocket=null,'),arm.indexOf('function continuousSpeeds()')),c);
+ const sessionCheck=arm.indexOf('function checkArmSession(');
+ const start=sessionCheck<0?arm.indexOf('let armControlSocket=null,'):sessionCheck;
+ assert.ok(start>=0,'missing arm control script');
+ vm.createContext(c);vm.runInContext(arm.slice(start,arm.indexOf('function continuousSpeeds()')),c);
  return {c,sockets,timers,events,run:s=>vm.runInContext(s,c),ready:s=>s.onmessage({data:JSON.stringify({type:'control_ready'})})};
 }
 function driveHarness(api){
