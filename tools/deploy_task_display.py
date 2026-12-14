@@ -82,9 +82,10 @@ def syntax(candidate, directory):
 
 
 def idle():
-    require(not command('ss', '-Hnt', 'state', 'established',
-                        '( sport = :80 or sport = :8082 or sport = :8083 or sport = :8098 )'),
-            'Active web connections, defer maintenance')
+    # Wait only for transient HTTP connections. Never retry failed device checks.
+    wait_for(lambda: not command('ss', '-Hnt', 'state', 'established',
+                                 '( sport = :80 or sport = :8082 or sport = :8083 or sport = :8098 )'),
+             'Active web connections, defer maintenance')
     cfg = web_environment().get('AGX_STUDIO_CONFIG_DIR', ROOT / 'runtime-private/config')
     measured(idle_snapshot(Path(cfg))['arm'])
 
@@ -136,7 +137,22 @@ def verify_listener(origin):
     require(denied('127.0.0.1', PORT, ROUTES[0], origin), 'Display login gate failed')
 
 
-def apply(origin, original, candidate, directory, *, display_only=False):
+def check_resume(origin, display_only):
+    require(origin and display_only, 'Resume needs an explicit display-only origin')
+    env = web_environment()
+    expected = {'AGX_TASK_DISPLAY_ORIGIN': origin, 'AGX_TASK_DISPLAY_ONLY_ORIGIN': origin,
+                'AGX_TASK_DISPLAY_PORT': str(PORT)}
+    require(all(env.get(k) == v for k, v in expected.items()), 'Running display does not match')
+    require(denied('127.0.0.1', 8098, '/check', origin), 'Login not ready')
+    started = int(command('systemctl', 'show', LOGIN, '-p', 'ExecMainStartTimestampMonotonic',
+                          '--value')) / 1e6
+    age = time.monotonic() - started
+    require(0 < started and 0 <= age < time.time() - (ROOT / 'deploy/web-login/login_server.py').stat().st_mtime,
+            'Running login must have loaded the current expiry checks')
+    verify_listener(origin)
+
+
+def apply(origin, original, candidate, directory, *, display_only=False, resume=False):
     settings = f'[Service]\nEnvironment=AGX_TASK_DISPLAY_ORIGIN={origin}\nEnvironment=AGX_TASK_DISPLAY_PORT={PORT}\n'
     if display_only:
         settings += f'Environment=AGX_TASK_DISPLAY_ONLY_ORIGIN={origin}\n'
@@ -147,16 +163,20 @@ def apply(origin, original, candidate, directory, *, display_only=False):
     idle()
     admin('/usr/sbin/nginx', '-t')
     idle()
-    admin('systemctl', 'restart', LOGIN)
-    wait_for(lambda: denied('127.0.0.1', 8098, '/check', origin), 'Login not ready')
-    idle()
+    if resume:
+        check_resume(origin, display_only)
+    else:
+        admin('systemctl', 'restart', LOGIN)
+        wait_for(lambda: denied('127.0.0.1', 8098, '/check', origin), 'Login not ready')
+        idle()
     wrote = replacing = False
     try:
         with DROP.open('x') as stream:
             wrote = True
             stream.write(settings)
         command('systemctl', '--user', 'daemon-reload')
-        print(reload(['web']))
+        if not resume:
+            print(reload(['web']))
         verify_listener(origin)
         idle()
         replacing = True
@@ -187,6 +207,8 @@ def main():
     parser.add_argument('--origin')
     parser.add_argument('--display-only', action='store_true',
                         help='Pin --origin on a local LAN interface for task viewing only')
+    parser.add_argument('--resume-proxy', action='store_true',
+                        help='Restore missing drop-in and proxy for an already running display')
     parser.add_argument('--apply', action='store_true', help='Staffed maintenance only. Ends browser sessions.')
     args = parser.parse_args()
     assert_lease()
@@ -202,8 +224,12 @@ def main():
         print('Choose one configured origin:', *choices)
         args.origin = input('Full origin: ').strip()
     require(args.origin in choices or (not args.apply and args.origin is None), 'Select a configured local origin')
-    require(not os.path.lexists(DROP) and DROP.parent.is_dir() and not command('ss', '-Hltn', 'sport', '=', str(PORT))
-            and not any(k.startswith('AGX_TASK_DISPLAY_') for k in env), 'Display already configured or port busy')
+    require(not os.path.lexists(DROP) and DROP.parent.is_dir(), 'Existing or invalid drop-in path')
+    if args.resume_proxy:
+        check_resume(args.origin, args.display_only)
+    else:
+        require(not command('ss', '-Hltn', 'sport', '=', str(PORT))
+                and not any(k.startswith('AGX_TASK_DISPLAY_') for k in env), 'Display already configured or port busy')
     require(str(ROOT / 'deploy/web-login/login_server.py') in
             command('systemctl', 'show', LOGIN, '-p', 'ExecStart', '--value'), 'Unexpected login service')
     for unit in ('nginx', LOGIN):
@@ -220,12 +246,14 @@ def main():
         require(denied('127.0.0.1', 8098, '/check', origin), 'Unexpected login response')
         print('Site syntax and anonymous login check passed', origin, flush=True)
     if args.apply:
-        print('Maintenance will end browser sessions and reload Web. Keep controls idle.', flush=True)
+        print('Proxy only. Keep controls idle.' if args.resume_proxy else
+              'Maintenance will end browser sessions and reload Web. Keep controls idle.', flush=True)
         if sys.stdin.isatty():
             subprocess.run(['sudo', '-v'], check=True)
         else:
             command('sudo', '-n', '-v')
-        apply(args.origin, original, candidate, directory, display_only=args.display_only)
+        apply(args.origin, original, candidate, directory, display_only=args.display_only,
+              resume=args.resume_proxy)
         print('Anonymous checks passed. Verify signed-in and expired sessions in Studio.')
     else:
         print('Preflight only. No service changes.')

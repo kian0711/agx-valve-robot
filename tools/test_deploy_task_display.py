@@ -8,6 +8,7 @@ from unittest.mock import call, patch
 import deploy_task_display as deploy
 
 verify_listener = deploy.verify_listener
+real_idle, real_wait = deploy.idle, deploy.wait_for
 ORIGIN = 'http://192.168.30.10'
 BASE = '''map $http_upgrade $agx_connection_upgrade { default upgrade; }
 server {
@@ -106,6 +107,49 @@ class DisplayTests(unittest.TestCase):
         self.assertEqual(self.replace_site.call_count, 2)
         self.assertEqual(self.admin.call_args_list[-1], call('systemctl', 'reload', 'nginx'))
         self.reload.assert_called_once_with(['web'])
+
+    def test_resume_does_not_restart_or_reload_web(self):
+        with patch.object(deploy, 'check_resume') as verified:
+            deploy.apply(ORIGIN, BASE, 'candidate', self.directory, display_only=True, resume=True)
+        verified.assert_called_once_with(ORIGIN, True)
+        self.reload.assert_not_called()
+        self.assertNotIn(call('systemctl', 'restart', deploy.LOGIN), self.admin.call_args_list)
+        self.assertIn(call('systemctl', 'reload', 'nginx'), self.admin.call_args_list)
+        self.assertIn('AGX_TASK_DISPLAY_ONLY_ORIGIN=' + ORIGIN, self.drop.read_text())
+
+    def test_resume_wrong_origin(self):
+        with patch.object(deploy, 'web_environment', return_value={'AGX_TASK_DISPLAY_ORIGIN': ORIGIN}):
+            with self.assertRaises(RuntimeError):
+                deploy.apply(ORIGIN, BASE, 'candidate', self.directory, display_only=True, resume=True)
+        self.reload.assert_not_called()
+        self.replace_site.assert_not_called()
+        self.assertFalse(self.drop.exists())
+
+    def test_resume_listener_failure_rolls_back(self):
+        self.verify_listener.side_effect = [None, RuntimeError('new listener')]
+        with patch.object(deploy, 'check_resume'), self.assertRaises(RuntimeError):
+            deploy.apply(ORIGIN, BASE, 'candidate', self.directory, display_only=True, resume=True)
+        self.assertEqual(self.site.read_text(), BASE)
+        self.assertFalse(self.drop.exists())
+        self.reload.assert_not_called()
+
+    def test_transient_http_and_busy_arm(self):
+        self.command.side_effect = ['connection', '']
+        with patch.object(deploy, 'wait_for', real_wait), patch.object(deploy.time, 'sleep'), \
+                patch.object(deploy, 'web_environment', return_value={}), \
+                patch.object(deploy, 'idle_snapshot', side_effect=RuntimeError('busy')) as snapshot:
+            with self.assertRaisesRegex(RuntimeError, 'busy'):
+                real_idle()
+            snapshot.assert_called_once()
+        self.assertEqual(self.command.call_count, 2)
+
+    def test_persistent_connection_blocks_maintenance(self):
+        self.command.return_value = 'connection'
+        with patch.object(deploy, 'wait_for', real_wait), patch.object(deploy.time, 'sleep'), \
+                patch.object(deploy, 'idle_snapshot') as snapshot:
+            with self.assertRaisesRegex(RuntimeError, 'Active web connections'):
+                real_idle()
+            snapshot.assert_not_called()
 
     def test_install(self):
         self.run_apply()
