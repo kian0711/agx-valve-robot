@@ -13,7 +13,7 @@ from agx_studio_common.mode import load_ros_mode
 from agx_studio_common.site_config import load_site
 import math
 from agx_arm_bridge.motion_speed import positive_speed, model_speed_limits, trajectory_speed_scale
-from agx_arm_bridge import jaw_pivot
+from agx_arm_bridge import jaw_pivot, jaw_clearance
 from agx_arm_bridge.relative_shortcuts import SLOW_X_ACTIONS
 import queue
 import sys
@@ -32,7 +32,7 @@ from agx_arm_msgs.msg import AgxArmStatus, GripperStatus
 from geometry_msgs.msg import PoseStamped
 from moveit_msgs.action import ExecuteTrajectory
 from moveit_msgs.msg import DisplayTrajectory
-from moveit_msgs.srv import GetCartesianPath
+from moveit_msgs.srv import GetCartesianPath, GetStateValidity
 from sensor_msgs.msg import JointState
 from scipy.spatial.transform import Rotation
 from std_srvs.srv import Empty, SetBool
@@ -204,6 +204,7 @@ class Bridge(Node):
         self.hold_plan_ready_at = 0.0
         self.hold_terminal_segment = False
         self.preview_desired_duration = 0.0
+        self.jaw_validity = self.create_client(GetStateValidity, "/check_state_validity")
         self.cartesian_service = self.create_client(GetCartesianPath, "compute_cartesian_path")
         self.execute_action = ActionClient(self, ExecuteTrajectory, "execute_trajectory")
         self.arm_controller_cancel = self.create_client(CancelGoal, "arm_controller/follow_joint_trajectory/_action/cancel_goal")
@@ -691,7 +692,12 @@ class Bridge(Node):
             request.max_velocity_scaling_factor = 1.0
             request.max_acceleration_scaling_factor = 1.0
             future = self.cartesian_service.call_async(request)
-            future.add_done_callback(lambda done: self._plan_result(done, seq, command["target"], generation))
+            if (getattr(self, 'xyz_active', False)
+                    and self.xyz_operation.get('shortcut') == jaw_pivot.ACTION):
+                future.add_done_callback(lambda done: jaw_clearance.refine(
+                    self, done, seq, command["target"], generation, JOINT_LIMITS))
+            else:
+                future.add_done_callback(lambda done: self._plan_result(done, seq, command["target"], generation))
             self.emit({"type": "progress", "message": "正在检查末端直线路径…"})
             return True
         except Exception as exc:
