@@ -8,7 +8,7 @@ assert(!html.includes('relative_base_z90')&&!html.includes('relative_base_x15'))
 const start=html.indexOf('const relativeNames='),end=html.indexOf("window.addEventListener('keydown'",start);
 assert(start>=0&&end>start);
 function fixture(saved='37.5'){
- const nodes=Object.fromEntries(['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack','relativeStatus','relativeDistance','relativeBackDistance'].map(id=>[id,{disabled:false,textContent:'',value:'15',
+ const nodes=Object.fromEntries(['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack','preparedX90','preparedXMinus90','relativeStatus','relativeDistance','relativeBackDistance'].map(id=>[id,{disabled:false,textContent:'',value:'15',
   checkValidity(){const n=Number(this.value);return this.value!==''&&Number.isFinite(n)&&n>=.1&&n<=100},
   reportValidity(){return this.checkValidity()},addEventListener(type,fn){this[type]=fn}}]));
  const calls=[],intervals=[],events={},storage={'arm.relativeDistanceMm':saved,'arm.relativeBackDistanceMm':'8.25'};
@@ -54,5 +54,14 @@ function fixture(saved='37.5'){
  await back.intervals[0]();assert(back.nodes.relativeXBack.disabled&&back.nodes.relativeXMinus90.disabled&&back.nodes.relativeBackDistance.disabled);
  back.events.pagehide();await back.context.armRelative('relative_base_x_minus90');
  assert.deepEqual(back.calls.at(-1),['start','relative_base_x_minus90',undefined]);back.events.pagehide();
+ for(const [action,id] of [['prepare_base_x90','preparedX90'],['prepare_base_x_minus90','preparedXMinus90']]){
+  const prepared=fixture();let message='';prepared.context.confirm=text=>{message=text;return false};
+  await prepared.context.armRelative(action);assert.equal(prepared.calls.length,0);
+  assert(message.includes('4°/s')&&message.includes('末端位置会改变')&&message.includes('两段'));
+  prepared.context.confirm=()=>true;await prepared.context.armRelative(action);
+  assert.deepEqual(prepared.calls[0],['start',action,undefined]);await prepared.intervals[0]();
+  assert(prepared.nodes[id].disabled);assert.deepEqual(prepared.calls[1],['heartbeat',1]);
+  prepared.events.pagehide();assert.deepEqual(prepared.calls[2],['stop']);
+ }
  console.log('Web syntax, X90, custom/persistent distance, validation, duplicate/boot gates, heartbeat and leave-stop passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -58,6 +58,9 @@
 <div class="toolbar">
 <button id="relativeX90" type="button" onclick="armRelative('relative_base_x90')" disabled>绕 X 轴 +90°</button>
 <button id="relativeXMinus90" type="button" onclick="armRelative('relative_base_x_minus90')" disabled>绕 X 轴 −90°</button>
+<button id="preparedX90" type="button" onclick="armRelative('prepare_base_x90')" disabled>调整姿态后 X +90°</button>
+<button id="preparedXMinus90" type="button" onclick="armRelative('prepare_base_x_minus90')" disabled>调整姿态后 X −90°</button>
+<p class="muted">调整姿态后旋转：先以 4°/s 到水平把手姿态，再原地旋转；末端位置会改变，两段都可停止。</p>
 <label>前进距离（mm） <input id="relativeDistance" type="number" min="0.1" max="100" step="any" value="15" required style="width:110px"></label>
 <button id="relativeXAdvance" type="button" onclick="armRelative('relative_base_x')" disabled>沿 X 轴前进</button>
 <label>后退距离（mm） <input id="relativeBackDistance" type="number" min="0.1" max="100" step="any" value="15" required style="width:110px"></label>
@@ -171,7 +174,7 @@ async function goValveRecognitionPosition(poseId='recognition'){
  catch(e){if(e.serverRejected)sharedRecoverySeq=null;sharedRecoveryError={pose_id:poseId,message:String(e.message||e)+(e.serverRejected?'':'；正在重新查询任务状态，请勿重复提交')};document.getElementById(statusId).textContent=sharedRecoveryError.message;}
  finally{savedPosePending=false;}
 }
-const relativeNames={'relative_base_x_minus90':'绕底座 X 轴 −90°','relative_base_x_back':'沿底座 X 轴后退','relative_base_x90':'绕底座 X 轴 +90°','relative_base_x':'沿底座 X 轴前进'};
+const relativeNames={'prepare_base_x90':'调整姿态后绕 X 轴 +90°','prepare_base_x_minus90':'调整姿态后绕 X 轴 −90°','relative_base_x_minus90':'绕底座 X 轴 −90°','relative_base_x_back':'沿底座 X 轴后退','relative_base_x90':'绕底座 X 轴 +90°','relative_base_x':'沿底座 X 轴前进'};
 let relativeSession=false,relativeHeartbeatBusy=false;
 const relativeDistance=document.getElementById('relativeDistance');
 const relativeBackDistance=document.getElementById('relativeBackDistance');
@@ -200,7 +203,9 @@ async function armRelative(action){
  const distance=translation?Number(field.value):null;
  if(translation&&(!field.reportValidity()||!Number.isFinite(distance)||distance<.1||distance>100)){status.textContent='移动距离须为 0.1–100 mm';return;}
  const name=translation?'沿底座 X 轴 '+(backward?'−':'+')+distance+' mm':relativeNames[action];
- if(!confirm(name+'：从当前实测位姿开始，确认运动空间无人无障碍、急停可用后执行。'))return;
+ const prepared=action==='prepare_base_x90'||action==='prepare_base_x_minus90';
+ const motion=prepared?'：先以 4°/s 移动整臂到水平把手姿态，再以 10°/s 原地旋转；末端位置会改变，两段分别规划及核验。':'：从当前实测位姿开始。';
+ if(!confirm(name+motion+'确认整条运动路径无人无障碍、急停可用后执行。'))return;
  if(distance!==null){try{localStorage.setItem(key,String(distance));}catch{}}
  relativeSession=true;savedPosePending=true;sharedRecoverySeq=++armSeq;
  sharedRecoveryError=null;lastPoseRoute='recovery';
@@ -215,7 +220,7 @@ async function armRelative(action){
 setInterval(async()=>{
  const status=document.getElementById('relativeStatus');
  const block=(relativeSession&&sharedRecoverySeq!==null)||returnBlockReason()||!armData?.boot_home?.ready||armData?.teach_active||armData?.teach_pending;
- for(const id of ['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack'])document.getElementById(id).disabled=!!block;
+ for(const id of ['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack','preparedX90','preparedXMinus90'])document.getElementById(id).disabled=!!block;
  relativeDistance.disabled=relativeBackDistance.disabled=!!block;
  if(relativeNames[sharedRecoveryError?.pose_id])status.textContent=sharedRecoveryError.message;
  else if(relativeNames[sharedRecovery.pose_id])status.textContent=humanizeArmReason(sharedRecovery.message);

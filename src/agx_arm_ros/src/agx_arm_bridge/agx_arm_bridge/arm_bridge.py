@@ -706,6 +706,8 @@ class Bridge(Node):
         self.busy = None
         try:
             result = future.result()
+            from agx_arm_bridge.cartesian_diagnostics import checked_fraction, cartesian_failure
+            checked_fraction(result.fraction)
             is_hold = self.hold_active and seq == self.hold_seq
             trajectory = result.solution.joint_trajectory
             if is_hold and result.fraction < 0.999 and result.error_code.val == 1 and len(trajectory.points) >= 2:
@@ -743,7 +745,10 @@ class Bridge(Node):
                     self._plan_hold_trajectory()
                     return
             if result.error_code.val != 1 or (result.fraction < 0.999 and not (is_hold and self.hold_terminal_segment)):
-                raise ValueError(f"直线路径未全部可达（比例 {result.fraction:.2f}，错误码 {result.error_code.val}）")
+                detail = cartesian_failure(result, JOINT_LIMITS)
+                if getattr(self, 'xyz_active', False):
+                    self.xyz_operation['planning_failure'] = detail
+                raise ValueError(detail['message'])
             if not trajectory.points:
                 raise ValueError("MoveIt 返回空轨迹")
             # In this MoveIt build, GetCartesianPath.response.start_state is
@@ -816,6 +821,8 @@ class Bridge(Node):
         except Exception as exc:
             _safety_logger.error('arm_bridge.Bridge._plan_result: exception handled (details omitted)')
             self.plan = None
+            self.plan_seq = None
+            self.last_plan_error = str(exc)
             self.preview_desired_duration = 0.0
             self.emit({"type": "plan", "ok": False, "seq": seq, "message": str(exc)})
             if self.hold_active:

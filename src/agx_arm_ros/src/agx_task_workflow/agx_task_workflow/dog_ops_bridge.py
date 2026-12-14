@@ -102,12 +102,13 @@ class DogOpsBridge:
         from agx_arm_bridge.saved_pose import select_pose
         from agx_arm_bridge.arm_bridge import JOINT_LIMITS
         from agx_arm_bridge.relative_shortcuts import SHORTCUTS
-        if pose_id in SHORTCUTS:
+        from agx_task_workflow.prepared_rotation import PREPARED_ROTATIONS
+        if pose_id in SHORTCUTS or pose_id in PREPARED_ROTATIONS:
             if not return_only or align_only:
                 raise ValueError('相对动作只能由已确认的手动会话执行')
             from agx_studio_common.boot_gate import require_boot_home
             require_boot_home()
-            pose_name,target=SHORTCUTS[pose_id],None
+            pose_name,target={**SHORTCUTS, **PREPARED_ROTATIONS}[pose_id],None
             if pose_id in ('relative_base_x','relative_base_x_back'):
                 from agx_arm_bridge.relative_shortcuts import validate_distance
                 distance_mm=validate_distance(distance_mm)
@@ -226,7 +227,8 @@ class DogOpsBridge:
             self._recovery_cancel.set()
             raise ValueError('本次回位已取消')
         from agx_arm_bridge.relative_shortcuts import SHORTCUTS
-        if self.recovery.get('pose_id') in SHORTCUTS and time.monotonic()-self._recovery_seen>1.5:
+        from agx_task_workflow.prepared_rotation import PREPARED_ROTATIONS
+        if self.recovery.get('pose_id') in (*SHORTCUTS, *PREPARED_ROTATIONS) and time.monotonic()-self._recovery_seen>1.5:
             self._recovery_cancel.set()
             raise ValueError('相对运动操作端断联，已取消')
         # Accepted automatic returns are owned by the backend. Explicit stop,
@@ -428,8 +430,20 @@ class DogOpsBridge:
             self.recovery['message'] = '正在规划并执行回到'+self.recovery.get('name','初始位置')+'，等待真实关节到位'
             if resident:
                 from agx_arm_bridge.relative_shortcuts import SHORTCUTS, ResidentShortcut
+                from agx_task_workflow.prepared_rotation import PREPARED_ROTATIONS, PreparedRotation
                 action=self.recovery.get('pose_id','initial')
-                if action in SHORTCUTS:
+                if action in PREPARED_ROTATIONS:
+                    def stage_guard():
+                        self._check_recovery_session()
+                        if self._recovery_cancel.is_set() or not self.recovery['active']:
+                            raise ValueError('准备后旋转已取消')
+                        state = self.chassis_state(include_battery=False)
+                        estop = state.get('estop') or {}
+                        if (not state.get('connected') or not estop.get('available')
+                                or estop.get('active') or (state.get('nav_serial') or {}).get('active')):
+                            raise ValueError('底盘连接、导航或急停状态变化，禁止进入下一段')
+                    self._retract_process=PreparedRotation(self.node.arm,action,self.recovery,stage_guard)
+                elif action in SHORTCUTS:
                     self._retract_process=ResidentShortcut(self.node.arm,action,self.recovery)
                 else:
                     self._retract_process = ResidentReturn(self.node.arm, action, self.recovery.get('speed_deg_s',9.), self.recovery)
