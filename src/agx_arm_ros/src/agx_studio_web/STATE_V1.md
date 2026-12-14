@@ -11,6 +11,11 @@
 - 事件缺号触发同模块快照查询。Task 还需提供按 task_id 查询的有界只读 task_status 回调，返回 header、task_id、phase、reason。查询失败显示未知，不代替任务推进或重发命令。Arm 快照不能证明中间事件已全部执行。已知任务的最终结果须按 task_id 单独核对。
 - MediaView 使用④ CameraMedia.get(name, live=False) 形状的夹具。subscribe/unsubscribe 只管理可见视图的读取资格，latest_frame 和 photo_frame 原样返回图像及原时间，stream_status 由外部只读缓存提供。宿主在 HTTP 工作线程取图。这里不启动相机、不续租、不编码，也没有集成在用的 web_camera_valve.py。
 
+- 对同一路径、来源、series、实例和同一次 observed_ns，浏览器取“已累计年龄加本地单调经过时间”与“新包年龄”的较大值。HTTP 补查的年龄还要加从发出到接收的等待。相同采样允许更高序号整行替换、不同事件依次通知，不能重新计时。已过期或已标为无效的同次观测保持不可用。零时间戳与回退的采样时间不可用，不覆盖已有计时。服务端以 UINT32_MAX 标记的未知年龄（包括未来时间戳）不能推进采样时间。新观测或新实例独立计时，浏览器时钟不与 Jetson 纳秒时间相减。
+- 同一对象断开后立即清空可见行、任务及待处理请求，保留来源实例和采样计时以识别重连快照。任务流仍按全局序号检测缺口，按 task_id 分开累计年龄。任务计时最多保留 256 个键，与上游默认投影容量一致。重新装配整个页面或记录被淘汰后，首次接收只能依赖服务端年龄与已知的本地等待。
+
 ## 离线验证
 
-从 agx_studio_web 包目录运行 `python3 -B test/test_state_v1.py -v` 和 `node --test test/test_state_v1.mjs`。Node 通过 Python 夹具获取真实序列化输出，不访问网络。时序模拟采用同一虚拟时钟，20 Hz 数据源、20 至 45 ms 合成链路延迟、60 Hz 显示。生产端保留源年龄并补计本地等待，未校准的跨机时钟不能直接相减。模拟结果不代表设备实测。
+从 agx_studio_web 包目录运行 `python3 -B test/test_state_v1.py -v` 和 `node --test test/test_state_v1.mjs test/test_observation_age_v1.mjs`。Node 通过 Python 夹具获取真实序列化输出，不访问网络。时序模拟采用同一虚拟时钟，20 Hz 数据源、20 至 45 ms 合成链路延迟、60 Hz 显示。生产端保留源年龄并补计本地等待，未校准的跨机时钟不能直接相减。模拟结果不代表设备实测。
+
+可设置 WEB_DELAY_TRACE 为本地合成回放 JSON 的路径，单独运行 `node --test test/test_observation_age_v1.mjs` 核对 0、15、220、221、249 ms 的到达和过期顺序。未提供文件时使用相同时序的内置数据，不依赖现场日志。

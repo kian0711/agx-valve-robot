@@ -1,3 +1,5 @@
+import {ObservationAges, ageAt} from './state_v1.mjs';
+
 // Task events share one source sequence. Status replies are per task, and may
 // legitimately be older than the latest event for another task.
 const path = '/robot/v1/task/state';
@@ -16,6 +18,7 @@ export class WatchedTasks {
     Object.assign(this, {now, ttl, get, change, error});
     this.followLatest = false;
     this.entries = new Map();
+    this.ages = new ObservationAges();
     this.reset();
   }
 
@@ -50,7 +53,8 @@ export class WatchedTasks {
       const old = this.entries.get(data.task_id);
       if (!old || seq >= old.seq) {
         old?.abort?.abort();
-        this.entries.set(data.task_id, {seq, header: h, phase: data.phase, reason: data.reason, at: this.now()});
+        const sample = this.ages.record(row, this.now());
+        this.entries.set(data.task_id, {seq, sample, phase: data.phase, reason: data.reason});
       }
     }
     // The missed event may belong to any watched task, not the one that
@@ -90,7 +94,7 @@ export class WatchedTasks {
       if (this.followLatest && (global?.data?.task_id !== id || latest?.seq !== h?.seq
           || latest?.valid !== true || latest.observed_ns !== h.observed_ns
           || h.seq !== cursor.toString() || !Number.isInteger(latest.age_ms)
-          || latest.age_ms < 0 || latest.age_ms >= this.ttl(path)
+          || latest.age_ms < 0 || latest.age_ms > 4294967295
           || global.data.phase !== task.phase || global.data.reason !== task.reason)) {
         throw new Error('Task summary moved');
       }
@@ -98,12 +102,20 @@ export class WatchedTasks {
           || BigInt(latest.seq) < cursor || task?.task_id !== id || h?.source !== 'dog_ops' || h.instance !== this.instance
           || !integer(h.seq) || BigInt(h.seq) < pending.seq || BigInt(h.seq) > BigInt(latest.seq)
           || !integer(h.observed_ns)
-          || !Number.isInteger(h.age_ms) || h.age_ms < 0 || h.valid !== true) {
+          || !Number.isInteger(h.age_ms) || h.age_ms < 0 || h.age_ms > 4294967295 || h.valid !== true) {
         throw new Error('Unverified task status');
       }
-      // Never merge body.items into the live stream: those may describe
-      // a completely different task. Count the full HTTP wait conservatively.
-      this.entries.set(id, {seq: BigInt(h.seq), header: h, phase: task.phase, reason: task.reason, at: started});
+      // The global item may belong to another task. Only combine evidence
+      // for this ID and stamp, independently of the global sequence cursor.
+      let header = h;
+      if (global.data?.task_id === id && latest.observed_ns === h.observed_ns) {
+        if (!Number.isInteger(latest.age_ms) || latest.age_ms < 0 || latest.age_ms > 4294967295) {
+          throw new Error('Invalid task age');
+        }
+        header = {...h, age_ms: Math.max(latest.age_ms, h.age_ms), valid: latest.valid === true};
+      }
+      const sample = this.ages.record({path, series: '', data: task, header}, this.now(), started);
+      this.entries.set(id, {seq: BigInt(h.seq), sample, phase: task.phase, reason: task.reason});
       this.change();
     } catch (err) {
       if (this.entries.get(id) === pending) this.error(err);
@@ -116,9 +128,8 @@ export class WatchedTasks {
 
   read(id) {
     const entry = this.entries.get(id);
-    const h = entry?.header;
-    if (!h?.valid || h.observed_ns === '0' || !phases.has(entry.phase)) return null;
-    const age = h.age_ms + Math.max(0, this.now() - entry.at);
+    if (!entry?.sample?.valid || !phases.has(entry.phase)) return null;
+    const age = ageAt(entry.sample, this.now());
     return age < this.ttl(path) ? {phase: entry.phase, reason: entry.reason, age} : null;
   }
 }
