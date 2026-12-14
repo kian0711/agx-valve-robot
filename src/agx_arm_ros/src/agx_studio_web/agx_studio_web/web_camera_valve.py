@@ -109,7 +109,7 @@ class StudioHTTPServer(ThreadingHTTPServer):
 
 
 class ValveWebNode(Node):
-    def __init__(self, *, demand_media=False):
+    def __init__(self, *, demand_media=False, display_v1=False, display_login=None):
         require_managed_web()
         super().__init__('valve_web')
         self.mode = load_ros_mode(self.get_logger(), strict=False)
@@ -131,6 +131,9 @@ class ValveWebNode(Node):
         audit = AuditLog(self.get_parameter('audit_log_path').value, self.mode.mode)
         self.security = WebSecurity(self.mode, self.port, self.control_port,
             self.get_parameter('web_token_file').value, audit, self.get_logger())
+        if display_v1 is True:
+            from agx_studio_web.studio_display_v1 import StudioDisplay
+            self.studio_display = StudioDisplay(self.security, display_login)
         self.motion_units = MotionUnits(audit=lambda data, result: self.security.audit.record(
             'local', 'systemd-backend', '/internal/systemd', data, result))
         self.diagnostics = Diagnostics(self.security, lambda: {
@@ -359,6 +362,7 @@ class ValveWebNode(Node):
 
     def _handler(self):
         node = self
+        display = getattr(node, 'studio_display', None)
         class Handler(BaseHTTPRequestHandler):
             def handle_one_request(self):
                 if getattr(node,'_closing',False):
@@ -455,6 +459,7 @@ class ValveWebNode(Node):
 
             def do_GET(self):
                 if not self._authorize(): return
+                if display is not None and display.serve(self): return
                 path = urlparse(self.path).path
                 if path in ('/api/gimbal/pose', '/api/gimbal/frame', '/api/gimbal/home'):
                     try:
@@ -523,6 +528,8 @@ class ValveWebNode(Node):
                     raw = INDEX_HTML.replace('</head>', APP_STYLE+'</head>').replace('<!-- APP_HEADER -->', app_header('studio')).replace('<!-- ARM_PANEL -->', ARM_HEADER_HTML).replace('<!-- ARM_LIVE_PANEL -->', ARM_CONTROL_HTML).replace('<!-- HAND_EYE_CORRECTION -->', HAND_EYE_CORRECTION_HTML).replace('<!-- PHOTO_PANEL -->', PHOTO_HTML).replace('<!-- XYZ_PANEL -->', XYZ_HTML + ARM_SCRIPT_HTML).replace('<!-- CHASSIS_PANEL -->', '').replace('<!-- WORKFLOW_PANEL -->', '').encode('utf-8')
                     # Gimbal markup/script come from static/gimbal_ui-1.html via use_arm_camera.
                     from agx_studio_web.arm_camera_panel import use_arm_camera
+                    if display is not None:
+                        raw = display.attach(raw)
                     raw = use_arm_camera(raw)
                     raw = node.security.render_html(raw)
                     self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
