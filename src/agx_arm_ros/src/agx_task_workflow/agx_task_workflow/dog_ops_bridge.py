@@ -104,13 +104,12 @@ class DogOpsBridge:
         from agx_arm_bridge.saved_pose import select_pose
         from agx_arm_bridge.arm_bridge import JOINT_LIMITS
         from agx_arm_bridge.relative_shortcuts import SHORTCUTS
-        from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS
-        if pose_id in SHORTCUTS or pose_id in WRIST_ROTATIONS:
+        if pose_id in SHORTCUTS:
             if not return_only or align_only:
                 raise ValueError('相对动作只能由已确认的手动会话执行')
             from agx_studio_common.boot_gate import require_boot_home
             require_boot_home()
-            pose_name,target={**SHORTCUTS, **WRIST_ROTATIONS}[pose_id],None
+            pose_name,target=SHORTCUTS[pose_id],None
             if pose_id in ('relative_base_x','relative_base_x_back'):
                 from agx_arm_bridge.relative_shortcuts import validate_distance
                 distance_mm=validate_distance(distance_mm)
@@ -229,8 +228,7 @@ class DogOpsBridge:
             self._recovery_cancel.set()
             raise ValueError('本次回位已取消')
         from agx_arm_bridge.relative_shortcuts import SHORTCUTS
-        from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS
-        if self.recovery.get('pose_id') in (*SHORTCUTS, *WRIST_ROTATIONS) and time.monotonic()-self._recovery_seen>1.5:
+        if self.recovery.get('pose_id') in SHORTCUTS and time.monotonic()-self._recovery_seen>1.5:
             self._recovery_cancel.set()
             raise ValueError('相对运动操作端断联，已取消')
         # Accepted automatic returns are owned by the backend. Explicit stop,
@@ -432,11 +430,8 @@ class DogOpsBridge:
             self.recovery['message'] = '正在规划并执行回到'+self.recovery.get('name','初始位置')+'，等待真实关节到位'
             if resident:
                 from agx_arm_bridge.relative_shortcuts import SHORTCUTS, ResidentShortcut
-                from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS, ResidentWristRotation
                 action=self.recovery.get('pose_id','initial')
-                if action in WRIST_ROTATIONS:
-                    self._retract_process=ResidentWristRotation(self.node.arm,action,self.recovery)
-                elif action in SHORTCUTS:
+                if action in SHORTCUTS:
                     self._retract_process=ResidentShortcut(self.node.arm,action,self.recovery)
                 else:
                     self._retract_process = ResidentReturn(self.node.arm, action, self.recovery.get('speed_deg_s',9.), self.recovery)

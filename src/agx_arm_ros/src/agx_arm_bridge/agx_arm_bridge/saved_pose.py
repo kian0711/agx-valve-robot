@@ -156,11 +156,6 @@ class SavedPoseControl:
         if (min(self.joints_at,self.status_at,self.tcp_at)<now-.8 or self.status.err_status
                 or self.status.ctrl_mode!=1 or any(self.status.communication_status_joint)):
             self._stop('记录位置执行反馈过期或设备故障');return
-        from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS
-        if self.saved_pose_operation.get('pose_id') in WRIST_ROTATIONS:
-            actual=dict(zip(self.joints.name,self.joints.position))
-            if any(n not in actual or abs(actual[n]-q)>math.radians(.15) for n,q in self.saved_pose_target.items() if n!='joint7'):
-                self._stop('夹爪旋转时其他关节位置发生变化，已停止');return
         if self.busy=='verifying':
             actual=dict(zip(self.joints.name,self.joints.position))
             if any(n not in actual or abs(actual[n]-q)>math.radians(.15) for n,q in self.saved_pose_target.items()) or self.arm_action_active:
@@ -172,17 +167,13 @@ class SavedPoseControl:
                 self.receive({'type':'execute','ok':True,'message':'真实七关节已到'+self.saved_pose_operation['name']+'并停稳'})
 
     def start_saved_pose(self,data,recovery_target=None):
+        from agx_arm_bridge.wrist_rotation import RETIRED_ROTATIONS, RETIRED_MESSAGE
+        if data.get('pose_id') in RETIRED_ROTATIONS:
+            raise ValueError(RETIRED_MESSAGE)
         from moveit_msgs.srv import GetMotionPlan
         from moveit_msgs.msg import Constraints,JointConstraint
         from agx_arm_bridge import arm_bridge
-        from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS, wrist_target
-        wrist = data.get('pose_id') in WRIST_ROTATIONS
-        if wrist:
-            if recovery_target is not None or data.get('client')!='dog_ops_recovery' or not self.recovery_active:
-                raise ValueError('夹爪旋转必须经已确认的统一操作会话提交')
-            pose_id=data['pose_id'];pose_name=WRIST_ROTATIONS[pose_id]
-            target=wrist_target(self._healthy(),pose_id,arm_bridge.JOINT_LIMITS)
-        elif recovery_target is None:
+        if recovery_target is None:
             pose_id, pose_name, target = select_pose(data, arm_bridge.JOINT_LIMITS)
         else:
             from agx_arm_bridge.limit_recovery import retreat_target
@@ -201,9 +192,6 @@ class SavedPoseControl:
         if not self.workflow_sample()['execution_ready']:raise ValueError('请先点击一键启动，确认模式 1、使能和规划已就绪')
         if not self.joint_plan_client.service_is_ready():raise ValueError('关节规划服务未就绪')
         speed_deg_s=positive_speed(data.get('speed_deg_s',9.), '关节速度 °/s')
-        if wrist:
-            target=wrist_target(actual,pose_id,arm_bridge.JOINT_LIMITS)
-            speed_deg_s=10.
         self.saved_pose_target=target
         self.saved_pose_operation={'phase':'planning','pose_id':pose_id,'name':pose_name,
             'joint_deg':[round(math.degrees(v),3) for v in target.values()], 'speed_deg_s':speed_deg_s}
@@ -222,12 +210,6 @@ class SavedPoseControl:
         constraints=Constraints()
         constraints.joint_constraints=[JointConstraint(joint_name=n,position=q,tolerance_above=.0001,tolerance_below=.0001,weight=1.) for n,q in target.items()]
         r.goal_constraints=[constraints]
-        if wrist:
-            # Only joint7 may change, throughout the collision-checked path.
-            r.path_constraints=Constraints()
-            r.path_constraints.joint_constraints=[JointConstraint(joint_name=n,position=q,tolerance_above=1e-7,tolerance_below=1e-7,weight=1.) for n,q in actual.items() if n in arm_bridge.JOINT_LIMITS and n!='joint7']
-            for c in constraints.joint_constraints:
-                if c.joint_name!='joint7':c.tolerance_above=c.tolerance_below=1e-8
         try:
             self.joint_plan_client.call_async(req).add_done_callback(lambda f:self.saved_pose_planned(f,generation,seq,actual))
         except Exception:
@@ -245,9 +227,6 @@ class SavedPoseControl:
             tr=response.trajectory.joint_trajectory
             first,seconds,scale=validate_path(tr,self.saved_pose_target,actual,arm_bridge.JOINT_LIMITS,self.saved_pose_operation['speed_deg_s'],model_speed_limits(),
                 recovery_start=self.saved_pose_operation.get('pose_id')=='limit_retreat')
-            from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS, validate_wrist_path
-            if self.saved_pose_operation.get('pose_id') in WRIST_ROTATIONS:
-                validate_wrist_path(tr,actual,self.saved_pose_target)
             if self.saved_pose_operation.get('pose_id') == 'limit_retreat':
                 # Keep the real-feedback stable window; reject an over-budget path
                 # rather than accelerating it or shortening verification.

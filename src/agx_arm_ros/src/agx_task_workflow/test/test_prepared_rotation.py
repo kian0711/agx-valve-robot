@@ -9,7 +9,7 @@ from agx_arm_bridge.wrist_rotation import RETIRED_ROTATIONS
 @pytest.mark.parametrize('action', sorted(RETIRED_ROTATIONS))
 def test_retired_recovery_rejects_before_touching_robot(action):
     bridge=object.__new__(DogOpsBridge)
-    with pytest.raises(ValueError,match='旧整臂旋转操作已停用'):
+    with pytest.raises(ValueError,match='已停用'):
         bridge.recover_arm(pose_id=action,return_only=True,client='operator',seq=1)
 
 @pytest.mark.parametrize('action', sorted(RETIRED_ROTATIONS))

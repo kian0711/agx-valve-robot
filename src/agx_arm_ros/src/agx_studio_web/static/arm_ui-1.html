@@ -53,17 +53,15 @@
 <div class="step-settings"><label for="speedMm">平移速度 <span>mm/s</span><input id="speedMm" type="number" value="60" min="0" step="any" required></label>
 <label for="speedDeg">旋转／关节速度 <span>°/s</span><input id="speedDeg" type="number" value="3" min="0" step="any" required></label></div>
 <div class="arm-relative-actions" style="margin:16px 0;padding:12px;border:1px solid #d2d2d7;border-radius:12px">
-<strong>夹爪旋转 / 底座 X 轴移动</strong>
-<p class="hint">夹爪旋转只动第 7 关节，其他六关节不动；行程不足 90° 时拒绝执行。沿底座 X 前进／后退保持末端姿态。点击确认后完整执行，可随时停止。</p>
+<strong>底座 X 轴移动</strong>
+<p class="hint">夹爪开合请使用“夹爪独立控制”或 G11 夹爪旋钮。沿底座 X 前进／后退保持末端姿态。点击确认后完整执行，可随时停止。</p>
 <div class="toolbar">
-<button id="relativeX90" type="button" onclick="armRelative('gripper_wrist_plus90')" disabled>夹爪正转 90°</button>
-<button id="relativeXMinus90" type="button" onclick="armRelative('gripper_wrist_minus90')" disabled>夹爪反转 90°</button>
 <label>前进距离（mm） <input id="relativeDistance" type="number" min="0.1" max="100" step="any" value="15" required style="width:110px"></label>
 <button id="relativeXAdvance" type="button" onclick="armRelative('relative_base_x')" disabled>沿 X 轴前进</button>
 <label>后退距离（mm） <input id="relativeBackDistance" type="number" min="0.1" max="100" step="any" value="15" required style="width:110px"></label>
 <button id="relativeXBack" type="button" onclick="armRelative('relative_base_x_back')" disabled>沿 X 轴后退</button>
 <button type="button" class="emergency" onclick="armAction('stop')">停止运动</button>
-</div><p id="relativeStatus" class="hint" role="status">等待控制状态 · 夹爪旋转 10°/s，X 前进 5 mm/s；受模型限速约束。</p>
+</div><p id="relativeStatus" class="hint" role="status">等待控制状态 · X 前进 5 mm/s；受模型限速约束。</p>
 </div>
 <details><summary class="hint">规划预览步长</summary><div class="step-settings"><label for="stepMm">平移预览 <span>mm</span><input id="stepMm" type="number" value="2" min="0.5" max="5" step="0.5"></label>
 <label for="stepDeg">旋转预览 <span>°</span><input id="stepDeg" type="number" value="0.5" min="0.2" max="2" step="0.1"></label></div></details>
@@ -171,7 +169,7 @@ async function goValveRecognitionPosition(poseId='recognition'){
  catch(e){if(e.serverRejected)sharedRecoverySeq=null;sharedRecoveryError={pose_id:poseId,message:String(e.message||e)+(e.serverRejected?'':'；正在重新查询任务状态，请勿重复提交')};document.getElementById(statusId).textContent=sharedRecoveryError.message;}
  finally{savedPosePending=false;}
 }
-const relativeNames={'gripper_wrist_plus90':'夹爪正转 90°（仅末端关节）','gripper_wrist_minus90':'夹爪反转 90°（仅末端关节）','relative_base_x':'沿底座 X 轴前进','relative_base_x_back':'沿底座 X 轴后退'};
+const relativeNames={'relative_base_x':'沿底座 X 轴前进','relative_base_x_back':'沿底座 X 轴后退'};
 let relativeSession=false,relativeHeartbeatBusy=false;
 const relativeDistance=document.getElementById('relativeDistance');
 const relativeBackDistance=document.getElementById('relativeBackDistance');
@@ -200,7 +198,7 @@ async function armRelative(action){
  const distance=translation?Number(field.value):null;
  if(translation&&(!field.reportValidity()||!Number.isFinite(distance)||distance<.1||distance>100)){status.textContent='移动距离须为 0.1–100 mm';return;}
  const name=translation?'沿底座 X 轴 '+(backward?'−':'+')+distance+' mm':relativeNames[action];
- const motion=translation?'：从当前实测位姿开始。':'：仅第 7 关节以 10°/s 旋转，其他六关节保持不动；不会调整整臂姿态。';
+ const motion='：从当前实测位姿开始，保持末端姿态。';
  if(!confirm(name+motion+'确认整条运动路径无人无障碍、急停可用后执行。'))return;
  if(distance!==null){try{localStorage.setItem(key,String(distance));}catch{}}
  relativeSession=true;savedPosePending=true;sharedRecoverySeq=++armSeq;
@@ -216,7 +214,7 @@ async function armRelative(action){
 setInterval(async()=>{
  const status=document.getElementById('relativeStatus');
  const block=(relativeSession&&sharedRecoverySeq!==null)||returnBlockReason()||!armData?.boot_home?.ready||armData?.teach_active||armData?.teach_pending;
- for(const id of ['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack'])document.getElementById(id).disabled=!!block;
+ for(const id of ['relativeXAdvance','relativeXBack'])document.getElementById(id).disabled=!!block;
  relativeDistance.disabled=relativeBackDistance.disabled=!!block;
  if(relativeNames[sharedRecoveryError?.pose_id])status.textContent=sharedRecoveryError.message;
  else if(relativeNames[sharedRecovery.pose_id])status.textContent=humanizeArmReason(sharedRecovery.message);
