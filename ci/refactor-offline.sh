@@ -25,6 +25,19 @@ packages=(
     agx_arm_bridge agx_arm_ctrl agx_studio_common agx_studio_web
     agx_chassis_bridge agx_task_workflow valve_detector valve_perception
 )
+
+# A dirty file can change while both HEAD and git status stay identical.
+# Include untracked package inputs and the test harness. Keep hashes private.
+record_refactor_inputs() {
+    local inputs=("${packages[@]}" agx_arm_description agx_arm_moveit agx_arm_msgs)
+    find "${inputs[@]/#/$p/}" test_support deploy/web-login/*.py \
+        ci/refactor-offline.sh tools/test_arm_feedback_contract.py \
+        docs/interfaces.v1.json docs/interfaces.arm-feedback.v1.1.json \
+        -type d \( -name __pycache__ -o -name .pytest_cache \) -prune -o \
+        -type f ! -name '*.pyc' ! -name '*.before-*' ! -name '*.before_*' -print0 |
+        LC_ALL=C sort -z | xargs -0 -r sha256sum --
+}
+record_refactor_inputs > "$d/inputs.sha256"
 colcon --log-base "$builddir/log" build --base-paths "$p" \
     --packages-up-to "${packages[@]}" --build-base "$builddir/build" \
     --install-base "$builddir/install" --executor sequential \
@@ -106,4 +119,12 @@ fi
 node --test "$w/test/"*.mjs 2>&1 | tee "$d/frontend.log" | tail -12
 git status --short > "$d/after"
 diff -u "$d/before" "$d/after"
+record_refactor_inputs > "$d/inputs-after.sha256"
+diff -u "$d/inputs.sha256" "$d/inputs-after.sha256"
+# Record actual isolated installation bytes, including compiled extensions.
+(
+    cd "$builddir/install"
+    find . -type f ! -name '*.pyc' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --
+) > "$d/install.sha256"
+sha256sum "$d/inputs.sha256" "$d/install.sha256"
 echo "Offline checks passed. Logs: $d"
