@@ -131,9 +131,18 @@ class ValveWebNode(Node):
         audit = AuditLog(self.get_parameter('audit_log_path').value, self.mode.mode)
         self.security = WebSecurity(self.mode, self.port, self.control_port,
             self.get_parameter('web_token_file').value, audit, self.get_logger())
+        self._task_display = None
         if display_v1 is True:
             from agx_studio_web.studio_display_v1 import StudioDisplay
             self.studio_display = StudioDisplay(self.security, display_login)
+        elif os.environ.get('AGX_TASK_DISPLAY_ORIGIN') or os.environ.get('AGX_TASK_DISPLAY_PORT'):
+            try:
+                from agx_studio_web.task_display_binding import TaskDisplayBinding
+                self._task_display = TaskDisplayBinding(
+                    self.security, DogOpsWeb, os.environ, (self.port, self.control_port))
+                self.studio_display = self._task_display
+            except Exception:
+                _exception_logger.warning('Task display unavailable. Keeping legacy Studio.')
         self.motion_units = MotionUnits(audit=lambda data, result: self.security.audit.record(
             'local', 'systemd-backend', '/internal/systemd', data, result))
         self.diagnostics = Diagnostics(self.security, lambda: {
@@ -155,7 +164,8 @@ class ValveWebNode(Node):
         self.chassis.limit_guard = self.arm.assert_limits_ready
         self.jetson_network = JetsonNetwork()
         self.workflow = ValveWorkflow(self)
-        self.dog_ops = DogOpsWeb(self)
+        self.dog_ops = (DogOpsWeb(self, report_tasks=True) if self._task_display
+                        else DogOpsWeb(self))
         self.chassis_direction = ChassisDirection(self)
         self.chassis.start_auto_login(
             os.environ.get('AGX_CHASSIS_LOGIN_FILE'),
@@ -186,6 +196,8 @@ class ValveWebNode(Node):
         self._ws_loop = None
         self._ws_server = None
         threading.Thread(target=self._control_thread,daemon=True).start()
+        if self._task_display:
+            self._task_display.start(self.dog_ops)
         self.get_logger().info(f'AGX web mode={self.mode.mode} http={self.bind_address}:{self.port} control={self.bind_address}:{self.control_port} arm_backend={type(self.arm).__module__}.{type(self.arm).__name__}')
 
     def _image(self, msg, name):
@@ -878,12 +890,17 @@ class ValveWebNode(Node):
         return self.arm_lifecycle.request_planning_sync(return_guard=return_guard)
 
     def close(self):
+        display = getattr(self, '_task_display', None)
+        if display:
+            display.request_close()
         self.chassis_direction.close()
         self.chassis.stop_auto_login()
         if self._ws_loop and self._ws_server:
             self._ws_loop.call_soon_threadsafe(self._ws_server.close)
         self.server.shutdown()
         self.server.server_close()
+        if display:
+            display.close()
 
 
 def main(args=None):

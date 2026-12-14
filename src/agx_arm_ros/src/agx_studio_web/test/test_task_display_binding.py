@@ -1,0 +1,88 @@
+"""Run only the display wiring extracted from ValveWebNode. No ROS or boot."""
+import ast
+import os
+import socket
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+import pytest
+
+from test_camera_http import TREE_AST
+from agx_studio_web.task_display_binding import TaskDisplayBinding
+from agx_task_workflow.dog_ops_web import DogOpsWeb
+
+ORIGIN = "https://studio.example"
+CONFIG = {"AGX_TASK_DISPLAY_ORIGIN": ORIGIN, "AGX_TASK_DISPLAY_PORT": "18477"}
+PAGE = b'<details class="card result-card" id="detection">'
+
+
+def prepare(environment, tmp_path, *, inner=False):
+    host = next(n for n in TREE_AST.body if getattr(n, "name", "") == "ValveWebNode")
+    init = next(n for n in host.body if getattr(n, "name", "") == "__init__")
+    close = next(n for n in host.body if getattr(n, "name", "") == "close")
+    setup = [n for n in init.body if ast.unparse(n).startswith((
+        "self._task_display = None", "if display_v1 is True:", "self.dog_ops = ",
+        "if self._task_display:"))]
+    assert len(setup) == 4
+    shutdown = [n for n in close.body if ast.unparse(n).startswith((
+        "display = getattr(", "if display:"))]
+    assert len(shutdown) == 3
+    calls = []
+
+    def workflow(node, *, report_tasks=False):
+        calls.append(report_tasks)
+        return DogOpsWeb(Mock(), tmp_path / "jobs.json", report_tasks=report_tasks,
+                         start_worker=False)
+
+    node = SimpleNamespace(security=SimpleNamespace(require_login=inner, public_origins=(ORIGIN,)),
+                           port=8082, control_port=8083)
+    ctx = dict(self=node, DogOpsWeb=workflow, os=os, display_v1=False, _exception_logger=Mock())
+    with patch.dict(os.environ, environment, clear=True):
+        exec(compile(ast.Module(setup, []), "<display-init>", "exec"), ctx)
+    return node, calls, lambda: exec(compile(ast.Module(shutdown, []), "<display-close>", "exec"), ctx)
+
+
+@pytest.mark.parametrize("config,inner", [
+    ({}, False), (CONFIG, True), ({"AGX_TASK_DISPLAY_ORIGIN": ORIGIN}, False),
+    (dict(CONFIG, AGX_TASK_DISPLAY_ORIGIN="https://else.invalid"), False),
+    (dict(CONFIG, AGX_TASK_DISPLAY_PORT="8083"), False),
+    (dict(CONFIG, AGX_TASK_DISPLAY_PORT="invalid"), False),
+])
+def test_legacy_or_invalid_config(config, inner, tmp_path):
+    node, calls, shutdown = prepare(config, tmp_path, inner=inner)
+    assert calls == [False]
+    assert node.dog_ops.task_feed is None and not hasattr(node, "studio_display")
+    shutdown()
+
+
+def test_one_workflow_lifecycle(tmp_path):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    node, calls, shutdown = prepare(dict(CONFIG, AGX_TASK_DISPLAY_PORT=str(port)), tmp_path)
+    try:
+        binding = node.studio_display
+        assert isinstance(binding, TaskDisplayBinding)
+        assert binding.host.wait_ready() == port
+        assert calls == [True] and node.dog_ops.task_feed is not None
+        assert binding.login.modules == {"task"}
+        assert b"studio-display-v1" in binding.attach(PAGE)
+    finally:
+        shutdown()
+    assert not binding.host.diagnostics()["alive"]
+    assert binding.attach(PAGE) == PAGE
+
+
+def test_bind_failure_keeps_legacy_page(tmp_path):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        sock.listen()
+        port = sock.getsockname()[1]
+        node, calls, shutdown = prepare(dict(CONFIG, AGX_TASK_DISPLAY_PORT=str(port)), tmp_path)
+        try:
+            with pytest.raises(RuntimeError):
+                node.studio_display.host.wait_ready()
+            assert node.studio_display.attach(PAGE) == PAGE
+            assert calls == [True]
+        finally:
+            shutdown()
