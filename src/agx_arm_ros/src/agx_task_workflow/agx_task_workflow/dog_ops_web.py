@@ -68,7 +68,12 @@ class DogOpsWeb:
 
     def _run_auto_jobs(self):
         while not self._worker_stop.wait(.75):
-            job = self.active_job()
+            # Creation and deletion mutate jobs under this same lock. Release
+            # it before polling the owner or advancing the queue.
+            with self.ops._lock:
+                job = self.active_job()
+            if self._worker_stop.is_set():
+                return
             try:
                 if job and job.get('auto_mode'):
                     self._advance_auto_job(job)
