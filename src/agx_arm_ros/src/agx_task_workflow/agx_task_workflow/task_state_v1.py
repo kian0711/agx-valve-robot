@@ -35,7 +35,7 @@ class _Entry:
 
 
 class TaskState:
-    """One event-loop owner. Reads neither acquire DogOps locks nor advance jobs."""
+    """One owner or externally serialized access. Reads neither acquire DogOps locks nor advance jobs."""
 
     def __init__(self, instance, active_steps, *, capacity=256, clock=time.monotonic_ns):
         self.instance = _identifier(instance)
@@ -57,7 +57,7 @@ class TaskState:
                     observed_ns=entry.observed_ns, age_ms=age if valid else _MAX_AGE,
                     valid=valid)
 
-    def observe(self, instance, seq, observed_ns, job):
+    def observe(self, instance, seq, observed_ns, job, *, deleted=False):
         """Use only the job id and legacy step. Never export errors or profiles."""
         if instance != self.instance:
             return None
@@ -68,6 +68,13 @@ class TaskState:
         if seq <= self._seq or observed_ns < self._stamp:
             return None
         task_id = _identifier(job["id"])
+        if deleted:
+            self._seq, self._stamp = seq, observed_ns
+            self._entries.pop(task_id, None)
+            entry = _Entry(seq, observed_ns, "deleted", "unknown", "deleted")
+            return ("task/state", self._header(entry, now),
+                    dict(task_id=task_id, phase=entry.phase, step=entry.step,
+                         reason=entry.reason))
         step = _identifier(job["phase"])
         if step in _FINAL:
             phase, reason = _FINAL[step]

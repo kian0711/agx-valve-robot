@@ -846,12 +846,16 @@ class DogOps:
             elif phase == 'valve_running':
                 result=self.bridge.point_valve.snapshot()
                 job['valve_result']=result
-                if job.get('valve_stage')!=result['phase']:
-                    job['valve_stage']=result['phase']
-                    self._event(job,result['message'])
-                if result['phase']=='done':job['phase']='confirm_point'
-                elif result['phase']=='failed':
-                    job['phase'],job['error']='failed',result['message']
+                # Persist the resulting step with its event, even when the
+                # terminal stage matches the previous snapshot.
+                changed = job.get("valve_stage") != result["phase"]
+                if result["phase"] == "done":
+                    job["phase"] = "confirm_point"
+                elif result["phase"] == "failed":
+                    job["phase"], job["error"] = "failed", result["message"]
+                if changed or job["phase"] != phase:
+                    job["valve_stage"] = result["phase"]
+                    self._event(job, result["message"])
             elif phase == "arm_retracting":
                 arm = self.bridge.arm_status()
                 retract = arm.get("retract") or {}

@@ -14,9 +14,16 @@ from agx_task_workflow.boot_home import BootHome, require_boot_home
 
 
 class DogOpsWeb:
-    def __init__(self, node, storage=None, *, start_worker=True):
+    def __init__(self, node, storage=None, *, start_worker=True, report_tasks=False):
         self.bridge = DogOpsBridge(node)
-        self.ops = DogOps(self.bridge, storage or str(_paths.config_file('dog-ops.json')))
+        path = storage or str(_paths.config_file('dog-ops.json'))
+        if report_tasks:
+            from agx_task_workflow.task_feed import ReportingDogOps
+            self.ops = ReportingDogOps(self.bridge, path)
+            self.task_feed = self.ops.feed
+        else:
+            self.ops = DogOps(self.bridge, path)
+            self.task_feed = None
         self._worker_stop = threading.Event()
         if start_worker:
             threading.Thread(target=self._run_auto_jobs, name='dog-ops-auto', daemon=True).start()
