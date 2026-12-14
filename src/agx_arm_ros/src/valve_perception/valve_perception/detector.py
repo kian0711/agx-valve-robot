@@ -12,6 +12,13 @@ import time
 import cv2
 import numpy as np
 
+try:
+    from ._hough_levels import opencv_build, vote_levels as _vote_levels
+    if opencv_build != cv2.getBuildInformation():
+        _vote_levels = None
+except ImportError:
+    _vote_levels = None
+
 
 def _unit_circle(count):
     angles = np.linspace(0.0, 2.0 * np.pi, count, endpoint=False)
@@ -198,6 +205,30 @@ def _evaluate_circle(image, features, edge_band, circle, min_radius, max_radius,
     return ValveDetection(*box, support)
 
 
+def _hough_candidates(blurred, min_radius, max_radius):
+    """Keep the early exits, then reuse unsuppressed votes on verified builds."""
+    min_dist = max(30, min(blurred.shape) // 10)
+    for votes in range(70, 24, -5):
+        circles = cv2.HoughCircles(
+            blurred, cv2.HOUGH_GRADIENT, dp=1.2, minDist=min_dist,
+            param1=100, param2=votes, minRadius=min_radius, maxRadius=max_radius,
+        )
+        if circles is None:
+            continue
+        yield circles[0]
+        # Only reached if the ordinary 45-vote search found candidates but
+        # none passed. Validate the complete ordered overlap level first.
+        if (votes == 45 and _vote_levels is not None and cv2.__version__ == '4.5.4'
+                and (min_radius, max_radius) == (35, 160) and cv2.getNumThreads() == 1):
+            try:
+                levels = _vote_levels(blurred)
+            except (RuntimeError, ValueError, TypeError):
+                levels = None
+            if levels is not None and np.array_equal(levels[0], circles[0]):
+                yield from levels[1:]
+                return
+
+
 def detect_valves(image: np.ndarray, min_radius: int = 35,
                   max_radius: int = 0, min_score: float = 0.65,
                   max_detections: int = 10) -> List[ValveDetection]:
@@ -209,10 +240,9 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
     """
     if image is None or image.size == 0 or max_detections < 1:
         return []
-    height, width = image.shape[:2]
     min_radius = max(1, int(min_radius))
     if max_radius <= 0:
-        max_radius = max(min_radius + 1, min(height, width) // 4)
+        max_radius = max(min_radius + 1, min(image.shape[:2]) // 4)
     max_radius = int(max_radius)
     if max_radius <= min_radius:
         return []
@@ -232,16 +262,8 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
     candidate_cache = {}
     refinement_cache = {}
     hub_cache = {}
-    for votes in range(70, 24, -5):
-        circles = cv2.HoughCircles(
-            blurred, cv2.HOUGH_GRADIENT, dp=1.2,
-            minDist=max(30, min(height, width) // 10),
-            param1=100, param2=votes,
-            minRadius=min_radius, maxRadius=max_radius,
-        )
-        if circles is None:
-            continue
-        keys = [tuple(raw) for raw in circles[0]]
+    for candidates in _hough_candidates(blurred, min_radius, max_radius):
+        keys = [tuple(raw) for raw in candidates]
         pending = list(dict.fromkeys(key for key in keys if key not in candidate_cache))
         for start in range(0, len(pending), len(_REFINEMENT_GRID)):
             batch = pending[start:start + len(_REFINEMENT_GRID)]

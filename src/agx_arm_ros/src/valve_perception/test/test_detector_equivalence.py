@@ -104,3 +104,48 @@ class DetectorEquivalenceTests(unittest.TestCase):
             for x, r in [(90.1, 40), (90.9, 42), (91.1, 42)]:
                 self.assertFalse(detector._handwheel_structure(image, x, 90, r, hub_cache=cache))
             self.assertEqual(hub.call_count, 2)
+
+    def test_hough_early_success_does_not_start_dense_search(self):
+        image = np.zeros((230, 640), np.uint8)
+        hit = np.array([[[91, 115, 40]]], np.float32)
+        with patch.object(cv2, 'HoughCircles', return_value=hit), \
+                patch.object(detector, '_vote_levels') as reuse:
+            np.testing.assert_array_equal(next(detector._hough_candidates(image, 35, 160)), hit[0])
+            reuse.assert_not_called()
+
+    def test_hough_mismatch_and_unsupported_cases_fall_back(self):
+        image = np.zeros((230, 640), np.uint8)
+        hit = np.array([[[91, 115, 40]]], np.float32)
+        for radius, result, count in [(35, None, 1), (35, [hit[0] + 1], 1), (36, None, 0)]:
+            with patch.object(cv2, '__version__', '4.5.4'), \
+                    patch.object(cv2, 'getNumThreads', return_value=1), \
+                    patch.object(cv2, 'HoughCircles', return_value=hit) as hough, \
+                    patch.object(detector, '_vote_levels', return_value=result) as reuse:
+                levels = list(detector._hough_candidates(image, radius, 160))
+                self.assertEqual(reuse.call_count, count)
+                self.assertEqual(len(levels), 10)
+                self.assertEqual([call.kwargs['param2'] for call in hough.call_args_list],
+                                 list(range(70, 24, -5)))
+
+    @unittest.skipUnless(detector._vote_levels is not None and cv2.__version__ == '4.5.4',
+                         'optional OpenCV 4.5.4 accelerator unavailable')
+    def test_native_hough_order_and_rejection_on_motor_crops(self):
+        from pathlib import Path
+        fixtures = Path(__file__).resolve().parents[2] / 'valve_detector' / 'test'
+        threads = cv2.getNumThreads()
+        self.addCleanup(cv2.setNumThreads, threads)
+        cv2.setNumThreads(1)
+        for scene, top in [('regression', 250), ('offset', 220)]:
+            frame = cv2.imread(str(fixtures / ('valve_scene_' + scene + '.jpg')))
+            self.assertIsNotNone(frame)
+            image = frame[top:]
+            gray = cv2.GaussianBlur(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), (7, 7), 1.5)
+            levels = detector._vote_levels(gray)
+            self.assertIsNotNone(levels)
+            self.assertEqual(len(levels), 5)
+            for votes, actual in zip(range(45, 24, -5), levels):
+                expected = cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, 1.2, 30,
+                                            param1=100, param2=votes,
+                                            minRadius=35, maxRadius=160)
+                np.testing.assert_array_equal(actual, expected[0])
+            self.assertEqual(detector.detect_valves(image, 35, 160, 0.65), [])
