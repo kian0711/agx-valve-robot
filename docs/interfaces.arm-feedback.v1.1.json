@@ -1,0 +1,35 @@
+{
+  "version": "1.1.0",
+  "status": "design_only",
+  "extends": "interfaces.v1.json",
+  "base_version": "1.0.0",
+  "namespace": "/robot/v1",
+  "clock": "jetson_monotonic_ns",
+  "producer": "Arm",
+  "scope": "trusted_internal_feedback",
+  "types": {
+    "Owner": "session:Id?, client:Id?, seq:uint64?, space:string?, state:enum(idle,starting,active,stopping)",
+    "FrameResult": "enum(unknown,enabling,streaming,holding)",
+    "AckExtra": "instance:Id, frame:uint64?, original_seq:uint64?, frame_result:FrameResult?, result_observed_ns:Stamp?, grasp_holding:bool?, stop_id:Id?"
+  },
+  "additional_fields": {
+    "arm/state": "owner:Owner, stop_id:Id?, stop_unknown:bool, fresh:bool, error:int?, arm_status:int?, communication_fault:bool?",
+    "gripper/state": "fresh:bool, enabled:bool?, fault:bool?, stall_protected:bool?, stream_owner:Id?, stream_error:string?, grasp_holding:bool?, arm_busy:bool?, arm_holding:bool?, controller_active:bool?, teach_active:bool?, teach_pending:bool?, saved_pose_active:bool?"
+  },
+  "ack_extensions": ["arm/events.event", "gripper/state.event"],
+  "correlation": {
+    "session": ["instance", "session", "client", "seq"],
+    "frame": ["instance", "session", "client", "seq", "frame"],
+    "stop": ["instance", "session", "client", "seq", "stop_id"]
+  },
+  "rules": {
+    "compatibility": "Optional extension for trusted consumers only. Missing fields mean unknown. The 1.0 Web display projection remains unchanged and cannot serve as frame evidence.",
+    "binding": "The host binds identity and source after authentication. Only local trusted observations provide interlocks, supervision, legacy admission, frame results and stop closures. Never copy them from incoming commands.",
+    "ownership": "Match header.instance and all owner fields. Idle has null owner identity and space. Starting indicates admission before the first input. Active does not prove motion. Mode is a decimal string or unknown. Ready describes new admission only.",
+    "sequence": "Header.seq orders each topic. Ack.seq identifies an operation within a session. Frame orders inputs. Map legacy knob original_seq by frame and check it when present. Never use an operation Ack to confirm a frame.",
+    "result": "Only the current frame of the matching owner can acquire fresh correlated result evidence. Require a strictly newer result_observed_ns between trusted input receipt and current time. Enabling is preparation. Streaming and holding require running phase. Contact is reported separately by grasp_holding. No result renews a lease or proves standstill.",
+    "stop": "Cancellation and failure are not standstill. Require a matching stop_id, verified closure and distinct fresh samples from the owner before stopped. Unknown stays latched.",
+    "loss": "On restart, disconnect, missing event, invalid timing or ambiguous ownership, invalidate pending input and use the existing stop path. Reconcile against the owner and verified feedback. No implicit retry, resumption or replay.",
+    "health": "Preserve all existing checks including fresh arm/state, arm/feedback joint velocities, gripper/state and cross-device interlocks. Treat incomplete, stale or conflicting evidence as unknown. Never combine instances."
+  }
+}
