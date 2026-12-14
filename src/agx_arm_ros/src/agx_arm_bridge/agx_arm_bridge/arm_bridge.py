@@ -13,6 +13,8 @@ from agx_studio_common.mode import load_ros_mode
 from agx_studio_common.site_config import load_site
 import math
 from agx_arm_bridge.motion_speed import positive_speed, model_speed_limits, trajectory_speed_scale
+from agx_arm_bridge import jaw_pivot
+from agx_arm_bridge.relative_shortcuts import SLOW_X_ACTIONS
 import queue
 import sys
 import threading
@@ -495,7 +497,7 @@ class Bridge(Node):
                 self.hold_active and self.hold_axis < 3) and distance > 0.0501:
             raise ValueError("单次点动目标超过 50 mm，请分步移动")
         bounded_x_shortcut = (getattr(self,'xyz_active',False)
-            and getattr(self,'xyz_operation',{}).get('shortcut') in ('relative_base_x90','relative_base_x_minus90','relative_base_x_minus90_z_minus60')
+            and getattr(self,'xyz_operation',{}).get('shortcut') in ('relative_base_x90','relative_base_x_minus90',*SLOW_X_ACTIONS)
             and angle <= math.radians(90.1))
         if angle > math.radians(15.1) and not bounded_x_shortcut and not (
                 self.hold_active and self.hold_axis >= 3):
@@ -708,8 +710,10 @@ class Bridge(Node):
             result = future.result()
             from agx_arm_bridge.cartesian_diagnostics import checked_fraction, cartesian_failure
             checked_fraction(result.fraction)
-            if (getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60'
+            if (getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') in SLOW_X_ACTIONS
                     and result.fraction < .999999):
+                if self.xyz_operation['shortcut'] == jaw_pivot.ACTION:
+                    raise ValueError(f'夹指中心固定旋转完整路径不可达（{result.fraction:.1%}），未执行运动')
                 raise ValueError('基座 X −90° / Z −60 mm 完整路径不可达，未执行运动')
             is_hold = self.hold_active and seq == self.hold_seq
             trajectory = result.solution.joint_trajectory
@@ -796,14 +800,17 @@ class Bridge(Node):
             elif self.preview_desired_duration > 0.0:
                 duration_s = self._retime_plan(self.preview_desired_duration)
             self.preview_desired_duration = 0.0
-            if getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
+            if getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') in SLOW_X_ACTIONS:
                 from agx_arm_bridge.base_x_lower import retime
                 duration_s = retime(trajectory, actual, JOINT_LIMITS, model_speed_limits())
             if getattr(self,'xyz_active',False):
                 from agx_arm_bridge.xyz_move import xyz_joint_velocity_limits
                 validate_xyz_joint_path(trajectory, JOINT_LIMITS, self.xyz_sample_step, xyz_joint_velocity_limits(), enforce_sample_jump=False)
                 from agx_arm_bridge.xyz_path_geometry import validate_tcp_interpolation
-                if self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
+                if self.xyz_operation.get('shortcut') == jaw_pivot.ACTION:
+                    jaw_pivot.check_joint_clearance(trajectory, JOINT_LIMITS)
+                    report = jaw_pivot.validate_path(trajectory, target, self._planning_urdf)
+                elif self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
                     from agx_arm_bridge.base_x_lower import validate_path
                     report=validate_path(trajectory,target,self._planning_urdf)
                 elif self.xyz_operation.get('shortcut') in ('relative_base_x90','relative_base_x_minus90'):
@@ -1047,6 +1054,11 @@ class Bridge(Node):
                 pose_reached = (math.dist(current_p, target_p) < position_tolerance
                         and orientation_distance(current_q, target["q"]) < angle_tolerance
                         )
+                if (pose_reached and getattr(self, 'xyz_active', False)
+                        and self.xyz_operation.get('shortcut') == jaw_pivot.ACTION):
+                    error = jaw_pivot.center_error(current_p, current_q, target)
+                    self.xyz_operation['jaw_center_error_mm'] = round(error * 1000, 3)
+                    pose_reached = error <= jaw_pivot.MAX_DRIFT_M
                 if (now-self.tcp_at < .8 and now-self.joints_at < .8
                         and (joint_reached if joint_reached is not None else pose_reached)
                         and all(abs(value) < 0.025 for value in self.joints.velocity)):

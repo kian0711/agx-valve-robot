@@ -4,7 +4,11 @@ import time
 
 from agx_arm_bridge.base_x_lower import ACTION as BASE_X_LOWER, NAME as BASE_X_LOWER_NAME
 
+from agx_arm_bridge import jaw_pivot
+
+SLOW_X_ACTIONS = (BASE_X_LOWER, jaw_pivot.ACTION)
 SHORTCUTS = {
+    jaw_pivot.ACTION: jaw_pivot.NAME,
     BASE_X_LOWER: BASE_X_LOWER_NAME,
     'relative_base_x90': '绕底座 X 轴 +90°',
     'relative_base_x_minus90': '绕底座 X 轴 −90°',
@@ -20,6 +24,8 @@ def validate_distance(value):
 
 
 def shortcut_target(position, quaternion, action, distance_mm=None):
+    if action == jaw_pivot.ACTION:
+        return jaw_pivot.target(position, quaternion)
     if action == BASE_X_LOWER:
         from agx_arm_bridge.base_x_lower import target
         return target(position, quaternion)
@@ -92,6 +98,7 @@ class ResidentShortcut:
 
     def __init__(self, arm, action, recovery):
         self.arm, self.recovery = arm, recovery
+        self.action = action
         self.seq = time.monotonic_ns()
         self.returncode = None
         self.deadline = time.monotonic()+5.
@@ -143,6 +150,9 @@ class ResidentShortcut:
             return False
         try:
             from agx_arm_bridge.arm_bridge import orientation_distance
+            if self.action == jaw_pivot.ACTION:
+                if not jaw_pivot.center_error(t['p'], t['q'], self.target) <= jaw_pivot.MAX_DRIFT_M:
+                    return False
             return (math.dist(t['p'], self.target['p']) <= self.position_tolerance
                     and orientation_distance(t['q'], self.target['q']) <= math.radians(.5))
         except (KeyError, TypeError, ValueError):
