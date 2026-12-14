@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -28,11 +29,38 @@ def patch_nginx(original, templates):
     text=text.replace(anchor,anchor+'<script defer src="/robot-health/banner.js"></script>',1)
     return marker+"\n"+templates.joinpath("nginx-audit.conf").read_text()+"\n"+text
 
+def prepare_web_log(private):
+    """Keep the recorder group readable when nginx reopens the log as www-data."""
+    path = private / "web-posture.log"
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o640)
+    except FileExistsError:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_gid != os.getegid():
+            raise RuntimeError("Unexpected web audit file or group")
+        if stat.S_IMODE(info.st_mode) != 0o640:
+            if info.st_uid == os.geteuid():
+                path.chmod(0o640)
+            else:
+                import pwd
+                if info.st_uid != pwd.getpwnam("www-data").pw_uid:
+                    raise RuntimeError("Unexpected web audit log owner")
+                subprocess.run(["sudo", "chmod", "0640", str(path)], check=True)
+    else:
+        try:
+            os.fchmod(fd, 0o640)  # A restrictive installer umask must not mask group read.
+        finally:
+            os.close(fd)
+    with path.open("rb"):
+        pass
+
+
 def main():
     assert_lease()
     subprocess.run(["python3",str(ROOT/"tools/check_workspace.py")],check=True)
     import paramiko
     private=ROOT/"runtime-private/robot-health";private.mkdir(mode=0o700,exist_ok=True)
+    prepare_web_log(private)
     review=ROOT/"runtime-private/chassis-fault-review"
     config_path=private/"config.json"
     key=json.loads(config_path.read_text())["read_key"] if config_path.exists() else secrets.token_urlsafe(40)
@@ -101,8 +129,6 @@ def main():
         password=getpass.getpass("Jetson sudo password: ")
         def sudo(args,check=True):
             return subprocess.run(["sudo","-S","-p",""]+args,input=password+"\n",text=True,capture_output=True,check=check)
-        (private/"web-posture.log").touch(exist_ok=True)
-        (private/"web-posture.log").chmod(0o600)
         assert nginx.read_text()==original,"Nginx configuration changed during install"
         sudo(["install","-m","644",str(candidate),str(nginx)])
         test=sudo(["nginx","-t"],check=False)

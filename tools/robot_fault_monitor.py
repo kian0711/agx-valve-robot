@@ -20,6 +20,7 @@ TOPICS = ("/bms_soc", "/bms_state", "/joy_cmd_mux/estop_status",
           "/cmd_vel_raw", "/joy", "/bluetooth_remote_controller/joy")
 SECRET = re.compile(r"password|passwd|token|secret|authorization|cookie|credential|密码|口令", re.I)
 GUIDES = {
+    "audit_unavailable": "部分操作审计日志无法读取。请核对来源和文件权限，期间的姿态请求记录可能不完整。",
     "collector_link": "监测连接中断。正在自动重连；保持停止操作，确认底盘供电与网络。连接恢复不代表可以运动。",
     "telemetry_stale": "电池遥测中断。检查底盘驱动与通信；不要根据旧电量判断设备正常。",
     "nav_unavailable": "厂家状态接口不可用。检查底盘服务；恢复后先核对急停与实物姿态。",
@@ -124,18 +125,27 @@ class JsonTail:
     def __init__(self, store, path, name):
         self.store, self.path, self.name = store, Path(path), name
     def poll(self):
-        if not self.path.exists():
-            return
-        st = self.path.stat()
         key = "tail_"+self.name
         saved = self.store.get(key)
+        # Pin the same inode for the cursor and read, including during rotation.
+        # Only isolate failures of the input file. Store failures must propagate.
+        try:
+            with self.path.open("rb") as f:
+                st = os.fstat(f.fileno())
+                # A pre-created log isn't live until nginx has reopened it.
+                if self.name == "web" and self.path.with_suffix(".reopen").exists():
+                    import pwd
+                    if st.st_uid != pwd.getpwnam("www-data").pw_uid:
+                        return "AwaitingNginxReopen"
+                if saved is not None:
+                    offset = saved[1] if saved[0] == st.st_ino and saved[1] <= st.st_size else 0
+                    f.seek(offset)
+                    raw = f.read(65536)
+        except (PermissionError, FileNotFoundError) as exc:
+            return type(exc).__name__
         if saved is None:
             self.store.put(key, [st.st_ino, st.st_size])
             return
-        offset = saved[1] if saved[0] == st.st_ino and saved[1] <= st.st_size else 0
-        with self.path.open("rb") as f:
-            f.seek(offset)
-            raw = f.read(65536)
         complete = raw.rfind(b"\n")+1
         if not complete:
             if len(raw) == 65536:
@@ -306,8 +316,13 @@ class Monitor:
             self.current["peer_error"] = type(e).__name__
             self.health.observe("collector_link", True)
             self.health.observe("recorder_stale", True)
-        for t in self.tails:
-            t.poll()
+        unavailable = {}
+        for tail in self.tails:
+            problem = tail.poll()
+            if problem:
+                unavailable[tail.name] = problem
+        self.current["audit_unavailable"] = unavailable
+        self.health.observe("audit_unavailable", bool(unavailable), unavailable, count=1)
         cloud = self.c.get("cloud_store")
         if cloud and Path(cloud).exists():
             with closing(sqlite3.connect("file:"+cloud+"?mode=ro",uri=True)) as db:

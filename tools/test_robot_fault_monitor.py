@@ -1,4 +1,6 @@
 import asyncio
+import os
+from unittest.mock import patch
 import json
 from pathlib import Path
 import sqlite3
@@ -49,6 +51,23 @@ class EvidenceTests(unittest.TestCase):
         JsonTail(self.s,p,"test").poll();self.assertEqual(len(self.s.recent()),initial+1)
         p.rename(p.with_suffix(".old"));p.write_text('{"event":"trigger","posture":"stand"}\n')
         tail.poll();self.assertEqual(self.s.recent()[0]["data"]["record"]["posture"],"stand")
+    def test_prepared_log_not_live_until_nginx_reopens(self):
+        from types import SimpleNamespace
+        p = Path(self.t.name)/"web-posture.log"
+        p.touch()
+        tail = JsonTail(self.s,p,"web")
+        tail.poll()
+        saved = self.s.get("tail_web")
+        p.rename(p.with_suffix(".old"))
+        p.write_text('{"cmd":"posture"}\n')
+        p.with_suffix(".reopen").touch()
+        with patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=os.geteuid()+1)):
+            self.assertEqual(tail.poll(), "AwaitingNginxReopen")
+        self.assertEqual(self.s.get("tail_web"),saved)
+        with patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=os.geteuid())):
+            self.assertIsNone(tail.poll())
+        self.assertEqual(self.s.recent()[0]["kind"],"posture_request")
+
     def test_secrets_nonfinite_and_text_are_sanitized(self):
         s=clean({"password":"hidden","msg":"Bearer token=hidden","x":float("nan")})
         self.assertNotIn("hidden",json.dumps(s));self.assertIsNone(s["x"])
@@ -67,6 +86,46 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(e["data"]["boot_id"],"boot-a")
 
 class DeployTests(unittest.TestCase):
+    def test_audit_mode_survives_umask_and_reinstall(self):
+        from install_robot_health import prepare_web_log
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/"web-posture.log"
+            previous = os.umask(0o077)
+            try:
+                prepare_web_log(root)
+            finally:
+                os.umask(previous)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o640)
+            path.write_text("preserve")
+            path.chmod(0o600)
+            inode = path.stat().st_ino
+            prepare_web_log(root)
+            prepare_web_log(root)
+            self.assertEqual(path.stat().st_ino, inode)
+            self.assertEqual(path.read_text(), "preserve")
+            self.assertEqual(path.stat().st_mode & 0o777, 0o640)
+            path.unlink()
+            path.symlink_to(root/"other")
+            with self.assertRaises(RuntimeError):
+                prepare_web_log(root)
+
+    def test_nginx_owned_log_fix_only_changes_mode(self):
+        from install_robot_health import prepare_web_log
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/"web-posture.log"
+            path.touch(mode=0o600)
+            uid = os.geteuid()+1
+            info = SimpleNamespace(st_mode=path.stat().st_mode, st_uid=uid,
+                                   st_gid=os.getegid(), st_nlink=1)
+            with patch.object(Path, "lstat", return_value=info), \
+                    patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=uid)), \
+                    patch("subprocess.run") as run:
+                prepare_web_log(root)
+                run.assert_called_once_with(["sudo", "chmod", "0640", str(path)], check=True)
+
     def test_nginx_patch_preserves_auth_and_is_idempotent(self):
         from install_robot_health import patch_nginx
         templates=Path(__file__).resolve().parents[1]/"deploy/robot-health"
@@ -161,6 +220,52 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         p["update_age_s"]=1
         for _ in range(3):await self.m.poll_peer(None)
         self.assertNotIn("recorder_stale",self.m.health.active)
+    async def test_tail_denied_isolated_then_replayed_once(self):
+        self.m.c.update(peer="http://fixture",read_key="x")
+        async def peer(*a, **kw):
+            return {"store_id":"peer","update_age_s":1,"events":[]}
+        self.m.request_json = peer
+        paths = [Path(self.t.name)/name for name in ("web","backend")]
+        for path in paths:
+            path.touch()
+        self.m.tails = [JsonTail(self.m.store,p,p.name) for p in paths]
+        await self.m.poll_peer(None)
+        before = self.m.store.get("tail_web")
+        for path in paths:
+            path.write_text('{"cmd":"posture"}\n')
+        original = Path.open
+        def denied(path, *args, **kw):
+            if path == paths[0]:
+                raise PermissionError("private details")
+            return original(path, *args, **kw)
+        with patch.object(Path, "open", denied):
+            for _ in range(3):
+                await self.m.poll_peer(None)
+        self.assertTrue(self.m.current["chassis_fresh"])
+        self.assertEqual(self.m.current["audit_unavailable"], {"web":"PermissionError"})
+        self.assertNotIn("private details",json.dumps(self.m.snapshot()))
+        self.assertEqual(self.m.store.get("tail_web"),before)
+        self.assertEqual(sum(e["kind"]=="fault" for e in self.m.store.recent()),1)
+        self.assertEqual(sum(e["kind"]=="posture_request" for e in self.m.store.recent()),1)
+        for _ in range(2):
+            await self.m.poll_peer(None)
+        self.assertNotIn("audit_unavailable",self.m.health.active)
+        self.assertEqual(self.m.current["audit_unavailable"],{})
+        self.assertEqual(sum(e["kind"]=="posture_request" for e in self.m.store.recent()),2)
+        paths[0].unlink()
+        await self.m.poll_peer(None)
+        self.assertEqual(self.m.current["audit_unavailable"], {"web":"FileNotFoundError"})
+        paths[0].write_text('{"cmd":"posture"}\n')
+        await self.m.poll_peer(None)
+        self.assertEqual(self.m.current["audit_unavailable"],{})
+
+    async def test_store_permission_error_still_propagates(self):
+        p=Path(self.t.name)/"audit"
+        p.touch()
+        with patch.object(self.m.store, "put", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                JsonTail(self.m.store, p, "web").poll()
+
     async def test_cloud_request_receipt_recorded_without_secrets_or_motion(self):
         self.m.c.update(peer="http://fixture",read_key="x")
         async def req(*a,**kw):return {"store_id":"peer","update_age_s":1,"events":[]}
