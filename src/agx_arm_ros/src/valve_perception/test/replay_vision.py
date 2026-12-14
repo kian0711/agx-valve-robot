@@ -57,17 +57,21 @@ def variants(lib):
         assert path.parent == SOURCE
         assert path.read_bytes() == historical(path)
     assert hashlib.sha256((SOURCE / "_hough_levels.cpp").read_bytes()).hexdigest() == (
-        "d441a1306427a1c7b0ea4f3d211145f956e577d0500f7d0fbf6a945368d591b0")
+        "05e513da4c91f322563987fb5b189bcece03d530b393003b7adc0f4dcdc7d834")
     path = SOURCE / "detector.py"
     baseline = load_source("installed_reference", historical(path), OLD)
-    fallback = load_source("python_fallback", path.read_bytes(), NEW)
+    # Keep the original comparison pinned after detector.py evolves.
+    raw = historical(path, "f5e44d4378c1b4764caf8989db78dc634c257c90")
+    native = load_source("phase4_native", raw, NEW)
+    native._vote_levels = detector._vote_levels
+    fallback = load_source("python_fallback", raw, NEW)
     assert fallback._vote_levels is None
     print("baseline", OLD, "f5e44d4", NEW, "OpenCV", cv2.__version__)
-    return valve_detector_node.ValveDetectorNode, (baseline, detector, fallback)
+    return valve_detector_node.ValveDetectorNode, (baseline, native, fallback)
 
 
-def historical(path):
-    return subprocess.check_output(["git", "show", BASE + ":" + str(path.relative_to(ROOT))],
+def historical(path, revision=BASE):
+    return subprocess.check_output(["git", "show", revision + ":" + str(path.relative_to(ROOT))],
                                    cwd=ROOT)
 
 

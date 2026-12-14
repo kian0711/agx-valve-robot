@@ -13,6 +13,10 @@ def optional_extensions():
                       include_dirs=['/usr/include/opencv4'],
                       libraries=['opencv_imgproc', 'opencv_core'],
                       extra_compile_args=['-std=c++14', '-O2', '-g0', '-fvisibility=hidden'],
+                      language='c++', optional=True),
+            Extension('valve_perception._wheel_bound',
+                      sources=['valve_perception/_wheel_bound.cpp'],
+                      extra_compile_args=['-std=c++14', '-O2', '-g0', '-fvisibility=hidden'],
                       language='c++', optional=True)]
 
 package_name = 'valve_perception'

@@ -14,7 +14,6 @@ constexpr float spacing = 1.2f;
 constexpr int first_radius = 35;
 constexpr int last_radius = 160;
 constexpr int last_vote = 25;
-constexpr int check_vote = 45;
 
 // The fourth component returned by OpenCV counts radial support, not
 // centre votes. Recover the second independent gate on the same grid.
@@ -51,7 +50,8 @@ cv::Mat1i centre_votes(const cv::Mat& gray) {
 
 using Image = py::array_t<unsigned char, py::array::c_style>;
 
-py::object vote_levels(const Image& image) {
+py::object vote_levels(const Image& image, int check_vote) {
+    if (check_vote < 45 || check_vote > 70 || check_vote % 5 != 0) return py::none();
     if (image.ndim() != 2 || image.shape(0) < 1 || image.shape(0) > 480 ||
             image.shape(1) < 1 || image.shape(1) > 640 ||
             cv::getVersionString() != "4.5.4" || cv::getNumThreads() != 1)
@@ -109,5 +109,6 @@ py::object vote_levels(const Image& image) {
 
 PYBIND11_MODULE(_hough_levels, module) {
     module.attr("opencv_build") = cv::getBuildInformation();
-    module.def("vote_levels", &vote_levels, py::arg("image").noconvert());
+    module.def("vote_levels", &vote_levels, py::arg("image").noconvert(),
+               py::arg("check_vote") = 45);
 }

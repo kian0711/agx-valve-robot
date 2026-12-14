@@ -20,6 +20,12 @@ except ImportError:
     _vote_levels = None
 
 
+try:
+    from ._wheel_bound import excludes as _excludes
+except ImportError:
+    _excludes = None
+
+
 def _unit_circle(count):
     angles = np.linspace(0.0, 2.0 * np.pi, count, endpoint=False)
     return np.cos(angles), np.sin(angles)
@@ -157,6 +163,22 @@ def _batch_support(edge_band, circles):
     return count / visible.shape[1], hits / np.maximum(count, 1)
 
 
+_INTERIOR_OFFSETS = np.ascontiguousarray(np.stack(
+    (_INTERIOR_RADII * _WHEEL_COS, _INTERIOR_RADII * _WHEEL_SIN),
+    axis=-1).transpose(1, 0, 2))
+
+
+def _no_possible_wheel(red):
+    """An upper bound only. A possible wheel still needs every original check."""
+    if _excludes is None or cv2.__version__ != '4.5.4':
+        return False
+    mask = red.view(np.uint8)
+    try:
+        return _excludes(cv2.integral(mask), _INTERIOR_OFFSETS, *cv2.boundingRect(mask))
+    except (cv2.error, RuntimeError, ValueError, TypeError):
+        return False
+
+
 def _refine_circle(image, features, edge_band, circle, min_radius, max_radius,
                    min_score, hub_cache):
     delta = min(8.0, max(2.0, float(circle[2]) * 0.1))
@@ -208,6 +230,10 @@ def _evaluate_circle(image, features, edge_band, circle, min_radius, max_radius,
 def _hough_candidates(blurred, min_radius, max_radius):
     """Keep the early exits, then reuse unsuppressed votes on verified builds."""
     min_dist = max(30, min(blurred.shape) // 10)
+    # On short crops, repeated failed levels dominate. On full images
+    # keep the old crossover so a second early hit stays inexpensive.
+    first_reuse = 70 if min(blurred.shape) < 2 * max_radius else 45
+    tried_reuse = False
     for votes in range(70, 24, -5):
         circles = cv2.HoughCircles(
             blurred, cv2.HOUGH_GRADIENT, dp=1.2, minDist=min_dist,
@@ -216,16 +242,19 @@ def _hough_candidates(blurred, min_radius, max_radius):
         if circles is None:
             continue
         yield circles[0]
-        # Only reached if the ordinary 45-vote search found candidates but
-        # none passed. Validate the complete ordered overlap level first.
-        if (votes == 45 and _vote_levels is not None and cv2.__version__ == '4.5.4'
+        # The caller resumed after rejecting this entire nonempty level.
+        # Reconstruct lower levels once, verifying the ordered overlap first.
+        if (not tried_reuse and 45 <= votes <= first_reuse and _vote_levels is not None
+                and cv2.__version__ == '4.5.4'
                 and (min_radius, max_radius) == (35, 160) and cv2.getNumThreads() == 1):
+            tried_reuse = True
             try:
-                levels = _vote_levels(blurred)
+                levels = _vote_levels(blurred, votes)
             except (RuntimeError, ValueError, TypeError):
                 levels = None
-            if levels is not None and np.array_equal(levels[0], circles[0]):
-                yield from levels[1:]
+            if (levels is not None and len(levels) == (votes - 25) // 5 + 1
+                    and np.array_equal(levels[0], circles[0])):
+                yield from (level for level in levels[1:] if len(level))
                 return
 
 
@@ -262,6 +291,7 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
     candidate_cache = {}
     refinement_cache = {}
     hub_cache = {}
+    check_bound = (min_radius, max_radius) == (35, 160) and min(red.shape) < 2 * max_radius
     for candidates in _hough_candidates(blurred, min_radius, max_radius):
         keys = [tuple(raw) for raw in candidates]
         pending = list(dict.fromkeys(key for key in keys if key not in candidate_cache))
@@ -282,6 +312,11 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
             # No semantic cue to decide which of several strong circles is the
             # valve. Publishing no target is safer than arbitrarily picking one.
             return []
+        # Only after a nonempty level failed: preserve ordinary early hits.
+        if check_bound:
+            check_bound = False
+            if _no_possible_wheel(red):
+                return []
     return []
 
 
