@@ -6,8 +6,10 @@ from agx_arm_bridge.base_x_lower import ACTION as BASE_X_LOWER, NAME as BASE_X_L
 
 from agx_arm_bridge import jaw_pivot
 
-SLOW_X_ACTIONS = (BASE_X_LOWER, jaw_pivot.ACTION)
+FIXED_WRIST_X = 'relative_base_x_minus90_fixed_tcp'
+SLOW_X_ACTIONS = (BASE_X_LOWER, jaw_pivot.ACTION, FIXED_WRIST_X)
 SHORTCUTS = {
+    FIXED_WRIST_X: '手腕固定 · 基座 X −90°',
     jaw_pivot.ACTION: jaw_pivot.NAME,
     BASE_X_LOWER: BASE_X_LOWER_NAME,
     'relative_base_x90': '绕底座 X 轴 +90°',
@@ -44,14 +46,30 @@ def shortcut_target(position, quaternion, action, distance_mm=None):
         return {'p': [p[0]+direction*distance/1000., p[1], p[2]], 'q': q}, distance/5., []
     # Left multiplication applies a world/base X rotation at the current TCP,
     # not a tool-local rotation or an orbit around the robot base origin.
-    direction=-1 if action=='relative_base_x_minus90' else 1
+    direction=-1 if action in ('relative_base_x_minus90', FIXED_WRIST_X) else 1
     x, y, z, w = q
     waypoints = []
     for degrees in range(2, 91, 2):
         degrees *= direction
         c, s = math.cos(math.radians(degrees)/2), math.sin(math.radians(degrees)/2)
         waypoints.append({'p': list(p), 'q': [c*x+s*w, c*y-s*z, c*z+s*y, c*w-s*x]})
+    if action == FIXED_WRIST_X:
+        from agx_arm_bridge.base_x_lower import MAX_JOINT_SPEED_DEG_S
+        return waypoints[-1], 90. / MAX_JOINT_SPEED_DEG_S, waypoints
     return waypoints[-1], 9., waypoints
+
+
+def check_wrist_path(trajectory, limits, fraction):
+    """A partial MoveIt path is diagnostic only, even if it ends near the goal."""
+    from agx_arm_bridge.limit_recovery import TRIGGER_MARGIN
+    if trajectory is not None:
+        for point in trajectory.points:
+            for name, value in zip(trajectory.joint_names, point.positions):
+                lo, hi = limits[name]
+                if not lo + TRIGGER_MARGIN <= value <= hi - TRIGGER_MARGIN:
+                    raise ValueError(f'固定手腕旋转路径接近 {name} 限位，未执行运动')
+    if fraction < .999999 or trajectory is None:
+        raise ValueError(f'固定手腕旋转完整路径不可达（{fraction:.1%}），未执行运动')
 
 
 def validate_x_path(trajectory, target, model_xml, direction=1):

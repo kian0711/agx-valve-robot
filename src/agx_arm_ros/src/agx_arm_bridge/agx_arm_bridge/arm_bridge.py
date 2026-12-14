@@ -14,7 +14,7 @@ from agx_studio_common.site_config import load_site
 import math
 from agx_arm_bridge.motion_speed import positive_speed, model_speed_limits, trajectory_speed_scale
 from agx_arm_bridge import jaw_pivot, jaw_clearance
-from agx_arm_bridge.relative_shortcuts import SLOW_X_ACTIONS
+from agx_arm_bridge.relative_shortcuts import FIXED_WRIST_X, SLOW_X_ACTIONS, check_wrist_path
 import queue
 import sys
 import threading
@@ -716,6 +716,10 @@ class Bridge(Node):
             result = future.result()
             from agx_arm_bridge.cartesian_diagnostics import checked_fraction, cartesian_failure
             checked_fraction(result.fraction)
+            if (getattr(self, 'xyz_active', False)
+                    and self.xyz_operation.get('shortcut') == FIXED_WRIST_X):
+                path = getattr(getattr(result, 'solution', None), 'joint_trajectory', None)
+                check_wrist_path(path, JOINT_LIMITS, result.fraction)
             if (getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') in SLOW_X_ACTIONS
                     and result.fraction < .999999):
                 if self.xyz_operation['shortcut'] == jaw_pivot.ACTION:
@@ -819,9 +823,10 @@ class Bridge(Node):
                 elif self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
                     from agx_arm_bridge.base_x_lower import validate_path
                     report=validate_path(trajectory,target,self._planning_urdf)
-                elif self.xyz_operation.get('shortcut') in ('relative_base_x90','relative_base_x_minus90'):
+                elif self.xyz_operation.get('shortcut') in ('relative_base_x90','relative_base_x_minus90', FIXED_WRIST_X):
                     from agx_arm_bridge.relative_shortcuts import validate_x_path
-                    report=validate_x_path(trajectory,target,self._planning_urdf, -1 if self.xyz_operation.get('shortcut')=='relative_base_x_minus90' else 1)
+                    direction = 1 if self.xyz_operation['shortcut'] == 'relative_base_x90' else -1
+                    report = validate_x_path(trajectory, target, self._planning_urdf, direction)
                 else:
                     report=validate_tcp_interpolation(trajectory,target,self._planning_urdf)
                 self.xyz_operation.update(path_validation=report)
