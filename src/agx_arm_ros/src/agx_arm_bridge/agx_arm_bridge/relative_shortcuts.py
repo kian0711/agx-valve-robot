@@ -2,7 +2,10 @@
 import math
 import time
 
+from agx_arm_bridge.base_x_lower import ACTION as BASE_X_LOWER, NAME as BASE_X_LOWER_NAME
+
 SHORTCUTS = {
+    BASE_X_LOWER: BASE_X_LOWER_NAME,
     'relative_base_x90': '绕底座 X 轴 +90°',
     'relative_base_x_minus90': '绕底座 X 轴 −90°',
     'relative_base_x_back': '沿底座 X 轴后退',
@@ -17,6 +20,9 @@ def validate_distance(value):
 
 
 def shortcut_target(position, quaternion, action, distance_mm=None):
+    if action == BASE_X_LOWER:
+        from agx_arm_bridge.base_x_lower import target
+        return target(position, quaternion)
     if action not in SHORTCUTS:
         raise ValueError('未知相对运动')
     p, q = list(position), list(quaternion)

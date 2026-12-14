@@ -495,7 +495,7 @@ class Bridge(Node):
                 self.hold_active and self.hold_axis < 3) and distance > 0.0501:
             raise ValueError("单次点动目标超过 50 mm，请分步移动")
         bounded_x_shortcut = (getattr(self,'xyz_active',False)
-            and getattr(self,'xyz_operation',{}).get('shortcut') in ('relative_base_x90','relative_base_x_minus90')
+            and getattr(self,'xyz_operation',{}).get('shortcut') in ('relative_base_x90','relative_base_x_minus90','relative_base_x_minus90_z_minus60')
             and angle <= math.radians(90.1))
         if angle > math.radians(15.1) and not bounded_x_shortcut and not (
                 self.hold_active and self.hold_axis >= 3):
@@ -708,6 +708,9 @@ class Bridge(Node):
             result = future.result()
             from agx_arm_bridge.cartesian_diagnostics import checked_fraction, cartesian_failure
             checked_fraction(result.fraction)
+            if (getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60'
+                    and result.fraction < .999999):
+                raise ValueError('基座 X −90° / Z −60 mm 完整路径不可达，未执行运动')
             is_hold = self.hold_active and seq == self.hold_seq
             trajectory = result.solution.joint_trajectory
             if is_hold and result.fraction < 0.999 and result.error_code.val == 1 and len(trajectory.points) >= 2:
@@ -793,11 +796,17 @@ class Bridge(Node):
             elif self.preview_desired_duration > 0.0:
                 duration_s = self._retime_plan(self.preview_desired_duration)
             self.preview_desired_duration = 0.0
+            if getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
+                from agx_arm_bridge.base_x_lower import retime
+                duration_s = retime(trajectory, actual, JOINT_LIMITS, model_speed_limits())
             if getattr(self,'xyz_active',False):
                 from agx_arm_bridge.xyz_move import xyz_joint_velocity_limits
                 validate_xyz_joint_path(trajectory, JOINT_LIMITS, self.xyz_sample_step, xyz_joint_velocity_limits(), enforce_sample_jump=False)
                 from agx_arm_bridge.xyz_path_geometry import validate_tcp_interpolation
-                if self.xyz_operation.get('shortcut') in ('relative_base_x90','relative_base_x_minus90'):
+                if self.xyz_operation.get('shortcut') == 'relative_base_x_minus90_z_minus60':
+                    from agx_arm_bridge.base_x_lower import validate_path
+                    report=validate_path(trajectory,target,self._planning_urdf)
+                elif self.xyz_operation.get('shortcut') in ('relative_base_x90','relative_base_x_minus90'):
                     from agx_arm_bridge.relative_shortcuts import validate_x_path
                     report=validate_x_path(trajectory,target,self._planning_urdf, -1 if self.xyz_operation.get('shortcut')=='relative_base_x_minus90' else 1)
                 else:
