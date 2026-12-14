@@ -97,14 +97,18 @@ if TYPE_CHECKING:
 
 
 class AgxArmRosNode(Node):
+    publication_evidence = None
 
-    def __init__(self):
+    def __init__(self, *, collect_feedback_evidence=False):
         super().__init__("agx_arm_ctrl_single_node")
         log_startup(self.get_logger())
 
         # ros parameters
         self._declare_parameters()
         self._load_parameters()
+        if collect_feedback_evidence is True and self.is_nero:
+            from .publication_evidence import PublicationEvidence
+            self.publication_evidence = PublicationEvidence()
         self._log_parameters()
 
         # AgxArmFactory
@@ -1033,13 +1037,19 @@ class AgxArmRosNode(Node):
                     if not self._control_ready_logged:
                         self.get_logger().info("Agx_arm feedback is ready, control is now enabled")
                         self._control_ready_logged = True
+                if self.publication_evidence is not None:
+                    self.publication_evidence.begin()
                 self._publish_joint_states()
                 self._publish_pose()
                 self._publish_arm_status()
                 self._publish_effector_status()
                 self._publish_leader_joint_states()
+                if self.publication_evidence is not None:
+                    self.publication_evidence.finish()
             else:
                 if feedback_alive:
+                    if self.publication_evidence is not None:
+                        self.publication_evidence.retire()
                     feedback_alive = False
                     self.get_logger().warn("Agx_arm feedback lost")
                     self.feedback_loss_latched = True
@@ -1109,6 +1119,8 @@ class AgxArmRosNode(Node):
                 return
             velocitys.append(ms.msg.velocity)
             efforts.append(ms.msg.torque)
+            if self.publication_evidence is not None:
+                self.publication_evidence.observe(joint_index, ms)
 
         msg = JointState()
         msg.header.stamp = self._float_to_ros_time(joint_states.timestamp)
@@ -1127,6 +1139,8 @@ class AgxArmRosNode(Node):
         joints_data.extend(self._get_hand_joint_data())
         if joints_data:
             msg.name, msg.position, msg.velocity, msg.effort = map(list, zip(*joints_data))
+            if self.publication_evidence is not None:
+                self.publication_evidence.observe("joints", joint_states, msg)
             self.joint_states_pub.publish(msg)
 
     def _publish_pose(self):
@@ -1155,6 +1169,8 @@ class AgxArmRosNode(Node):
         # msg.pose = pose1
         # self.flange_pose_pub.publish(msg)
         msg.pose = pose2
+        if self.publication_evidence is not None:
+            self.publication_evidence.observe("flange", flange_pose, msg)
         self.tcp_pose_pub.publish(msg)
 
     def _publish_arm_status(self):
@@ -1177,6 +1193,8 @@ class AgxArmRosNode(Node):
             msg.joint_angle_limit.append(angle_limit)
             msg.communication_status_joint.append(comm_status)
 
+        if self.publication_evidence is not None:
+            self.publication_evidence.observe("status", arm_status, msg)
         self.arm_status_pub.publish(msg)
 
     def _publish_leader_joint_states(self):
@@ -1218,6 +1236,8 @@ class AgxArmRosNode(Node):
             msg.driver_error_status = status.driver_error_status
             msg.driver_enable_status = status.driver_enable_status
             msg.homing_status = status.homing_status
+            if self.publication_evidence is not None:
+                self.publication_evidence.observe("gripper", status, msg)
             self.gripper_status_pub.publish(msg)
 
     def _publish_hand_status(self):
