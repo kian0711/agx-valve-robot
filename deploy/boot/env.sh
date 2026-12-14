@@ -9,8 +9,19 @@ export ROS_DOMAIN_ID=0
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 export AGX_SYSTEMD_MANAGED=1
 AGX_MODE_CLI="$AGX_WORKSPACE/install/valve_detector/lib/valve_detector/agx-mode"
-# Separate assignment: export must not hide a failed command substitution.
-AGX_STARTUP_MODE=$("$AGX_MODE_CLI" get) || AGX_STARTUP_MODE=production
-AGX_LOG_LEVEL=$("$AGX_MODE_CLI" log-level) || AGX_LOG_LEVEL=info
+# One validated read replaces repeated Python entry-point startup. Never eval
+# configuration output, and never continue after a driver/site validation error.
+AGX_BOOT_VALUES=$(python3 "$AGX_WORKSPACE/deploy/boot/startup_values.py" --profile "${AGX_BOOT_PROFILE:-default}") || return 2
+mapfile -t AGX_STARTUP_VALUES <<< "$AGX_BOOT_VALUES"
+case "${AGX_BOOT_PROFILE:-default}" in
+  default) expected_fields=2 ;;
+  driver) expected_fields=7 ;;
+  camera) expected_fields=4 ;;
+  *) return 2 ;;
+esac
+[ "${#AGX_STARTUP_VALUES[@]}" -eq "$expected_fields" ] || return 2
+AGX_STARTUP_MODE=${AGX_STARTUP_VALUES[0]}
+AGX_LOG_LEVEL=${AGX_STARTUP_VALUES[1]}
+unset AGX_BOOT_VALUES expected_fields
 export AGX_STARTUP_MODE AGX_LOG_LEVEL
 printf 'AGX startup mode=%s log_level=%s\n' "$AGX_STARTUP_MODE" "$AGX_LOG_LEVEL" >&2
