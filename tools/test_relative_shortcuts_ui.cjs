@@ -8,7 +8,7 @@ assert(!html.includes('relative_base_z90')&&!html.includes('relative_base_x15'))
 const start=html.indexOf('const relativeNames='),end=html.indexOf("window.addEventListener('keydown'",start);
 assert(start>=0&&end>start);
 function fixture(saved='37.5'){
- const nodes=Object.fromEntries(['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack','preparedX90','preparedXMinus90','relativeStatus','relativeDistance','relativeBackDistance'].map(id=>[id,{disabled:false,textContent:'',value:'15',
+ const nodes=Object.fromEntries(['relativeX90','relativeXMinus90','relativeXAdvance','relativeXBack','relativeStatus','relativeDistance','relativeBackDistance'].map(id=>[id,{disabled:false,textContent:'',value:'15',
   checkValidity(){const n=Number(this.value);return this.value!==''&&Number.isFinite(n)&&n>=.1&&n<=100},
   reportValidity(){return this.checkValidity()},addEventListener(type,fn){this[type]=fn}}]));
  const calls=[],intervals=[],events={},storage={'arm.relativeDistanceMm':saved,'arm.relativeBackDistanceMm':'8.25'};
@@ -31,14 +31,14 @@ function fixture(saved='37.5'){
  }
  nodes.relativeDistance.value='42.5';nodes.relativeDistance.change();assert.equal(storage['arm.relativeDistanceMm'],'42.5');
  f.setConfirm(false);await context.armRelative('relative_base_x');assert.equal(calls.length,0);
- f.setConfirm(true);f.setBlock('busy');await context.armRelative('relative_base_x90');assert.equal(calls.length,0);
+ f.setConfirm(true);f.setBlock('busy');await context.armRelative('gripper_wrist_plus90');assert.equal(calls.length,0);
  f.setBlock('');context.armData.boot_home.ready=false;await context.armRelative('relative_base_x');assert.equal(calls.length,0);
  context.armData.boot_home.ready=true;await context.armRelative('relative_base_x');assert.deepEqual(calls[0],['start','relative_base_x',42.5]);
- await context.armRelative('relative_base_x90');assert.equal(calls.length,1);
+ await context.armRelative('gripper_wrist_plus90');assert.equal(calls.length,1);
  await intervals[0]();assert(nodes.relativeX90.disabled&&nodes.relativeXAdvance.disabled&&nodes.relativeDistance.disabled);
  assert.deepEqual(calls[1],['heartbeat',1]);
  context.document.hidden=true;events.visibilitychange();assert.deepEqual(calls[2],['stop']);
- context.document.hidden=false;await context.armRelative('relative_base_x90');assert.deepEqual(calls[3],['start','relative_base_x90',undefined]);
+ context.document.hidden=false;await context.armRelative('gripper_wrist_plus90');assert.deepEqual(calls[3],['start','gripper_wrist_plus90',undefined]);
  events.pagehide();assert.deepEqual(calls[4],['stop']);
  assert.equal(fixture('1000').nodes.relativeDistance.value,'15');
  assert.equal(fixture(storage['arm.relativeDistanceMm']).nodes.relativeDistance.value,'42.5');
@@ -52,16 +52,13 @@ function fixture(saved='37.5'){
  assert.equal(back.storage['arm.relativeDistanceMm'],'37.5');
  await back.context.armRelative('relative_base_x_back');assert.deepEqual(back.calls[0],['start','relative_base_x_back',12.5]);
  await back.intervals[0]();assert(back.nodes.relativeXBack.disabled&&back.nodes.relativeXMinus90.disabled&&back.nodes.relativeBackDistance.disabled);
- back.events.pagehide();await back.context.armRelative('relative_base_x_minus90');
- assert.deepEqual(back.calls.at(-1),['start','relative_base_x_minus90',undefined]);back.events.pagehide();
- for(const [action,id] of [['prepare_base_x90','preparedX90'],['prepare_base_x_minus90','preparedXMinus90']]){
-  const prepared=fixture();let message='';prepared.context.confirm=text=>{message=text;return false};
-  await prepared.context.armRelative(action);assert.equal(prepared.calls.length,0);
-  assert(message.includes('4°/s')&&message.includes('末端位置会改变')&&message.includes('两段'));
-  prepared.context.confirm=()=>true;await prepared.context.armRelative(action);
-  assert.deepEqual(prepared.calls[0],['start',action,undefined]);await prepared.intervals[0]();
-  assert(prepared.nodes[id].disabled);assert.deepEqual(prepared.calls[1],['heartbeat',1]);
-  prepared.events.pagehide();assert.deepEqual(prepared.calls[2],['stop']);
+ back.events.pagehide();await back.context.armRelative('gripper_wrist_minus90');
+ assert.deepEqual(back.calls.at(-1),['start','gripper_wrist_minus90',undefined]);back.events.pagehide();
+ for(const action of ['relative_base_x90','relative_base_x_minus90','prepare_base_x90','prepare_base_x_minus90']){
+  const retired=fixture();await retired.context.armRelative(action);assert.equal(retired.calls.length,0);
  }
+ const wrist=fixture();let warning='';wrist.context.confirm=text=>{warning=text;return false};
+ await wrist.context.armRelative('gripper_wrist_minus90');assert(warning.includes('仅第 7 关节')&&warning.includes('其他六关节保持不动'));
+ assert(!html.includes('preparedX90')&&!html.includes('调整姿态后'));
  console.log('Web syntax, X90, custom/persistent distance, validation, duplicate/boot gates, heartbeat and leave-stop passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

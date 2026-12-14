@@ -98,17 +98,19 @@ class DogOpsBridge:
 
     def recover_arm(self, speed_deg_s=9., pose_id='initial', client=None, seq=None, *, distance_mm=None, return_only=False, align_only=False):
         from agx_studio_common.speed_limits import requested_speed
+        from agx_arm_bridge.wrist_rotation import RETIRED_ROTATIONS, RETIRED_MESSAGE
+        if pose_id in RETIRED_ROTATIONS:raise ValueError(RETIRED_MESSAGE)
         speed_deg_s=requested_speed(speed_deg_s)
         from agx_arm_bridge.saved_pose import select_pose
         from agx_arm_bridge.arm_bridge import JOINT_LIMITS
         from agx_arm_bridge.relative_shortcuts import SHORTCUTS
-        from agx_task_workflow.prepared_rotation import PREPARED_ROTATIONS
-        if pose_id in SHORTCUTS or pose_id in PREPARED_ROTATIONS:
+        from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS
+        if pose_id in SHORTCUTS or pose_id in WRIST_ROTATIONS:
             if not return_only or align_only:
                 raise ValueError('相对动作只能由已确认的手动会话执行')
             from agx_studio_common.boot_gate import require_boot_home
             require_boot_home()
-            pose_name,target={**SHORTCUTS, **PREPARED_ROTATIONS}[pose_id],None
+            pose_name,target={**SHORTCUTS, **WRIST_ROTATIONS}[pose_id],None
             if pose_id in ('relative_base_x','relative_base_x_back'):
                 from agx_arm_bridge.relative_shortcuts import validate_distance
                 distance_mm=validate_distance(distance_mm)
@@ -227,8 +229,8 @@ class DogOpsBridge:
             self._recovery_cancel.set()
             raise ValueError('本次回位已取消')
         from agx_arm_bridge.relative_shortcuts import SHORTCUTS
-        from agx_task_workflow.prepared_rotation import PREPARED_ROTATIONS
-        if self.recovery.get('pose_id') in (*SHORTCUTS, *PREPARED_ROTATIONS) and time.monotonic()-self._recovery_seen>1.5:
+        from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS
+        if self.recovery.get('pose_id') in (*SHORTCUTS, *WRIST_ROTATIONS) and time.monotonic()-self._recovery_seen>1.5:
             self._recovery_cancel.set()
             raise ValueError('相对运动操作端断联，已取消')
         # Accepted automatic returns are owned by the backend. Explicit stop,
@@ -430,19 +432,10 @@ class DogOpsBridge:
             self.recovery['message'] = '正在规划并执行回到'+self.recovery.get('name','初始位置')+'，等待真实关节到位'
             if resident:
                 from agx_arm_bridge.relative_shortcuts import SHORTCUTS, ResidentShortcut
-                from agx_task_workflow.prepared_rotation import PREPARED_ROTATIONS, PreparedRotation
+                from agx_arm_bridge.wrist_rotation import WRIST_ROTATIONS, ResidentWristRotation
                 action=self.recovery.get('pose_id','initial')
-                if action in PREPARED_ROTATIONS:
-                    def stage_guard():
-                        self._check_recovery_session()
-                        if self._recovery_cancel.is_set() or not self.recovery['active']:
-                            raise ValueError('准备后旋转已取消')
-                        state = self.chassis_state(include_battery=False)
-                        estop = state.get('estop') or {}
-                        if (not state.get('connected') or not estop.get('available')
-                                or estop.get('active') or (state.get('nav_serial') or {}).get('active')):
-                            raise ValueError('底盘连接、导航或急停状态变化，禁止进入下一段')
-                    self._retract_process=PreparedRotation(self.node.arm,action,self.recovery,stage_guard)
+                if action in WRIST_ROTATIONS:
+                    self._retract_process=ResidentWristRotation(self.node.arm,action,self.recovery)
                 elif action in SHORTCUTS:
                     self._retract_process=ResidentShortcut(self.node.arm,action,self.recovery)
                 else:
@@ -464,7 +457,7 @@ class DogOpsBridge:
             t=s.get('telemetry') or {};actual=t.get('joints') or {}
             if self._recovery_target is None:
                 if not self._retract_process.verified(s):
-                    raise ValueError('相对动作结束，但真实 TCP 未通过到位核验')
+                    raise ValueError('相对动作结束，但真实位置未通过到位核验')
             elif (not t.get('fresh') or not s.get('execution_ready') or s.get('fault_code')
                     or any(k not in actual or abs(actual[k]-v)>math.radians(.15) for k,v in self._recovery_target.items())):
                 raise ValueError('回位程序结束，但所选目标的真实关节或执行状态未通过核验')

@@ -147,6 +147,9 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
         return process_commands(self)
 
     def start_xyz(self,data,execute):
+        from agx_arm_bridge.wrist_rotation import RETIRED_ROTATIONS, RETIRED_MESSAGE
+        if data.get('shortcut') in RETIRED_ROTATIONS:
+            raise ValueError(RETIRED_MESSAGE)
         if self.teach_active or self.teach_pending or self.reseed_required:
             raise ValueError('请先退出示教并等待控制器对齐')
         self._healthy()
