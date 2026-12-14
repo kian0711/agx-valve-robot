@@ -17,3 +17,16 @@ async with serve_task_display(dog_ops, port=display_port, scheme=public_scheme,
 ```
 
 只转发单一 HRSRobotSession。每个 HTTP 请求单独核验，WebSocket 每 0.5 秒异步复核。每次本地授权最迟在核验开始后 1 秒或原会话到期时失效，以较早者为准。以登录服务的会话表为准，删除浏览器 Cookie 本身不会撤销已有连接。网关响应超时或容量耗尽时拒绝新授权，展示推送不调用控制链的续期接口。旧会话撤销到实际断开存在复核与调度延迟。
+
+## 现场维护命令
+
+在 Jetson 的 /home/dog/agx_arm 下执行。先关闭控制页面并确保无人操作、无任务、设备空闲。第一条命令仅在私有目录生成检查文件，不重载服务。它会将站点的测试监听改为回环高端口并关闭测试访问日志，分别检查已配置且本机在用的内网来源。第二条仅在现场维护窗口运行，按提示输入一个完整来源和本机 sudo 密码。
+
+```sh
+python3 tools/project_entry.py --reason "预检只读任务展示" run -- python3 -B tools/deploy_task_display.py
+python3 tools/project_entry.py --reason "启用只读任务展示" run -- python3 -B tools/deploy_task_display.py --apply
+```
+
+启用会重启登录服务，原浏览器会话将失效。脚本检查连接和设备空闲状态，通过 tools/reload_runtime.py 保护 Web 重载。确认回环 18477 由同一个 Web 进程持有且匿名请求被拒绝后，才替换站点配置并执行正式 nginx -t 和重载。四条路由只允许所选主机。现场须重新登录，在同源 Studio 确认任务状态更新、会话失效后停止更新，并复核其他控制页面。匿名检查不能替代上述验收。
+
+原始站点和候选配置保存在输出的 runtime-private 私有目录。切换异常时脚本尝试恢复仍与候选内容一致的站点并撤销本次 66-task-display.conf。若配置被另行修改或系统权限失效，先核对差异，切勿直接覆盖。登录会话无法恢复。Web 进程可能仍保留回环监听或维护暂停，须在统一写锁内检查现场状态和暂停记录后再安排受保护的恢复，不自动重试设备相关重启。
