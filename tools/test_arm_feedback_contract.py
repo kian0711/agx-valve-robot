@@ -90,6 +90,43 @@ class FeedbackContract(unittest.TestCase):
         self.assertIsNone(self.r.arm.confirm_grip(self.g.key, 1, "streaming", self.r.now))
         self.assertIsNone(self.r.arm.confirm_grip(self.g.key, 2, "streaming", at))
 
+    def test_display_transitions_share_evidence_without_renewing_it(self):
+        web = StateAdapter(lambda: self.r.now)
+        stamp = self.r.now
+        seen = []
+
+        def inspect_snapshot(state, phase, age):
+            view = self.r.arm.snapshot()
+            for record in display_records(view):
+                web.publish(*record)
+            code, body = web.http("GET", STATE + "?modules=arm,gripper")
+            self.assertEqual(code, 200)
+            rows = {item["path"]: item for item in body["items"]}
+            arm = rows["/robot/v1/arm/state"]
+            grip = rows["/robot/v1/gripper/state"]
+            self.assertEqual(arm["data"]["session_state"], state)
+            self.assertEqual(arm["data"]["stop_pending"], state == "stopping")
+            self.assertEqual(grip["data"]["event"]["phase"], phase)
+            for row in (arm, grip):
+                self.assertEqual(row["header"]["observed_ns"], str(stamp))
+                self.assertEqual(row["header"]["age_ms"], age)
+            seen.append(int(arm["header"]["seq"]))
+            return view["arm/events"]
+
+        inspect_snapshot("idle", "unknown", 0)
+        self.start()
+        inspect_snapshot("starting", "accepted", 0)
+        self.g.legacy(self.command)
+        events = inspect_snapshot("active", "accepted", 0)
+        self.assertEqual(len(events), 2)
+        h1, h2 = (event["header"] for event in events)
+        self.assertEqual(h2["seq"], h1["seq"] + 1)
+        self.assertEqual(h1["observed_ns"], h2["observed_ns"])
+        self.r.advance(15)
+        self.g.request("arm/session", op="release", space="gripper")
+        inspect_snapshot("stopping", "canceling", 15)
+        self.assertTrue(all(a < b for a, b in zip(seen, seen[1:])))
+
     def test_display_is_not_an_internal_confirmation_channel(self):
         self.start()
         self.g.legacy(self.command)
