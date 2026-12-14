@@ -20,6 +20,12 @@ class TaskDisplayBinding:
             raise ValueError("dedicated display port required")
         self.port = int(port)
         self.login = GatewayLogin(security, origin, {"task"})
+        # Resolve the optional imports before the host constructs its one
+        # workflow owner. Never retry construction after a worker may exist.
+        from agx_task_workflow.task_feed import ReportingDogOps
+        if not callable(ReportingDogOps):
+            raise ValueError("reporting owner required")
+        StudioDisplay.check_assets()
         self._page = StudioDisplay(security, self._verify)
         self.host = None
 

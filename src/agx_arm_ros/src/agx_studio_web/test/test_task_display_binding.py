@@ -2,6 +2,7 @@
 import ast
 import os
 import socket
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -16,7 +17,7 @@ CONFIG = {"AGX_TASK_DISPLAY_ORIGIN": ORIGIN, "AGX_TASK_DISPLAY_PORT": "18477"}
 PAGE = b'<details class="card result-card" id="detection">'
 
 
-def prepare(environment, tmp_path, *, inner=False):
+def prepare(environment, tmp_path, *, inner=False, legacy=False):
     host = next(n for n in TREE_AST.body if getattr(n, "name", "") == "ValveWebNode")
     init = next(n for n in host.body if getattr(n, "name", "") == "__init__")
     close = next(n for n in host.body if getattr(n, "name", "") == "close")
@@ -34,9 +35,14 @@ def prepare(environment, tmp_path, *, inner=False):
         return DogOpsWeb(Mock(), tmp_path / "jobs.json", report_tasks=report_tasks,
                          start_worker=False)
 
+    def old_workflow(node):
+        calls.append(False)
+        return DogOpsWeb(Mock(), tmp_path / "jobs.json", start_worker=False)
+
     node = SimpleNamespace(security=SimpleNamespace(require_login=inner, public_origins=(ORIGIN,)),
                            port=8082, control_port=8083)
-    ctx = dict(self=node, DogOpsWeb=workflow, os=os, display_v1=False, _exception_logger=Mock())
+    ctx = dict(self=node, DogOpsWeb=old_workflow if legacy else workflow, os=os,
+               display_v1=False, _exception_logger=Mock())
     with patch.dict(os.environ, environment, clear=True):
         exec(compile(ast.Module(setup, []), "<display-init>", "exec"), ctx)
     return node, calls, lambda: exec(compile(ast.Module(shutdown, []), "<display-close>", "exec"), ctx)
@@ -55,7 +61,44 @@ def test_legacy_or_invalid_config(config, inner, tmp_path):
     shutdown()
 
 
-def test_one_workflow_lifecycle(tmp_path):
+@pytest.mark.parametrize("failure", ["legacy", "feed", "missing", "empty", "decode"])
+def test_partial_install_uses_one_legacy_owner(tmp_path, failure):
+    def read(name, package):
+        assert package == "agx_studio_web"
+        if name == "state_v1.mjs":
+            if failure == "missing":
+                raise FileNotFoundError(name)
+            if failure == "empty":
+                return " "
+            if failure == "decode":
+                return bytes([255]).decode()
+        return "export {}"
+
+    modules = {"agx_task_workflow.task_feed": None} if failure == "feed" else {}
+    with patch.dict(sys.modules, modules), \
+            patch("agx_studio_web.studio_display_v1.static_text", side_effect=read) as assets, \
+            patch("agx_studio_web.task_display_binding.TaskDisplayHost") as listener:
+        node, calls, shutdown = prepare(CONFIG, tmp_path, legacy=failure == "legacy")
+        assert calls == [False]
+        assert node._task_display is None and not hasattr(node, "studio_display")
+        if failure in ("legacy", "feed"):
+            assets.assert_not_called()
+        else:
+            assert assets.call_count == 4
+        listener.assert_not_called()
+        shutdown()
+
+
+@pytest.fixture
+def display_assets():
+    from pathlib import Path
+    static = Path(__file__).resolve().parents[1] / "static"
+    with patch("agx_studio_web.studio_display_v1.static_text",
+               side_effect=lambda name, package: (static / name).read_text()):
+        yield
+
+
+def test_one_workflow_lifecycle(tmp_path, display_assets):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -73,7 +116,7 @@ def test_one_workflow_lifecycle(tmp_path):
     assert binding.attach(PAGE) == PAGE
 
 
-def test_bind_failure_keeps_legacy_page(tmp_path):
+def test_bind_failure_keeps_legacy_page(tmp_path, display_assets):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         sock.listen()

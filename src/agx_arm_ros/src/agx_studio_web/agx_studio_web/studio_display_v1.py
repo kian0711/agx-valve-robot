@@ -31,6 +31,13 @@ class StudioDisplay:
         self.verify_login = verify_login
 
     @staticmethod
+    def check_assets():
+        """Check the same installed resources that serve() will return."""
+        for name in _MODULES.values():
+            if not static_text(name, "agx_studio_web").strip():
+                raise ValueError("empty display module")
+
+    @staticmethod
     def attach(raw):
         if raw.count(_ANCHOR) != 1 or b'id="studio-display-v1"' in raw:
             return raw
