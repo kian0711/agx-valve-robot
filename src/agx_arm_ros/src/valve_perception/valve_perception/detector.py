@@ -13,6 +13,29 @@ import cv2
 import numpy as np
 
 
+def _unit_circle(count):
+    angles = np.linspace(0.0, 2.0 * np.pi, count, endpoint=False)
+    return np.cos(angles), np.sin(angles)
+
+
+_EDGE_COS, _EDGE_SIN = _unit_circle(120)
+_WHEEL_COS, _WHEEL_SIN = _unit_circle(72)
+_INTERIOR_RADII = np.linspace(0.35, 0.75, 7)[:, None]
+_OUTER_RADII = np.linspace(1.1, 1.8, 6)[:, None]
+_RIM_RADII = np.linspace(0.8, 1.03, 5)[:, None]
+_HUB_RADII = np.array([0.08, 0.16, 0.22, 0.28, 0.32])[:, None]
+
+
+def _red_mask(hsv: np.ndarray) -> np.ndarray:
+    """Keep the original strict HSV bounds and boolean occupancy ratios."""
+    if hsv.dtype != np.uint8:
+        h, s, v = cv2.split(hsv)
+        return ((h < 12) | (h > 170)) & (s > 80) & (v > 60)
+    low = cv2.inRange(hsv, (0, 81, 61), (11, 255, 255))
+    high = cv2.inRange(hsv, (171, 81, 61), (255, 255, 255))
+    return cv2.bitwise_or(low, high) != 0
+
+
 @dataclass
 class ValveDetection:
     x: int
@@ -34,9 +57,8 @@ def _clip_box(x: int, y: int, w: int, h: int, image_shape) -> Tuple[int, int, in
 def _circumference_support(edge_band: np.ndarray, cx: float, cy: float,
                            radius: float) -> Tuple[float, float]:
     """Return visible circumference fraction and fraction supported by edges."""
-    angles = np.linspace(0.0, 2.0 * np.pi, 120, endpoint=False)
-    xs = np.rint(cx + radius * np.cos(angles)).astype(int)
-    ys = np.rint(cy + radius * np.sin(angles)).astype(int)
+    xs = np.rint(cx + radius * _EDGE_COS).astype(int)
+    ys = np.rint(cy + radius * _EDGE_SIN).astype(int)
     height, width = edge_band.shape
     visible = (xs >= 0) & (xs < width) & (ys >= 0) & (ys < height)
     coverage = float(np.mean(visible))
@@ -54,22 +76,25 @@ def _handwheel_structure(image, cx, cy, radius, features=None):
     No fixed image coordinates are used (the eye-in-hand camera moves).
     """
     if features is None:
-        hsv=cv2.cvtColor(image,cv2.COLOR_BGR2HSV)
-        gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
-        red=((hsv[:,:,0]<12)|(hsv[:,:,0]>170)) & (hsv[:,:,1]>80) & (hsv[:,:,2]>60)
-    else:red,gray=features
-    angles=np.linspace(0,2*np.pi,72,endpoint=False)
+        red = _red_mask(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    else:
+        red, gray = features
+
     def sample(field, radii, partial=False):
-        x=np.rint(cx+np.asarray(radii)[:,None]*radius*np.cos(angles)).astype(int)
-        y=np.rint(cy+np.asarray(radii)[:,None]*radius*np.sin(angles)).astype(int)
+        # Preserve multiplication order at half-pixel rounding boundaries.
+        scaled = radii * radius
+        x = np.rint(cx + scaled * _WHEEL_COS).astype(int)
+        y = np.rint(cy + scaled * _WHEEL_SIN).astype(int)
         valid=(x>=0)&(x<image.shape[1])&(y>=0)&(y<image.shape[0])
         if not valid.all() and not partial:return None
         if partial and valid.mean()<.7:return None
         return np.where(valid,field[np.clip(y,0,image.shape[0]-1),np.clip(x,0,image.shape[1]-1)],0)
-    interior=sample(red,np.linspace(.35,.75,7))
-    outer=sample(red,np.linspace(1.1,1.8,6),partial=True)
-    rim=sample(gray,np.linspace(.8,1.03,5))
-    hub=sample(gray,[.08,.16,.22,.28,.32])
+
+    interior = sample(red, _INTERIOR_RADII)
+    outer = sample(red, _OUTER_RADII, partial=True)
+    rim = sample(gray, _RIM_RADII)
+    hub = sample(gray, _HUB_RADII)
     if any(v is None for v in (interior,outer,rim,hub)):return False
     hub_color=cv2.cvtColor(image[max(0,int(cy)-2):int(cy)+3,max(0,int(cx)-2):int(cx)+3],cv2.COLOR_BGR2HSV)
     metallic=((hub_color[:,:,1]<70)|((hub_color[:,:,0]>=10)&(hub_color[:,:,0]<=45)))&(hub_color[:,:,2]>90)
@@ -94,9 +119,7 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
     """
     if image is None or image.size == 0 or max_detections < 1:
         return []
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.GaussianBlur(gray, (7, 7), 1.5)
-    height, width = gray.shape[:2]
+    height, width = image.shape[:2]
     min_radius = max(1, int(min_radius))
     if max_radius <= 0:
         max_radius = max(min_radius + 1, min(height, width) // 4)
@@ -104,9 +127,14 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
     if max_radius <= min_radius:
         return []
 
-    hsv=cv2.cvtColor(image,cv2.COLOR_BGR2HSV)
-    red=((hsv[:,:,0]<12)|(hsv[:,:,0]>170)) & (hsv[:,:,1]>80) & (hsv[:,:,2]>60)
-    features=(red,gray)
+    red = _red_mask(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
+    # Both interior and outer samples require red. An empty ROI still
+    # falls back to full-frame search in ValveTracker.update.
+    if not red.any():
+        return []
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (7, 7), 1.5)
+    features = (red, gray)
     edges = cv2.Canny(blurred, 70, 160)
     edge_band = cv2.dilate(edges, np.ones((13, 13), dtype=np.uint8))
     refinement_cache = {}
