@@ -4,6 +4,8 @@
 本机 `/home/kian/hrs/project.py` 只是连接此入口的启动器，不是另一套机器人运行版本。
 所有 Codex 会话都先读本文件及 AGENTS.md；禁止根据旧聊天记忆选择日期副本。
 
+跨模块研发先读 [总架构与会话分工](docs/PROJECT_ARCHITECTURE.md) 和 [v1 接口清单](docs/interfaces.v1.json)。v1 为设计约定，当前运行协议继续有效。
+
 ## 使用
 
 本机查看清单：`python3 /home/kian/hrs/project.py status`。
