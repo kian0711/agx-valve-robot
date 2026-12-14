@@ -10,6 +10,22 @@ from valve_perception import detector as d
 
 
 class WheelBoundTest(unittest.TestCase):
+    def test_multiple_threads_keep_all_opencv_vote_levels(self):
+        self.addCleanup(cv2.setNumThreads, cv2.getNumThreads())
+        cv2.setNumThreads(2)
+        self.assertGreater(cv2.getNumThreads(), 1)
+        image = np.zeros((230, 640), np.uint8)
+        if d._vote_levels is not None:
+            self.assertIsNone(d._vote_levels(image, 70))
+        circle = np.array([[[90., 90., 40.]]], np.float32)
+        with patch.object(d, "_vote_levels") as dense, \
+                patch.object(cv2, "HoughCircles", return_value=circle) as hough:
+            levels = list(d._hough_candidates(image, 35, 160))
+        dense.assert_not_called()
+        self.assertEqual([call.kwargs["param2"] for call in hough.call_args_list],
+                         list(range(70, 24, -5)))
+        self.assertEqual(len(levels), 10)
+
     def test_unsupported_or_failed_proof_resumes_hough(self):
         image = np.zeros((100, 128, 3), np.uint8)
         image[88:93, 50:54] = (0, 0, 255)
@@ -37,6 +53,11 @@ class WheelBoundTest(unittest.TestCase):
 @unittest.skipUnless(d._excludes is not None and cv2.__version__ == "4.5.4",
                      "optional wheel bound unavailable")
 class NativeWheelBoundTest(unittest.TestCase):
+    def setUp(self):
+        # Match ValveDetectorNode without leaking process-wide state to other tests.
+        self.addCleanup(cv2.setNumThreads, cv2.getNumThreads())
+        cv2.setNumThreads(1)
+
     def test_sparse_red_at_fractional_centers_always_survives(self):
         rng = np.random.default_rng(735)
         for r in (35., 35.5, 48.375, 73., 118.5, 160.):
@@ -60,11 +81,15 @@ class NativeWheelBoundTest(unittest.TestCase):
             self.assertFalse(d._no_possible_wheel(red))
             self.assertTrue(red[top:].any())
             self.assertEqual(d._no_possible_wheel(red[top:]), scene == "offset")
+            if d._vote_levels is None:
+                self.assertEqual(d.detect_valves(frame[top:], 35, 160, .65), [])
+                continue
             with patch.object(d, "_vote_levels", wraps=d._vote_levels) as dense:
                 self.assertEqual(d.detect_valves(frame[top:], 35, 160, .65), [])
                 if scene == "offset":
                     dense.assert_not_called()
-                elif d._vote_levels is not None:
+                else:
+                    dense.assert_called_once()
                     self.assertEqual(dense.call_args.args[1], 65)
 
     def test_ordered_overlap_and_every_lower_level(self):
@@ -75,6 +100,7 @@ class NativeWheelBoundTest(unittest.TestCase):
             frame = cv2.imread(str(folder / f"valve_scene_{scene}.jpg"))[top:]
             blurred = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (7, 7), 1.5)
             levels = d._vote_levels(blurred, 70)
+            self.assertIsNotNone(levels)
             self.assertEqual(len(levels), 10)
             for votes, circles in zip(range(70, 24, -5), levels):
                 expected = cv2.HoughCircles(blurred, cv2.HOUGH_GRADIENT, 1.2, 30,
