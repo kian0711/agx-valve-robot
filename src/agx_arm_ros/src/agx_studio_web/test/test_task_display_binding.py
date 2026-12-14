@@ -1,4 +1,4 @@
-"""Run only the display wiring extracted from ValveWebNode. No ROS or boot."""
+"""Exercise extracted Web lifecycle code. No ROS or boot."""
 import ast
 import os
 import socket
@@ -129,3 +129,36 @@ def test_bind_failure_keeps_legacy_page(tmp_path, display_assets):
             assert calls == [True]
         finally:
             shutdown()
+
+
+@pytest.mark.parametrize("version", ["current", "legacy", "failure"])
+def test_shutdown_signals_workers_before_executor_teardown(tmp_path, version):
+    main = next(n for n in TREE_AST.body if getattr(n, "name", "") == "main")
+    cleanup = next(n.finalbody for n in main.body if isinstance(n, ast.Try) and n.finalbody)
+    node, executor, ros, logger = Mock(), Mock(), Mock(), Mock()
+    node.arm.hold_active = True
+    ros.ok.return_value = True
+    if version == "current":
+        node.dog_ops = DogOpsWeb(Mock(), tmp_path / "jobs.json", start_worker=False)
+        assert not node.dog_ops._worker_stop.is_set()
+    elif version == "legacy":
+        node.dog_ops = SimpleNamespace()
+    else:
+        node.dog_ops.request_worker_stop.side_effect = RuntimeError("fixture")
+
+    def check_shutdown():
+        node.workflow.cancel.set.assert_called_once_with()
+        node.arm._stop.assert_called_once()
+        if version == "current":
+            assert node.dog_ops._worker_stop.is_set()
+        elif version == "failure":
+            logger.warning.assert_called_once()
+
+    executor.shutdown.side_effect = check_shutdown
+    exec(compile(ast.Module(cleanup, []), "<web-finally>", "exec"),
+         dict(node=node, executor=executor, rclpy=ros, _exception_logger=logger))
+    executor.shutdown.assert_called_once_with()
+    node.close.assert_called_once_with()
+    node.arm.destroy_node.assert_called_once_with()
+    node.destroy_node.assert_called_once_with()
+    ros.shutdown.assert_called_once_with()

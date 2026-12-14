@@ -932,6 +932,12 @@ def main(args=None):
         node.arm.workflow_owner = None
         if rclpy.ok() and (node.arm.hold_active or node.arm.gripper_busy or node.arm.busy in ('executing', 'verifying')):
             node.arm._stop('Web 服务退出')
+        try:
+            request_stop = getattr(node.dog_ops, 'request_worker_stop', None)
+            if callable(request_stop):
+                request_stop()
+        except Exception:
+            _exception_logger.warning('web_camera_valve.main: task worker shutdown signal failed')
         executor.shutdown()
         node.close()
         node.arm.destroy_node()

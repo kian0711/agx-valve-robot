@@ -76,6 +76,14 @@ class WorkerSelectionTest(unittest.TestCase):
         web._advance_auto_job.assert_called_once_with(job)
         web.ops.advance_queue.assert_called_once_with()
 
+    def test_shutdown_during_job_skips_queue_advance(self):
+        job = dict(id="fixture", phase="confirm_arm", auto_mode=True)
+        web = self.make_web({"fixture": job})
+        web._advance_auto_job.side_effect = lambda job: web.request_worker_stop()
+        web._run_auto_jobs()
+        web._advance_auto_job.assert_called_once_with(job)
+        web.ops.advance_queue.assert_not_called()
+
     def test_manual_job_stays_manual(self):
         web = self.make_web({"fixture": dict(phase="confirm_arrival", auto_mode=False)})
         web._run_auto_jobs()

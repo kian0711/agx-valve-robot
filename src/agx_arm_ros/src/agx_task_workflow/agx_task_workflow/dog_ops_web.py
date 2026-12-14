@@ -30,6 +30,10 @@ class DogOpsWeb:
             self.boot_home = BootHome(self)
             threading.Thread(target=self.boot_home.run, name='arm-boot-home', daemon=True).start()
 
+    def request_worker_stop(self):
+        """Wake both scheduler loops. This does not cancel in-flight commands."""
+        self._worker_stop.set()
+
     def _check_auto_arrival(self, job):
         point_id = job['profile']['points'][job['point_index']]['waypoint_id']
         state = self.bridge.chassis_state()
@@ -77,6 +81,8 @@ class DogOpsWeb:
             try:
                 if job and job.get('auto_mode'):
                     self._advance_auto_job(job)
+                    if self._worker_stop.is_set():
+                        return
                 self.ops.advance_queue()
             except Exception as exc:
                 _exception_logger.warning('dog_ops_web.DogOpsWeb._run_auto_jobs: exception handled (details omitted)')
