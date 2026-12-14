@@ -6,7 +6,6 @@ from pathlib import Path
 from urllib.parse import parse_qs
 CONFIG=Path('/home/dog/.config/agx/web-login.json')
 PAGE=Path(__file__).with_name('login.html').read_bytes()
-credentials=json.loads(CONFIG.read_text())
 sessions={}; failures={}; lock=threading.Lock(); TTL=43200
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -25,9 +24,12 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:token=''
   with lock:
    now=time.monotonic()
-   valid=sessions.get(token,0)>now
+   deadline=sessions.get(token,0)
+   valid=deadline>now
    if not valid:sessions.pop(token,None)
-  self.reply(204 if valid else 401)
+  # Local consumers share the host monotonic clock. Never extend this session.
+  if not valid:return self.reply(401)
+  self.reply(204,extra=[('X-HRS-Expires-Monotonic',repr(deadline))])
  def do_POST(self):
   if self.path!='/login':return self.reply(404)
   if self.headers.get('Origin')!='http://'+self.headers.get('Host',''):return self.reply(403)
@@ -54,4 +56,6 @@ class Handler(BaseHTTPRequestHandler):
    if len(sessions)>=128:sessions.pop(next(iter(sessions)))
    token=secrets.token_urlsafe(32);sessions[token]=now+TTL
   self.reply(303,extra=[('Location','/studio'),('Set-Cookie','HRSRobotSession='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200')])
-ThreadingHTTPServer(('127.0.0.1',8098),Handler).serve_forever()
+if __name__=='__main__':
+ credentials=json.loads(CONFIG.read_text())
+ ThreadingHTTPServer(('127.0.0.1',8098),Handler).serve_forever()
