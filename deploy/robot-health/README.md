@@ -24,3 +24,5 @@ ROS 日志按原始级别记录，不把任意文本自动解释成厂家故障�
 监测进程以 dog 用户运行。私有目录保持 0700，配置与数据库保持 0600。只有 web-posture.log 沿用 logrotate 的 0640 和 dog 组，Nginx 重新打开日志时可能把所有者改为 www-data。安装器在首次创建及重新安装时都检查该日志，保留现有内容。已有 www-data 所有的日志修正权限需要管理员身份。
 
 单个审计来源丢失或不可读时，记录器保留该来源的读取位置，在状态的 audit_unavailable 中标明原因，继续处理其他来源并按周期重试。数据库不可写仍会触发原有失败处理。若在新日志旁设置了 web-posture.reopen 标记，记录器在 Nginx 以 www-data 接管文件前报告 AwaitingNginxReopen。确认日志已重新打开、旧文件无未处理记录、新文件可读并且状态恢复后，再归档标记。不要删除或截断原日志。
+
+交接标记须保存私有恢复目录 health-repair.* 下 web-posture.pre-reopen 的规范绝对路径。接管后只核对保留文件的元数据。旧文件有内容时报告 PendingPreviousWebLog，路径异常或无法核实时报告 UnverifiedPreviousWebLog。两者均继续采集新日志，须保留标记并人工核对缺口，不能截断旧文件或将旧记录当成新操作。空日志或只有首行片段时，轮转后的游标记录新 inode 与零偏移，待该行完整后再读取。

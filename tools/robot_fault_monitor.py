@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import time
 import uuid
 
@@ -120,6 +121,28 @@ class Health:
             self.store.event("recovered", dict(code=code, message="该监测信号已恢复；未执行任何运动或清错", evidence=clean(evidence)))
             self.store.put("active_faults", self.active)
 
+def previous_web_audit(marker):
+    """Check the retained inode by metadata only, never replay its records."""
+    try:
+        info = marker.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 4096:
+            return "UnverifiedPreviousWebLog"
+        old = Path(marker.read_text(encoding="utf-8").strip())
+        if (not old.is_absolute() or old.name != "web-posture.pre-reopen"
+                or not old.parent.name.startswith("health-repair.")
+                or old.parent.parent != marker.parent.parent.resolve()
+                or not stat.S_ISDIR(old.parent.lstat().st_mode)):
+            return "UnverifiedPreviousWebLog"
+        previous = old.lstat()
+        if not stat.S_ISREG(previous.st_mode):
+            return "UnverifiedPreviousWebLog"
+        if previous.st_size:
+            return "PendingPreviousWebLog"
+    except (OSError, ValueError, RuntimeError):
+        return "UnverifiedPreviousWebLog"
+    return None
+
+
 class JsonTail:
     """Persist offsets, handle truncation/rotation, never import old logs as new commands."""
     def __init__(self, store, path, name):
@@ -127,16 +150,20 @@ class JsonTail:
     def poll(self):
         key = "tail_"+self.name
         saved = self.store.get(key)
+        problem = None
         # Pin the same inode for the cursor and read, including during rotation.
         # Only isolate failures of the input file. Store failures must propagate.
         try:
             with self.path.open("rb") as f:
                 st = os.fstat(f.fileno())
                 # A pre-created log isn't live until nginx has reopened it.
-                if self.name == "web" and self.path.with_suffix(".reopen").exists():
+                marker = self.path.with_suffix(".reopen")
+                if self.name == "web" and (marker.exists() or marker.is_symlink()):
                     import pwd
                     if st.st_uid != pwd.getpwnam("www-data").pw_uid:
                         return "AwaitingNginxReopen"
+                    # Keep reading the new stream even if the old one needs review.
+                    problem = previous_web_audit(marker)
                 if saved is not None:
                     offset = saved[1] if saved[0] == st.st_ino and saved[1] <= st.st_size else 0
                     f.seek(offset)
@@ -145,13 +172,16 @@ class JsonTail:
             return type(exc).__name__
         if saved is None:
             self.store.put(key, [st.st_ino, st.st_size])
-            return
+            return problem
         complete = raw.rfind(b"\n")+1
         if not complete:
             if len(raw) == 65536:
                 self.store.event("log_gap", {"source": self.name, "message": "跳过超长日志行"})
                 self.store.put(key, [st.st_ino, offset+len(raw)])
-            return
+            elif saved != [st.st_ino, offset]:
+                # Commit rotation/truncation without consuming an incomplete line.
+                self.store.put(key, [st.st_ino, offset])
+            return problem
         for line in raw[:complete].replace(b"\x00", b"").splitlines():
             try:
                 r = json.loads(line)
@@ -162,6 +192,7 @@ class JsonTail:
             if r.get("cmd") == "posture" or (r.get("event") == "chassis_http_request" and r.get("posture") in ("stand","sit")) or r.get("event") in ("trigger", "accepted", "unconfirmed_or_rejected"):
                 self.store.event("posture_request", {"source": self.name, "record": r, "physical_verified": False})
         self.store.put(key, [st.st_ino, offset+complete])
+        return problem
 
 class Monitor:
     def __init__(self, config):

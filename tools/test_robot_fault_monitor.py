@@ -53,20 +53,53 @@ class EvidenceTests(unittest.TestCase):
         tail.poll();self.assertEqual(self.s.recent()[0]["data"]["record"]["posture"],"stand")
     def test_prepared_log_not_live_until_nginx_reopens(self):
         from types import SimpleNamespace
-        p = Path(self.t.name)/"web-posture.log"
+        p = Path(self.t.name)/"robot-health"/"web-posture.log"
+        p.parent.mkdir()
         p.touch()
         tail = JsonTail(self.s,p,"web")
         tail.poll()
         saved = self.s.get("tail_web")
-        p.rename(p.with_suffix(".old"))
-        p.write_text('{"cmd":"posture"}\n')
-        p.with_suffix(".reopen").touch()
+        old = Path(self.t.name)/"health-repair.fixture"/"web-posture.pre-reopen"
+        old.parent.mkdir()
+        p.rename(old)
+        p.touch()
+        p.with_suffix(".reopen").write_text(str(old))
         with patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=os.geteuid()+1)):
             self.assertEqual(tail.poll(), "AwaitingNginxReopen")
         self.assertEqual(self.s.get("tail_web"),saved)
         with patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=os.geteuid())):
             self.assertIsNone(tail.poll())
-        self.assertEqual(self.s.recent()[0]["kind"],"posture_request")
+            self.assertEqual(self.s.get("tail_web"), [p.stat().st_ino, 0])
+            with patch.object(self.s, "put") as put:
+                self.assertIsNone(tail.poll())
+                put.assert_not_called()
+            old.write_text("unprocessed")
+            p.write_text('{"cmd":"posture"}\n')
+            self.assertEqual(tail.poll(), "PendingPreviousWebLog")
+            self.assertEqual(tail.poll(), "PendingPreviousWebLog")
+            self.assertEqual(old.read_text(), "unprocessed")
+            self.assertEqual(sum(e["kind"] == "posture_request" for e in self.s.recent()), 1)
+            old.rename(old.with_suffix(".aside"))
+            self.assertEqual(tail.poll(), "UnverifiedPreviousWebLog")
+            old.symlink_to(p)
+            self.assertEqual(tail.poll(), "UnverifiedPreviousWebLog")
+            p.with_suffix(".reopen").write_bytes(b"\xff")
+            self.assertEqual(tail.poll(), "UnverifiedPreviousWebLog")
+
+    def test_partial_first_line_survives_rotation_and_restart(self):
+        p = Path(self.t.name)/"backend.log"
+        p.write_text("history\n")
+        tail = JsonTail(self.s, p, "backend")
+        tail.poll()
+        p.rename(p.with_suffix(".old"))
+        p.write_text('{"cmd":')
+        tail.poll()
+        self.assertEqual(self.s.get("tail_backend"), [p.stat().st_ino, 0])
+        with p.open("a") as f:
+            f.write('"posture"}\n')
+        JsonTail(self.s, p, "backend").poll()
+        self.assertEqual(self.s.get("tail_backend"), [p.stat().st_ino, p.stat().st_size])
+        self.assertEqual(self.s.recent()[0]["kind"], "posture_request")
 
     def test_secrets_nonfinite_and_text_are_sanitized(self):
         s=clean({"password":"hidden","msg":"Bearer token=hidden","x":float("nan")})
