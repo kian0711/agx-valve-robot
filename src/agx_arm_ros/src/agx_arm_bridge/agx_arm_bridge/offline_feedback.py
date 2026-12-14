@@ -114,6 +114,9 @@ class Observation:
 class Standstill:
     """Mirror ContinuousJog windows, counting distinct measured timestamps only."""
 
+    MAX_SAMPLES = 2048
+    TIMEOUT_MS = 1500
+
     def __init__(self, stop_id, start):
         self.id = stop_id
         self.start = start
@@ -128,7 +131,7 @@ class Standstill:
                         for axis in zip(*(s[1] for s in samples))))
 
     def observe(self, now, obs, gripper):
-        if now - self.start > 1500 * MS:
+        if now - self.start > self.TIMEOUT_MS * MS:
             self.unknown = True
         if self.unknown:
             return False
@@ -151,6 +154,10 @@ class Standstill:
         if self.samples and obs.joints_ns - self.samples[-1][0] >= 200 * MS:
             self.samples.clear()
         if not self.samples or obs.joints_ns > self.samples[-1][0]:
+            # Never evict unstable evidence to make a window appear stable.
+            if len(self.samples) >= self.MAX_SAMPLES:
+                self.unknown = True
+                return False
             self.samples.append((obs.joints_ns, tuple(obs.position), max(map(abs, obs.velocity))))
         quiet = [s for s in self.samples if s[0] >= now - 400 * MS]
         return ((self.stable(quiet, 4, 300) and all(s[2] < .01 for s in quiet))
