@@ -238,8 +238,7 @@ class VisionAdapter:
         self._emit(now)
         return True
 
-    def stable_xyz(self, request_id):
-        """Bounded read. Never perform a TF transform or a controller action."""
+    def _query(self, request_id):
         now = self.tick()
         reason = self._reason if _id(request_id) else "invalid_request_id"
         result = None
@@ -250,6 +249,16 @@ class VisionAdapter:
                 reason = "invalid_xyz"
             if result and not all(_number(result[k]) for k in ("x", "y", "z")):
                 result, reason = None, "invalid_xyz"
+        return now, result, reason
+
+    def query_window(self):
+        """Legacy Trigger view of the same validated window, including diagnostics."""
+        _, result, reason = self._query("trigger")
+        return result, reason
+
+    def stable_xyz(self, request_id):
+        """Bounded read. Never perform a TF transform or a controller action."""
+        now, result, reason = self._query(request_id)
         return dict(header=self._header(now, result is not None),
                     frame_id=self.camera_frame, reason=reason or "",
                     xyz_m=[result[k] for k in ("x", "y", "z")] if result else [0.0] * 3,
