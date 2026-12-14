@@ -27,6 +27,14 @@ class DisplayTests(unittest.TestCase):
         self.assertEqual(deploy.origins(env, ['192.168.30.10', '192.168.30.12', '127.0.0.1']), [ORIGIN])
         self.assertEqual(deploy.origins({}, ['192.168.30.10']), [])
 
+    def test_pin_is_local_and_readonly(self):
+        self.assertEqual(deploy.origins({}, ['192.168.30.10'], ORIGIN), [ORIGIN])
+        self.assertFalse(deploy.origins({}, ['192.168.30.11'], ORIGIN))
+        self.assertFalse(deploy.origins({}, ['127.0.0.1'], 'http://127.0.0.1'))
+        deploy.apply(ORIGIN, BASE, 'candidate', self.directory, display_only=True)
+        self.assertIn('AGX_TASK_DISPLAY_ONLY_ORIGIN=' + ORIGIN, self.drop.read_text())
+        self.assertNotIn('AGX_PUBLIC_WEB_ORIGINS', self.drop.read_text())
+
     def test_restricted_routes(self):
         template = deploy.TEMPLATE.read_text()
         result = deploy.render(BASE, template, ORIGIN)

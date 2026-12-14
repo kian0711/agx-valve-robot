@@ -36,11 +36,16 @@ def admin(*args):
     return command('sudo', '-n', *args)
 
 
-def origins(env, addresses):
+def origins(env, addresses, display_only=None):
     allowed = env.get('AGX_PUBLIC_WEB_ORIGINS', '').split(',')
+    if display_only is not None:
+        allowed = [display_only]
     return sorted({'http://' + str(ipaddress.IPv4Address(ip)) for ip in addresses
                    if 'http://' + ip in allowed and ipaddress.IPv4Address(ip).is_private
-                   and not ipaddress.IPv4Address(ip).is_loopback})
+                   and not ipaddress.IPv4Address(ip).is_loopback
+                   and not ipaddress.IPv4Address(ip).is_link_local
+                   and not ipaddress.IPv4Address(ip).is_reserved
+                   and not ipaddress.IPv4Address(ip).is_unspecified})
 
 
 def render(site, snippet, origin):
@@ -131,8 +136,10 @@ def verify_listener(origin):
     require(denied('127.0.0.1', PORT, ROUTES[0], origin), 'Display login gate failed')
 
 
-def apply(origin, original, candidate, directory):
+def apply(origin, original, candidate, directory, *, display_only=False):
     settings = f'[Service]\nEnvironment=AGX_TASK_DISPLAY_ORIGIN={origin}\nEnvironment=AGX_TASK_DISPLAY_PORT={PORT}\n'
+    if display_only:
+        settings += f'Environment=AGX_TASK_DISPLAY_ONLY_ORIGIN={origin}\n'
     prior, staged = directory / 'original', directory / 'candidate'
     prior.write_text(original)
     staged.write_text(candidate)
@@ -178,13 +185,18 @@ def apply(origin, original, candidate, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--origin')
+    parser.add_argument('--display-only', action='store_true',
+                        help='Pin --origin on a local LAN interface for task viewing only')
     parser.add_argument('--apply', action='store_true', help='Staffed maintenance only. Ends browser sessions.')
     args = parser.parse_args()
     assert_lease()
     command('python3', str(ROOT / 'tools/check_workspace.py'))
     require(not inventory()[1], 'Runtime drift')
     env = web_environment()
-    choices = origins(env, re.findall(r' inet ([0-9.]+)/', command('ip', '-o', '-4', 'addr', 'show', 'scope', 'global')))
+    if args.display_only and not args.origin:
+        parser.error('--display-only requires --origin')
+    addresses = re.findall(r' inet ([0-9.]+)/', command('ip', '-o', '-4', 'addr', 'show', 'scope', 'global'))
+    choices = origins(env, addresses, args.origin if args.display_only else None)
     require(choices, 'No configured local origin')
     if args.apply and not args.origin and sys.stdin.isatty():
         print('Choose one configured origin:', *choices)
@@ -213,7 +225,7 @@ def main():
             subprocess.run(['sudo', '-v'], check=True)
         else:
             command('sudo', '-n', '-v')
-        apply(args.origin, original, candidate, directory)
+        apply(args.origin, original, candidate, directory, display_only=args.display_only)
         print('Anonymous checks passed. Verify signed-in and expired sessions in Studio.')
     else:
         print('Preflight only. No service changes.')

@@ -1,5 +1,6 @@
 """Optional task-only Studio page and listener sharing a single login policy."""
 import inspect
+import ipaddress
 import logging
 
 from .gateway_login_v1 import GatewayLogin
@@ -7,6 +8,26 @@ from .studio_display_v1 import StudioDisplay
 from .task_display_host_v1 import TaskDisplayHost
 
 _LOG = logging.getLogger(__name__)
+
+
+class _DisplayOnly:
+    """A single deployment-pinned LAN origin. Never mutate Web control policy."""
+
+    def __init__(self, parent, origin):
+        host = ipaddress.IPv4Address(origin.removeprefix("http://"))
+        if (origin != f"http://{host}" or not host.is_private or host.is_loopback
+                or host.is_link_local or host.is_unspecified or host.is_reserved):
+            raise ValueError("explicit LAN display origin required")
+        self._parent = parent
+        self.allowed_origins = self.public_origins = (origin,)
+
+    @property
+    def require_login(self):
+        return self._parent.require_login
+
+    def origin_allowed(self, headers, *, required=False):
+        value = headers.get("Origin")
+        return value in self.allowed_origins if value is not None else not required
 
 
 class TaskDisplayBinding:
@@ -19,6 +40,10 @@ class TaskDisplayBinding:
                 or int(port) in (*reserved_ports, 8098)):
             raise ValueError("dedicated display port required")
         self.port = int(port)
+        if "AGX_TASK_DISPLAY_ONLY_ORIGIN" in environment:
+            if environment["AGX_TASK_DISPLAY_ONLY_ORIGIN"] != origin:
+                raise ValueError("mismatched display origin")
+            security = _DisplayOnly(security, origin)
         self.login = GatewayLogin(security, origin, {"task"})
         # Resolve the optional imports before the host constructs its one
         # workflow owner. Never retry construction after a worker may exist.

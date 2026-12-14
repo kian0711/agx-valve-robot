@@ -162,3 +162,31 @@ def test_shutdown_signals_workers_before_executor_teardown(tmp_path, version):
     node.arm.destroy_node.assert_called_once_with()
     node.destroy_node.assert_called_once_with()
     ros.shutdown.assert_called_once_with()
+
+
+def test_display_only_policy_is_not_control_policy():
+    from email.message import Message
+    origin = "http://192.168.30.10"
+    security = SimpleNamespace(require_login=False, public_origins=(ORIGIN,), allowed_origins=(ORIGIN,))
+    config = dict(CONFIG, AGX_TASK_DISPLAY_ORIGIN=origin, AGX_TASK_DISPLAY_ONLY_ORIGIN=origin)
+    binding = TaskDisplayBinding(security, DogOpsWeb, config, (8082, 8083))
+    assert security.public_origins == security.allowed_origins == (ORIGIN,)
+    assert binding.login.modules == {"task"}
+    headers = Message()
+    headers["Host"] = origin[7:]
+    headers["Origin"] = origin
+    assert binding._page._allowed(headers)
+    headers.replace_header("Origin", ORIGIN)
+    assert not binding._page._allowed(headers)
+    security.require_login = True
+    assert binding.login._security.require_login is True
+    with pytest.raises(ValueError):
+        TaskDisplayBinding(security, DogOpsWeb, config, (8082, 8083))
+
+
+@pytest.mark.parametrize("origin", ["http://127.0.0.1", "http://8.8.8.8", "http://0.0.0.0",
+                                    "http://192.168.30.1:8083", "https://else.invalid"])
+def test_invalid_display_pin(origin):
+    config = dict(CONFIG, AGX_TASK_DISPLAY_ORIGIN=origin, AGX_TASK_DISPLAY_ONLY_ORIGIN=origin)
+    with pytest.raises(ValueError):
+        TaskDisplayBinding(SimpleNamespace(require_login=False), DogOpsWeb, config, (8082, 8083))
