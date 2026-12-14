@@ -68,13 +68,26 @@ def _circumference_support(edge_band: np.ndarray, cx: float, cy: float,
     return coverage, support
 
 
-def _handwheel_structure(image, cx, cy, radius, features=None):
-    """Current installation: dark spoked handwheel on a red valve body.
+def _metallic_hub(image, x, y):
+    patch = image[max(0, y - 2):y + 3, max(0, x - 2):x + 3]
+    if not patch.size:
+        return False
+    hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+    metallic = ((s < 70) | ((h >= 10) & (h <= 45))) & (v > 90)
+    return metallic.mean() >= 0.6
 
-    Geometry alone is not a valve classifier. Require the scene's material
-    cues and separated openings; an unrecognized wheel returns no target.
-    No fixed image coordinates are used (the eye-in-hand camera moves).
-    """
+
+def _handwheel_structure(image, cx, cy, radius, features=None, hub_cache=None):
+    """Require a metallic hub, dark spoked wheel and red valve body."""
+    # The 5x5 patch depends only on the integer centre, not the radius.
+    center = (int(cx), int(cy))
+    if hub_cache is None:
+        hub_cache = {}
+    if center not in hub_cache:
+        hub_cache[center] = _metallic_hub(image, *center)
+    if not hub_cache[center]:
+        return False
     if features is None:
         red = _red_mask(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
@@ -86,26 +99,103 @@ def _handwheel_structure(image, cx, cy, radius, features=None):
         scaled = radii * radius
         x = np.rint(cx + scaled * _WHEEL_COS).astype(int)
         y = np.rint(cy + scaled * _WHEEL_SIN).astype(int)
-        valid=(x>=0)&(x<image.shape[1])&(y>=0)&(y<image.shape[0])
-        if not valid.all() and not partial:return None
-        if partial and valid.mean()<.7:return None
-        return np.where(valid,field[np.clip(y,0,image.shape[0]-1),np.clip(x,0,image.shape[1]-1)],0)
+        h, w = field.shape
+        valid = (x >= 0) & (x < w) & (y >= 0) & (y < h)
+        if valid.all():
+            return field[y, x]
+        if not partial or valid.mean() < 0.7:
+            return None
+        return np.where(valid, field[y.clip(0, h - 1), x.clip(0, w - 1)], 0)
 
-    interior = sample(red, _INTERIOR_RADII)
-    outer = sample(red, _OUTER_RADII, partial=True)
-    rim = sample(gray, _RIM_RADII)
     hub = sample(gray, _HUB_RADII)
-    if any(v is None for v in (interior,outer,rim,hub)):return False
-    hub_color=cv2.cvtColor(image[max(0,int(cy)-2):int(cy)+3,max(0,int(cx)-2):int(cx)+3],cv2.COLOR_BGR2HSV)
-    metallic=((hub_color[:,:,1]<70)|((hub_color[:,:,0]>=10)&(hub_color[:,:,0]<=45)))&(hub_color[:,:,2]>90)
-    if metallic.mean()<.6:return False
-    if interior.mean()<.15 or outer.mean()<.06 or (rim<110).mean()<.45 or hub.mean()<150 or (hub>190).mean()<.25:return False
+    if hub is None or hub.mean() < 150 or (hub > 190).mean() < 0.25:
+        return False
+    interior = sample(red, _INTERIOR_RADII)
+    if interior is None or interior.mean() < 0.15:
+        return False
+    outer = sample(red, _OUTER_RADII, partial=True)
+    if outer is None or outer.mean() < 0.06:
+        return False
+    rim = sample(gray, _RIM_RADII)
+    if rim is None or (rim < 110).mean() < 0.45:
+        return False
     # Distinct red openings through the wheel must alternate with dark spokes.
     holes=interior.mean(axis=0)>.45
     # Reject tiny noise runs, then count circular groups.
     holes=holes & (np.roll(holes,1)|np.roll(holes,-1))
     groups=int(np.sum(holes & ~np.roll(holes,1)))
     return 2<=groups<=6 and .15<holes.mean()<.8
+
+
+# Same search grid as the scalar loop, including the original centre.
+_REFINEMENT_GRID = np.array([
+    (dx, dy, dr)
+    for dx in (-1, -0.5, 0, 0.5, 1)
+    for dy in (-1, -0.5, 0, 0.5, 1)
+    for dr in (-0.5, 0, 0.5)
+])
+
+
+def _batch_support(edge_band, circles):
+    """Evaluate at most 75 circles, excluding off-image samples from support."""
+    h, w = edge_band.shape
+    cx, cy, radius = circles.T[..., None]
+    xs = np.rint(cx + radius * _EDGE_COS).astype(np.intp)
+    ys = np.rint(cy + radius * _EDGE_SIN).astype(np.intp)
+    visible = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
+    xs.clip(0, w - 1, out=xs)
+    ys.clip(0, h - 1, out=ys)
+    count = visible.sum(axis=1)
+    hits = (visible & (edge_band[ys, xs] > 0)).sum(axis=1)
+    return count / visible.shape[1], hits / np.maximum(count, 1)
+
+
+def _refine_circle(image, features, edge_band, circle, min_radius, max_radius,
+                   min_score, hub_cache):
+    delta = min(8.0, max(2.0, float(circle[2]) * 0.1))
+    offsets = _REFINEMENT_GRID * delta
+    circles = offsets + circle
+    valid = (circles[:, 2] >= min_radius) & (circles[:, 2] <= max_radius)
+    circles = circles[valid]
+    coverage, support = _batch_support(edge_band, circles)
+    indices = np.flatnonzero((coverage >= 0.9) & (support >= min_score))
+    # Rank before checking material. First passing tuple equals the old max(),
+    # including distance and coordinate tie breaks.
+    penalty = -(offsets[valid] ** 2).sum(axis=1)
+    ranked = [(float(support[i]), float(penalty[i]), *circles[i]) for i in indices]
+    for candidate in sorted(ranked, reverse=True):
+        if _handwheel_structure(image, *candidate[2:], features, hub_cache):
+            return candidate
+    return None
+
+
+def _evaluate_circle(image, features, edge_band, circle, min_radius, max_radius,
+                     min_score, refinement_cache, hub_cache, coverage, support):
+    cx, cy, radius = circle
+    if coverage < 0.9 or support < max(0.5, min_score - 0.15):
+        return None
+    if support < min_score or not _handwheel_structure(
+            image, cx, cy, radius, features, hub_cache):
+        red, _ = features
+        height, width = red.shape
+        x0, y0 = max(0, int(cx - radius)), max(0, int(cy - radius))
+        x1, y1 = min(width, int(cx + radius) + 1), min(height, int(cy + radius) + 1)
+        if red[y0:y1, x0:x1].mean() < 0.08:
+            return None
+        # Preserve the original 0.1 px refinement key independently of exact hits.
+        key = tuple(round(float(value), 1) for value in circle)
+        if key not in refinement_cache:
+            refinement_cache[key] = _refine_circle(
+                image, features, edge_band, circle, min_radius, max_radius,
+                min_score, hub_cache)
+        best = refinement_cache[key]
+        if best is None:
+            return None
+        support, _, cx, cy, radius = best
+    r = int(round(radius))
+    box = _clip_box(int(round(cx)) - r, int(round(cy)) - r,
+                    2 * r, 2 * r, image.shape)
+    return ValveDetection(*box, support)
 
 
 def detect_valves(image: np.ndarray, min_radius: int = 35,
@@ -137,7 +227,11 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
     features = (red, gray)
     edges = cv2.Canny(blurred, 70, 160)
     edge_band = cv2.dilate(edges, np.ones((13, 13), dtype=np.uint8))
+    # All caches are local to this frame and crop. Reuse computations across
+    # vote levels, but never merge entries in a vote's ambiguity count.
+    candidate_cache = {}
     refinement_cache = {}
+    hub_cache = {}
     for votes in range(70, 24, -5):
         circles = cv2.HoughCircles(
             blurred, cv2.HOUGH_GRADIENT, dp=1.2,
@@ -147,51 +241,19 @@ def detect_valves(image: np.ndarray, min_radius: int = 35,
         )
         if circles is None:
             continue
-        accepted = []
-        for cx, cy, radius in circles[0]:
-            coverage, support = _circumference_support(edge_band, cx, cy, radius)
-            if coverage < 0.9 or support < max(0.5, min_score - 0.15):
-                continue
-            if support < min_score or not _handwheel_structure(image, cx, cy, radius, features):
-                # Hough centers can drift several pixels on thick, reflective
-                # rims. Refine locally without weakening material/spoke gates.
-                delta = min(8.0, max(2.0, float(radius) * 0.1))
-                # A motor-only region has no red body/openings. Avoid an
-                # expensive local search there, including on repeated votes.
-                x0,y0=max(0,int(cx-radius)),max(0,int(cy-radius))
-                x1,y1=min(width,int(cx+radius)+1),min(height,int(cy+radius)+1)
-                if red[y0:y1,x0:x1].mean() < 0.08:
-                    continue
-                key = (round(float(cx),1),round(float(cy),1),round(float(radius),1))
-                if key in refinement_cache:
-                    best = refinement_cache[key]
-                    if best is None:
-                        continue
-                    support, _, cx, cy, radius = best
-                    r = int(round(radius))
-                    x,y,w,h = _clip_box(int(round(cx))-r,int(round(cy))-r,2*r,2*r,image.shape)
-                    accepted.append(ValveDetection(x,y,w,h,support))
-                    continue
-                refined = []
-                for dx in (-delta, -delta/2, 0, delta/2, delta):
-                    for dy in (-delta, -delta/2, 0, delta/2, delta):
-                        for dr in (-delta/2, 0, delta/2):
-                            nx, ny, nr = float(cx)+dx, float(cy)+dy, float(radius)+dr
-                            if not min_radius <= nr <= max_radius:
-                                continue
-                            cov, sup = _circumference_support(edge_band, nx, ny, nr)
-                            if cov >= 0.9 and sup >= min_score and _handwheel_structure(image, nx, ny, nr, features):
-                                refined.append((sup, -(dx*dx+dy*dy+dr*dr), nx, ny, nr))
-                refinement_cache[key] = max(refined) if refined else None
-                if not refined:
-                    continue
-                support, _, cx, cy, radius = refinement_cache[key]
-            r = int(round(radius))
-            x, y, w, h = _clip_box(
-                int(round(cx)) - r, int(round(cy)) - r,
-                2 * r, 2 * r, image.shape,
-            )
-            accepted.append(ValveDetection(x, y, w, h, support))
+        keys = [tuple(raw) for raw in circles[0]]
+        pending = list(dict.fromkeys(key for key in keys if key not in candidate_cache))
+        for start in range(0, len(pending), len(_REFINEMENT_GRID)):
+            batch = pending[start:start + len(_REFINEMENT_GRID)]
+            if len(batch) == 1:
+                scores = [_circumference_support(edge_band, *batch[0])]
+            else:
+                scores = zip(*_batch_support(edge_band, np.asarray(batch, dtype=float)))
+            for circle, (coverage, support) in zip(batch, scores):
+                candidate_cache[circle] = _evaluate_circle(
+                    image, features, edge_band, circle, min_radius, max_radius,
+                    min_score, refinement_cache, hub_cache, coverage, float(support))
+        accepted = [candidate_cache[key] for key in keys if candidate_cache[key] is not None]
         if len(accepted) == 1:
             return accepted
         if len(accepted) > 1:
