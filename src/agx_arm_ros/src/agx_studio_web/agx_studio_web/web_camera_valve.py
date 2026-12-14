@@ -109,7 +109,7 @@ class StudioHTTPServer(ThreadingHTTPServer):
 
 
 class ValveWebNode(Node):
-    def __init__(self):
+    def __init__(self, *, demand_media=False):
         require_managed_web()
         super().__init__('valve_web')
         self.mode = load_ros_mode(self.get_logger(), strict=False)
@@ -136,6 +136,10 @@ class ValveWebNode(Node):
         self.diagnostics = Diagnostics(self.security, lambda: {
             name: parameter.value for name, parameter in self.get_parameters_by_prefix('').items()})
         self.bridge = CvBridge()
+        self.media = None
+        if demand_media:
+            from agx_studio_web.camera_media import CameraMedia
+            self.media = CameraMedia(self.bridge)
         self.xyz_client = self.create_client(Trigger, '/valve_detector/get_xyz_3s')
         self.arm = WebArm()
         self.arm_coordinates = CameraArmCoordinates(self, self.arm)
@@ -182,7 +186,11 @@ class ValveWebNode(Node):
         self.get_logger().info(f'AGX web mode={self.mode.mode} http={self.bind_address}:{self.port} control={self.bind_address}:{self.control_port} arm_backend={type(self.arm).__module__}.{type(self.arm).__name__}')
 
     def _image(self, msg, name):
-        if not self._preview_budget.admit(name, time.monotonic()):
+        received_at = time.monotonic()
+        if not self._preview_budget.admit(name, received_at):
+            return
+        if self.media is not None:
+            self.media.put(name, msg, received_at)
             return
         try:
             image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
@@ -333,10 +341,16 @@ class ValveWebNode(Node):
     def capture_photo(self, data):
         source=data.get('source','valve')
         if source not in ('valve','color'): raise ValueError('照片来源无效')
-        with self._lock:
-            jpeg=self._frames[source]
-            frame_at=self._photo_frames_at[source]
-            result=self._result
+        if self.media is not None:
+            from agx_studio_web.camera_http import read_frame
+            jpeg, frame_at = read_frame(self.media, source)
+            with self._lock:
+                result = self._result
+        else:
+            with self._lock:
+                jpeg = self._frames[source]
+                frame_at = self._photo_frames_at[source]
+                result = self._result
         if not jpeg: raise ValueError('当前没有可用画面，请先启动相机和识别')
         topic=str(self.get_parameter('annotated_topic' if source=='valve' else 'color_topic').value)
         photo=self.photos.capture(jpeg,source,time.monotonic()-frame_at,
@@ -554,6 +568,9 @@ class ValveWebNode(Node):
                     self._json({'ok': True, **node.arm_coordinates.correction.snapshot()}); return
                 if path in ('/frame/color.jpg', '/frame/valve.jpg'):
                     name = 'color' if path == '/frame/color.jpg' else 'valve'
+                    if node.media is not None:
+                        from agx_studio_web.camera_http import send_frame
+                        return send_frame(self, node, name)
                     with node._lock: raw = (node._live_color if name == 'color' and 'live=' in self.path else node._frames[name])
                     if not raw:
                         self.send_error(503, 'Camera frame unavailable'); return
@@ -625,6 +642,9 @@ class ValveWebNode(Node):
                     self._json({'ok': ok, 'message': message}); return
                 streams = {'/stream/color.mjpg': 'color', '/stream/valve.mjpg': 'valve'}
                 if path in streams:
+                    if node.media is not None:
+                        from agx_studio_web.camera_http import send_frame
+                        return send_frame(self, node, streams[path], multipart=True)
                     self.send_response(200); self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=frame')
                     self.send_header('Cache-Control', 'no-cache'); self.end_headers()
                     try:
