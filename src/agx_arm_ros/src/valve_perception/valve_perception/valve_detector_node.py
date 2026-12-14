@@ -4,6 +4,7 @@ _exception_logger = _exception_logging.getLogger('valve_detector.valve_detector_
 _safety_logger = _exception_logging.getLogger("valve_detector.safety." + __name__)
 
 import json
+import os
 import time
 from agx_studio_common.frame_budget import FrameBudget
 from agx_studio_common.mode import load_ros_mode
@@ -82,6 +83,14 @@ class ValveDetectorNode(Node):
         self.detection_pub = self.create_publisher(detection_type, detections_topic, 10)
         self.json_pub = self.create_publisher(String, json_topic, 10)
         self.annotated_pub = self.create_publisher(Image, annotated_topic, 10)
+        self.async_camera = None
+        mode = os.environ.get('AGX_VISION_MODE', 'sync')
+        if mode != 'sync':
+            from .async_camera import AsyncCamera
+            self.async_camera = AsyncCamera(self, mode)
+            self.async_camera.connect()
+            self.get_logger().info('Vision mode: ' + mode)
+            return
         self.image_sub = self.create_subscription(Image, image_topic, self._image_callback, 1)
         self.depth_sub = self.create_subscription(Image, depth_topic, self._depth_callback, 10)
         self.camera_info_sub = self.create_subscription(
@@ -236,6 +245,8 @@ def main(args=None):
         _exception_logger.warning('valve_detector_node.main: exception handled (details omitted)')
         pass
     finally:
+        if node.async_camera is not None:
+            node.async_camera.close()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
