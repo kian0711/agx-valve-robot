@@ -321,6 +321,20 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(r['error_code'],'SIM-STALL')
         self.assertTrue(self.server.fleet.logs_page({'kind':['error'],'q':['堵转']})['items'])
 
+    def test_observation_requires_admin_and_explicit_identity(self):
+        viewer,_,_=self.authenticated('viewer')
+        admin,_,_=self.authenticated()
+        route='/api/observer'
+        self.assertEqual(self.request('GET','/api/catalog')[0],401)
+        catalog=json.loads(self.request('GET','/api/catalog',headers=viewer)[1])
+        self.assertEqual(len(catalog['commands']),18)
+        self.assertIn('DANCE2',catalog['preview'])
+        self.assertNotIn('TEAR',catalog['preview'])
+        self.assertEqual(self.request('GET','/api/frames?id=bumi-01',headers=viewer)[0],403)
+        self.assertEqual(self.request('POST',route,{'id':'bumi-01','operation':'connect'},viewer)[0],403)
+        self.assertEqual(self.request('POST',route,{'id':'bumi-01','operation':'connect'},admin)[0],409)
+        self.assertFalse(self.server.fleet.links.links)
+
     def test_csrf_origin_and_logout(self):
         headers, _, _ = self.authenticated()
         self.assertEqual(self.request('POST','/api/command',step(),{**headers,'X-Fleet-Token':'wrong'})[0],403)

@@ -182,6 +182,7 @@ class Maintenance:
                 for r in data['devices']:
                     self.fleet.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (r['id'], json.dumps(inventory.profile(r), ensure_ascii=False)))
                 self.fleet.db.execute("INSERT OR REPLACE INTO workspace_meta VALUES('site',?)", (json.dumps(data['site'], ensure_ascii=False),))
+            self.fleet.links.close()
             for r in data['devices']:
                 self.fleet.robots[r['id']].update(inventory.profile(r))
             self.plans.clear()

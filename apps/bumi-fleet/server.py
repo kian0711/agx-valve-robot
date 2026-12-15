@@ -20,9 +20,11 @@ from maintenance import Maintenance, MaintenanceError
 from runtime import DataDirectoryLock, protect_existing_database
 from product import PRODUCT_VERSION
 from requests_log import RequestLog, RequestError
+from links import LinkPool
+from sdk_catalog import catalog, PREVIEW
 
 ROOT = Path(__file__).resolve().parent
-ACTIONS = {"CHEER": "欢呼", "SWING": "摆动", "SHAKE": "摇摆", "DANCE": "舞蹈", "PLAYTEACH": "示教回放", "WALK": "移动", "STOP": "停止移动"}
+ACTIONS = {**PREVIEW, 'WALK':'移动','STOP':'停止移动'}
 
 
 def now():
@@ -64,6 +66,7 @@ class Fleet(Controls):
                                 "mode": "待机", "owner": None, "owner_kind": None, "owner_label": "未占用", "until": 0, "alarm": "", "source": "模拟"}
             self.robots[rid].update(inventory.profile(self.robots[rid]), charging=False, connecting=False,
                                     last_seen=now(), started=0)
+        self.links=LinkPool()
         self.initialize_controls()
         self.run = None
         self.worker = threading.Thread(target=self._tick, daemon=True)
@@ -74,6 +77,7 @@ class Fleet(Controls):
         self.shutdown.set()
         self.worker.join(timeout=2)
         with self.lock:
+            self.links.close()
             self.db.close()
 
     def log(self, kind, message):
@@ -86,6 +90,7 @@ class Fleet(Controls):
             robots = [{k: v for k, v in r.items() if k not in ("until", "started")} for r in self.robots.values()]
             for view in robots:
                 robot = self.robots[view['id']]
+                view['link']=self.links.snapshot(robot)
                 view['connection'] = ('连接中' if robot['connecting'] else '离线' if not robot['online']
                                       else '故障' if robot['alarm'] else '在线')
                 view['error_code'] = inventory.FAULTS.get(robot['alarm'], 'SIM-LOW' if robot['battery'] < 20 else '')
@@ -353,6 +358,7 @@ class Fleet(Controls):
             changed_online = online != r["online"]
             r.update(space_ok=space,charging=charging, connecting=connecting)
             r.update(name=name.strip(), ip=ip.strip(), online=online, battery=battery, alarm=alarm)
+            self.links.snapshot(r)
             if changed_online:
                 r.update(mode="待机" if online else "离线", until=0)
                 if r["owner_kind"] == "manual":
@@ -498,6 +504,23 @@ def create_server(port, db_path):
                 user = accounts.session(self.sid())
                 if path == '/api/session':
                     return self.respond(200, {k: user[k] for k in ('name', 'role', 'token')})
+                if path == '/api/catalog':
+                    return self.respond(200,catalog())
+                if path == '/api/frames':
+                    if user['role']!='admin':
+                        raise AuthError('仅管理员可读取原始采样',403)
+                    rid=parse_qs(urlsplit(self.path).query).get('id',[''])[0]
+                    with fleet.lock:
+                        if rid not in fleet.robots:
+                            raise FleetError('设备不存在',404)
+                        fleet.links.snapshot(fleet.robots[rid])
+                        link=fleet.links.links.get(rid)
+                        if not link:
+                            raise FleetError('尚未连接观察器',409)
+                        with link.lock:
+                            samples=list(link.frames)
+                        fleet.log('audit',user['name']+' 导出只读采样 '+rid)
+                    return self.respond(200,{'id':rid,'samples':samples})
                 if path == '/api/requests':
                     request_id = parse_qs(urlsplit(self.path).query).get('id', [''])[0]
                     return self.respond(200, request_log.find(user['name'], request_id))
@@ -567,6 +590,26 @@ def create_server(port, db_path):
                     return self.respond(200, {'ok': True})
                 if (path in ('/api/users/create', '/api/users/status', '/api/robots', '/api/site', '/api/inventory', '/api/inventory/check') or path.startswith('/api/maintenance/')) and user['role'] != 'admin':
                     raise AuthError('仅管理员可执行此操作', 403)
+                if path == '/api/observer':
+                    if user['role']!='admin':
+                        raise AuthError('仅管理员可管理只读连接',403)
+                    rid=data.get('id')
+                    with fleet.lock:
+                        if not isinstance(rid,str) or rid not in fleet.robots:
+                            raise FleetError('设备不存在',404)
+                        r=fleet.robots[rid]
+                        if data.get('operation')=='connect':
+                            if data.get('confirmed') is not True or not r['ip'] or (data.get('ip'),data.get('code'))!=(r['ip'],r['code']):
+                                raise FleetError('请重新核对设备编号和地址',409)
+                            inventory.validate(inventory.profile(v) for v in fleet.robots.values())
+                            fleet.links.connect(r)
+                            fleet.log('audit',user['name']+' 启动只读连接 '+rid)
+                        elif data.get('operation')=='disconnect':
+                            fleet.links.disconnect(rid)
+                            fleet.log('audit',user['name']+' 关闭只读连接 '+rid)
+                        else:
+                            raise FleetError('未知连接操作')
+                    return self.respond(200,{'ok':True})
                 if path == '/api/site':
                     return self.respond(200, maintenance.save_site(data, user['name']))
                 if path == '/api/maintenance/restore-preview':

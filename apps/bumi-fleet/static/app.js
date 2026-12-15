@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const actions = {CHEER:'欢呼',SWING:'摆动',SHAKE:'摇摆',DANCE:'舞蹈',PLAYTEACH:'示教回放',STOP:'停止移动'};
+const actions = {STOP:'停止移动'};
 const kinds = {audit:'操作审计',system:'系统',command:'动作',program:'编排',error:'异常',config:'配置'};
 const statuses = {paused:'已暂停',running:'模拟运行中',completed:'模拟计时结束',cancelled:'已取消',failed:'已中止',interrupted:'服务重启中断'};
 const ids = [1,2,3,4,5].map(i => `bumi-0${i}`);
@@ -62,6 +62,7 @@ function page(name) {
   if(name==='settings'&&state)renderSettings();
   if(name==='logs')loadLogs();
   if(name==='maintenance')loadSystem();
+  if(name==='network'&&state)drawNetwork();
   window.scrollTo({top:0});
 }
 $$('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
@@ -87,7 +88,7 @@ function renderRobots() {
     <div>${connected?esc(r.connection):'状态过期'} · ${esc(r.group||'未分组')} · ${r.online&&connected?r.battery+'% '+(r.charging?'充电中':'未充电'):'—'}</div>
     <div>${esc(r.mode)} / ${esc(r.task)} ${r.progress===null?'':r.progress+'%'}</div>
     <div class="result-error">${esc(r.estop?'急停锁定':!r.space_ok?'空间不足':r.alarm||(r.battery<20?'低电量':''))} ${esc(r.error_code)}</div>
-    <div>模拟心跳 ${timeText(r.last_seen)} · DDS 未检测</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
+    <div>模拟心跳 ${timeText(r.last_seen)} · DDS ${connected&&r.link.dds?"有数据":"未确认"}<br>只读链路 ${connected?esc(r.link.state):"过期"} · ${metric(r.link.latency,"ms")} · ${metric(r.link.signal,"dBm")} · ICMP 丢包 ${metric(r.link.icmp_loss,"%")}</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
   const attention=state.robots.filter(r=>!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20).length;
   $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'设备无模拟故障'}`:'连接已断开 · 数据过期';
   updateControls();
@@ -161,7 +162,7 @@ $('#actions').onclick=e=>{
   if(action==='STOP')submit();
   else confirmTargets('模拟动作预览 · '+actions[action],targets,submit,`<p>时长 ${Number($('#duration').value)} 秒，按设备分别校验。</p>`);
 };
-for(const [value,label] of Object.entries(actions))if(value!=='STOP')$('#queued-action').add(new Option(label,value));
+
 $('#enqueue').onclick=()=>{
   const due=$('#due').value, targets=[...selected], action=$('#queued-action').value;
   const payload={targets,action,index:Number($('#teach-index').value),duration:Number($('#duration').value)};
@@ -327,9 +328,9 @@ async function refresh(){
     $('#online-count').innerHTML=online.length+'<small>/ 5 台</small>';
     $('#battery-average').innerHTML=online.length?Math.round(online.reduce((n,r)=>n+r.battery,0)/online.length)+'<small>%</small>':'—';
     $('#busy-count').innerHTML=state.robots.filter(r=>r.online&&(r.owner||r.mode!=='待机')).length+'<small>台</small>';
-    const rs=JSON.stringify(state.robots.map(({last_seen,progress,...r})=>r));if(cardsMode||rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
+    const rs=JSON.stringify(state.robots.map(({last_seen,progress,link,...r})=>r));if(cardsMode||rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
     const ps=JSON.stringify([state.programs,state.history,state.run?.status]);if(ps!==programSignature||!wasConnected){renderPrograms();programSignature=ps;}
-    renderRun();renderRecent();drawQueue();updateControls();
+    renderRun();renderRecent();drawQueue();updateControls();if(currentPage==='network')drawNetwork();
     if(!wasConnected)loadSystem();
     if(detailId&&$('#modal').open)$('#modal-body').innerHTML=deviceBody(detailId);
     if(currentPage==='logs')loadLogs();
@@ -393,7 +394,33 @@ $('#preview-restore').onclick=()=>perform(async()=>{
   });
 });
 
+let library;
+function metric(n,unit=''){return Number.isFinite(n)?esc(n)+unit:'—';}
+function drawNetwork(){
+  $('#observers').innerHTML='<table><thead><tr><th>设备</th><th>观察器 / DDS</th><th>SSH 往返 / 失败率</th><th>ICMP 延迟 / 丢包</th><th>信号</th><th>采样时间 / 序号</th><th>电量 / 模式值</th><th>管理</th></tr></thead><tbody>'+state.robots.map(r=>{
+    const l=r.link, open=l.state!=='未连接';
+    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${metric(l.battery)} / ${metric(l.mode)}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
+  }).join('')+'</tbody></table>';
+  $('#catalog-list').innerHTML='<table><thead><tr><th>指令</th><th>模拟用途</th><th>已连接 SDK 枚举中可见</th></tr></thead><tbody>'+library.commands.map(key=>`<tr><td>${esc(key)}</td><td>${esc(actions[key]||(key==='WALK'?'单台移动':'仅列出'))}</td><td>${state.robots.filter(r=>r.link.commands?.includes(key)).map(r=>esc(r.code)).join('、')||'—'}</td></tr>`).join('')+'</tbody></table>';
+}
+$('#observers').onclick=e=>{
+  const {link,frames}=e.target.dataset;
+  if(frames)return perform(async()=>download(await apiGet('/api/frames?id='+frames),frames+'-samples.json'));
+  if(!link)return;
+  const r=state.robots.find(r=>r.id===link), open=r.link.state!=='未连接';
+  const submit=()=>perform(()=>api('/api/observer',{id:link,ip:r.ip,code:r.code,operation:open?'disconnect':'connect',confirmed:true}));
+  if(open)submit();else confirmTargets('启动只读采集',[link],submit,'<p>将在 '+esc(r.ip)+' 上通过 SSH 启动已安装的观察器，并定期发出 ICMP 探测，连接失败自动重试。请先确认该设备的 DDS 通道独立。</p>');
+};
 async function boot(){
+  try{library=await apiGet('/api/catalog');}catch(e){toast('无法加载动作目录，请刷新重试',true);return;}
+  Object.assign(actions,library.preview);
+  $('#catalog-source').textContent='Noetix Bumi SDK · '+library.revision.slice(0,12)+' · 本地快照，共 '+library.commands.length+' 个枚举。枚举存在不代表固件可执行。';
+  for(const [value,label] of Object.entries(library.preview)){
+    $('#queued-action').add(new Option(label,value));
+    if(!$('#actions').querySelector('[data-action="'+value+'"]')){
+      const b=document.createElement('button');b.dataset.action=value;b.textContent=label;$('#actions').append(b);
+    }
+  }
   let saved;try{saved=JSON.parse(localStorage.getItem(draftKey)||'null');}catch{}
   if(saved){try{const safe=validateDraft({...saved,name:saved.name||'未命名草稿'});loadEditor({...safe,name:saved.name,id:saved.id,revision:saved.revision});dirty=true;$('#draft-status').textContent='已恢复本浏览器的草稿，请核对后保存';}catch{blankEditor();}}
   else blankEditor();

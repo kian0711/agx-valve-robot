@@ -115,7 +115,7 @@ def main():
         label('涵锐杉', 28, '#263347')
         label('集群控制系统', 19, '#263347')
         label(PRODUCT_VERSION + '  /  Windows 本地预览版')
-        label('本地服务已启动。每位使用者均须登录独立账号。\n本版本仅模拟五台机器人，不连接实机。')
+        label('本地服务已启动。每位使用者均须登录独立账号。\n动作仅模拟，通信诊断可单独开启只读采集。')
         tk.Button(frame, text='打开登录与控制台', command=lambda: webbrowser.open(url), bg='#245caa', fg='white', font=('Microsoft YaHei UI', 12), padx=20, pady=12).pack(fill='x', pady=15)
         tk.Button(frame, text='打开本地数据目录', command=lambda: os.startfile(str(data)), font=('Microsoft YaHei UI', 11)).pack(fill='x', pady=6)
         label('关闭浏览器不会关闭服务。结束使用时，请关闭此窗口。', 10)

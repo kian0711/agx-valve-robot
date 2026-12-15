@@ -78,5 +78,6 @@ def apply(fleet, changes, actor):
             fleet.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (rid,json.dumps(cfg,ensure_ascii=False)))
     for rid,cfg in changes.items():
         fleet.robots[rid].update(cfg)
+        fleet.links.snapshot(fleet.robots[rid])
     fleet.log('config', actor + ' 登记设备位置 ' + ', '.join(changes))
     return {'ok':True, 'count':len(changes)}
