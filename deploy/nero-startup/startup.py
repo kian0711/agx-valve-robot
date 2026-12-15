@@ -174,7 +174,7 @@ def joint_error_deg(actual, target):
     return max(abs(a - b) * 180 / math.pi for a, b in zip(actual, target))
 
 
-def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=None, recover_boot_fault=False, commissioned=None):
+def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=None, recover_boot_fault=False, commissioned=None, verify_alignment=None):
     # Import after --prepare-can so systemd may run that stage as root without
     # relying on the dog user's site packages.
     from pyAgxArm import AgxArmFactory, create_agx_arm_config, resolve_firmware_profile
@@ -209,6 +209,14 @@ def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=No
                 f"leader_hz={leader.hz if leader else None}, "
                 f"enabled={arm.get_joint_enable_status(255)}")
             return
+
+        # A Jetson-only restart can leave the arm enabled. In that case
+        # only verify the pinned ready pose. Never change mode or move it.
+        if (recover_boot_fault and verify_alignment and commissioned is not None
+                and status is not None and status.msg.arm_status == 0
+                and status.msg.ctrl_mode == 1 and arm.get_joint_enable_status(255)):
+            log('COLD_BOOT_STAGE checking_already_enabled_pose')
+            return verify_alignment(arm, commissioned)
 
         # Nero firmware >=1.12: set_normal_mode() is a no-op. Follower mode
         # leaves zero-force leader mode and restores normal joint feedback.
@@ -284,8 +292,8 @@ def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=No
 
         tolerance = .1 if seed_limits is not None else ARRIVAL_TOLERANCE_DEG
         if start_error <= tolerance:
-            log("already at initial position; no move command sent")
-            return
+            log("already at target; no move command sent")
+            return verify_alignment(arm, target) if verify_alignment else None
 
         moving = True
         if guard: guard()
@@ -310,7 +318,7 @@ def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=No
                 if error <= tolerance:
                     log(f"initial position reached; max joint error={error:.3f} deg")
                     moving = False
-                    return
+                    return verify_alignment(arm, target) if verify_alignment else None
         raise RuntimeError("timed out before reaching initial position")
     except BaseException:
         if moving:

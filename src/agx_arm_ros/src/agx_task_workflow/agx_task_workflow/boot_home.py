@@ -78,6 +78,9 @@ class BootHome:
             return
         recovery = self.web.bridge.recovery
         if recovery.get('active'):
+            if task.get('verify_only'):
+                self.jog_prepare = None
+                self.save('failed', '原位核验期间出现其他恢复操作', startup_jog_failed=True)
             return
         t = arm.get('telemetry') or {}
         actual = t.get('joints') or {}
@@ -89,7 +92,18 @@ class BootHome:
         # Only observe the completed return. Never submit a second movement.
         now = time.monotonic()
         started = task.setdefault('checking_since', now)
-        if (recovery.get('phase') != 'done' or recovery.get('pose_id') != task['pose_id']
+        interrupted = False
+        if task.get('verify_only'):
+            chassis = self.web.bridge.chassis_state()
+            estop = chassis.get('estop') or {}
+            interrupted = (recovery.get('phase') != 'idle' or not chassis.get('connected')
+                           or not estop.get('available') or estop.get('active')
+                           or (chassis.get('nav_serial') or {}).get('active')
+                           or t.get('arm_status') != 0 or not arm.get('joint_ready'))
+        if interrupted:
+            reason = '原位核验期间控制状态发生变化'
+        elif not task.get('verify_only') and (
+                recovery.get('phase') != 'done' or recovery.get('pose_id') != task['pose_id']
                 or recovery.get('client') != 'boot-jog-ready' or recovery.get('seq') != task['seq']):
             reason = '回位任务未确认到达指定准备位'
         elif (not t.get('fresh') or t.get('error') or not arm.get('execution_ready')
@@ -149,6 +163,9 @@ class BootHome:
         if gate['phase'] == 'preparing_jog':
             self._wait_jog_prepare(arm)
             return
+        if gate.get('alignment_failed') and not b.recovery['active']:
+            # Driver startup/offline transitions cannot acknowledge a refused SDK step.
+            return
         if not t.get('fresh'):
             if self.offline_at is None: self.offline_at = time.monotonic()
             if gate['phase'] in ('ready','failed','homing') and not b.recovery['active'] and time.monotonic()-self.offline_at >= 5:
@@ -182,14 +199,37 @@ class BootHome:
             return
         if self.web.active_job() or self.web.ops.queue_status().get('state') in {'pre_retract','waiting_confirmation','running'} or b.node.workflow.active or b.node.workflow.prepared:
             return
+        handoff = {}
+        if 'aligned_rad' in gate:
+            # Preserve the SDK snapshot while waiting for chassis and MoveIt.
+            handoff['aligned_rad'] = gate['aligned_rad']
+            handoff['verify_ready_only'] = gate.get('verify_ready_only') is True
         chassis = b.chassis_state()
         if not chassis.get('connected'):
-            self.save('waiting', '机械臂服务可独立运行；底盘未连接，自动回位等待底盘停稳及急停状态确认')
+            self.save('waiting', '机械臂服务可独立运行；底盘未连接，自动回位等待底盘停稳及急停状态确认', **handoff)
             return
         estop = chassis.get('estop') or {}
         if not estop.get('available') or estop.get('active') or (chassis.get('nav_serial') or {}).get('active'):
-            self.save('waiting', '机械臂服务已运行；底盘未停稳或急停状态未通过，暂缓自动回位')
+            self.save('waiting', '机械臂服务已运行；底盘未停稳或急停状态未通过，暂缓自动回位', **handoff)
             return
+        if handoff:
+            if t.get('arm_status') is None or t.get('stop_pending'):
+                return
+            expected = handoff['aligned_rad']
+            joints = t.get('joints') or {}
+            def finite(v):
+                return type(v) in (int, float) and math.isfinite(v)
+            if (t['arm_status'] != 0 or not isinstance(expected, list) or len(expected) != 7
+                    or not all(finite(v) and finite(joints.get(f'joint{i}'))
+                               and abs(joints[f'joint{i}'] - v) <= math.radians(.15)
+                               for i, v in enumerate(expected, 1))):
+                self.attempted = True
+                self.save('failed', '退限后七轴反馈与开机核验结果不一致，已停止自动回位',
+                          alignment_failed=True)
+                return
+            if handoff['verify_ready_only']:
+                self._verify_existing_pose(arm)
+                return
         if self._start_limit_prepare(arm):
             return
         if arm.get('travel_ready') and t.get('moveit') and t.get('arm_jog_ready'):
@@ -206,17 +246,39 @@ class BootHome:
         if inside and not t.get('moveit'):
             if self.planning_wait_at is None: self.planning_wait_at=time.monotonic()
             if time.monotonic()-self.planning_wait_at<25:
-                self.save('waiting','关节已在限位内，等待规划正常启动，避免重复重启服务')
+                self.save('waiting','关节已在限位内，等待规划正常启动，避免重复重启服务', **handoff)
                 return
         else:
             self.planning_wait_at=None
         self.save('homing','正在自动核验并回到开机收纳位置')
         self.attempted = True
         try:
-            b.recover_arm()
+            b.recover_arm(speed_deg_s=4.)
         except Exception as exc:
             _safety_logger.error('boot_home.BootHome.tick: exception handled (details omitted)')
             self.save('failed','开机回位失败：'+str(exc))
+
+    def _verify_existing_pose(self, arm):
+        # The SDK found the arm at the commissioned pose. Never fall back
+        # to a stow/unfold cycle if the pose or the feedback changes.
+        from agx_arm_bridge.arm_bridge import JOINT_LIMITS
+        from agx_arm_bridge.operator_poses import load_control_initial
+        t = arm['telemetry']
+        if not (t.get('moveit') and t.get('arm_jog_ready') and arm.get('joint_ready')
+                and arm.get('enable_service') and arm.get('control_mode') == 1):
+            return
+        try:
+            target = load_control_initial(limits=JOINT_LIMITS, config_path=CONFIG)
+            if (self.web.bridge.recovery.get('phase') != 'idle'
+                    or any(abs(t['joints'][n] - q) > math.radians(.15) for n, q in target.items())):
+                raise ValueError('开机初始位与实时位置不一致')
+            self.web.bridge.ensure_arm_ready(_recovery=True)
+            self.jog_prepare = {'target': target, 'verify_only': True}
+            self.save('preparing_jog', '已在开机初始位，正在核验停稳状态')
+        except Exception:
+            self.jog_prepare = None
+            self.save('failed', '开机初始位原位核验失败，请检查关节反馈及使能状态',
+                      startup_jog_failed=True)
 
     def _start_limit_prepare(self, arm):
         """Enable only for the existing bounded retreat; never submit a new trajectory."""

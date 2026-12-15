@@ -38,6 +38,66 @@ class BootJogReadyTests(unittest.TestCase):
         self.bridge.recovery['client']='boot-jog-ready'
         self.bridge.recover_arm.side_effect=lambda **kw: self.bridge.recovery.update(seq=kw['seq'])
         self.home=self.ns['BootHome'](types.SimpleNamespace(bridge=self.bridge))
+    def handoff(self, ready=False):
+        self.home.save('waiting', 'aligned', aligned_rad=[0.] * 7, verify_ready_only=ready)
+        self.arm.update(control_mode=1, joint_ready=True, enable_service=True, travel_ready=False)
+        self.arm['telemetry'].update(moveit=True, arm_jog_ready=True, arm_status=0)
+        self.bridge.recovery = {'phase': 'idle', 'active': False}
+        self.bridge.node.workflow = types.SimpleNamespace(active=False, prepared=False)
+        self.bridge.chassis_state.return_value = {'connected': True, 'estop': {'available': True}}
+        self.home.web.active_job = Mock(return_value=None)
+        self.home.web.ops = Mock()
+        self.home.web.ops.queue_status.return_value = {'state': 'idle'}
+        self.home._start_limit_prepare = Mock(return_value=False)
+        self.bridge.recover_arm.side_effect = None
+
+    def test_handoff_waits_for_chassis_then_returns_once_at_low_speed(self):
+        self.handoff()
+        chassis = self.bridge.chassis_state.return_value
+        chassis['estop']['active'] = True
+        self.home.tick()
+        self.assertIn('aligned_rad', json.loads(self.state.read_text()))
+        self.bridge.recover_arm.assert_not_called()
+        chassis['estop']['active'] = False
+        self.home.tick()
+        self.assertEqual(self.phase(), 'homing')
+        self.assertEqual(self.bridge.recover_arm.call_args.kwargs['speed_deg_s'], 4.)
+        self.bridge.recovery['active'] = True
+        self.home.tick()
+        self.bridge.recover_arm.assert_called_once()
+
+    def test_drift_after_sdk_handoff_does_not_start_homing(self):
+        self.handoff()
+        self.arm['telemetry']['joints']['joint7'] = math.radians(.2)
+        self.home.tick()
+        self.assertEqual(self.phase(), 'failed')
+        self.arm['telemetry']['fresh'] = False
+        self.home.offline_at = time.monotonic() - 10
+        self.home.tick()
+        self.assertEqual(self.phase(), 'failed')
+        self.bridge.recover_arm.assert_not_called()
+
+    def test_verified_initial_pose_does_not_stow_or_unfold_again(self):
+        self.handoff(ready=True)
+        poses = types.SimpleNamespace(load_control_initial=Mock(return_value=self.target))
+        with patch.dict(sys.modules, {'agx_arm_bridge.operator_poses': poses}):
+            self.home.tick()
+            self.assertEqual(self.phase(), 'preparing_jog')
+            for i in range(7):
+                self.observe(i * .12)
+        self.assertEqual(self.phase(), 'ready')
+        self.bridge.recover_arm.assert_not_called()
+
+    def test_estop_during_stationary_verification_blocks_ready(self):
+        self.handoff(ready=True)
+        poses = types.SimpleNamespace(load_control_initial=Mock(return_value=self.target))
+        with patch.dict(sys.modules, {'agx_arm_bridge.operator_poses': poses}):
+            self.home.tick()
+            self.bridge.chassis_state.return_value['estop']['active'] = True
+            self.observe(0.)
+        self.assertEqual(self.phase(), 'failed')
+        self.bridge.recover_arm.assert_not_called()
+
     def test_failed_target_check_does_not_auto_retry_on_next_tick(self):
         self.selector.return_value=('test-ready','Ready',dict(self.target,joint7=.3))
         self.home.completed('home')
