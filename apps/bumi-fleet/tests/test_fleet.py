@@ -335,6 +335,54 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('POST',route,{'id':'bumi-01','operation':'connect'},admin)[0],409)
         self.assertFalse(self.server.fleet.links.links)
 
+    def test_group_management_and_permissions(self):
+        admin,_,_=self.authenticated()
+        operator,_,_=self.authenticated('operator')
+        data={'targets':['bumi-01','bumi-04'],'group':'表演组'}
+        self.assertEqual(self.request('POST','/api/groups',data,operator)[0],403)
+        self.assertEqual(self.request('POST','/api/groups',data,admin)[0],200)
+        robots=self.server.fleet.robots
+        self.assertEqual([r['id'] for r in robots.values() if r['group']=='表演组'],data['targets'])
+        self.assertEqual(self.request('POST','/api/groups',{**data,'group':''},admin)[0],200)
+        self.assertFalse(robots['bumi-01']['group'])
+
+    def test_fault_acknowledgement_keeps_active_alarm(self):
+        admin,_,_=self.authenticated()
+        viewer,_,_=self.authenticated('viewer')
+        self.server.fleet.configure({'id':'bumi-01','alarm':'模拟跌倒'})
+        event=json.loads(self.request('GET','/api/faults?open=1',headers=admin)[1])['items'][0]
+        data={'event':event['id'],'note':'现场核对'}
+        self.assertEqual(self.request('POST','/api/ack',data,viewer)[0],403)
+        self.assertEqual(self.request('POST','/api/ack',data,admin)[0],200)
+        self.assertEqual(self.request('POST','/api/ack',data,admin)[0],409)
+        self.assertTrue(self.server.fleet.robots['bumi-01']['alarm'])
+        self.assertEqual(json.loads(self.request('GET','/api/faults?open=1',headers=admin)[1])['total'],0)
+
+    def test_capture_paging_policy_and_access(self):
+        from links import Observer
+        admin,_,_=self.authenticated()
+        viewer,_,_=self.authenticated('viewer')
+        service=self.server.fleet.operations
+        cfg=dict(interval=2,timeout=3,stale=6,retry_max=15,record=True)
+        data={'id':'bumi-01','policy':cfg}
+        self.assertEqual(self.request('POST','/api/policy',data,viewer)[0],403)
+        self.assertEqual(self.request('POST','/api/policy',data,admin)[0],200)
+        self.assertEqual(self.request('POST','/api/policy',{'id':'bumi-01','policy':{**cfg,'stale':2}},admin)[0],400)
+        link=Observer('bumi-01','A','192.0.2.1',cfg,service.capture)
+        for n in range(102):
+            msg=dict(seq=n+1,age=4,commands=[],nonce='test',code='A',sample=dict(workmode=1,motors=[],bms=dict(battery_soc=90)))
+            link.record(json.dumps(msg),'test',0)
+        self.assertTrue(link.snapshot()['dds'])
+        self.assertEqual(len(link.frames),60)
+        route='/api/recordings?id=bumi-01'
+        self.assertEqual(self.request('GET',route,headers=viewer)[0],403)
+        first=json.loads(self.request('GET',route,headers=admin)[1])
+        self.assertEqual(len(first['items']),100)
+        second=json.loads(self.request('GET',route+'&before='+str(first['next']),headers=admin)[1])
+        self.assertEqual(len(second['items']),2)
+        self.assertEqual(json.loads(second['items'][-1]['raw'])['seq'],1)
+        self.assertFalse(service.recordings('bumi-02',2**63-1)['items'])
+
     def test_csrf_origin_and_logout(self):
         headers, _, _ = self.authenticated()
         self.assertEqual(self.request('POST','/api/command',step(),{**headers,'X-Fleet-Token':'wrong'})[0],403)

@@ -12,7 +12,7 @@ const ready = r => r.online && !r.estop && r.space_ok && !r.owner && r.mode==='�
 const reasons = r => r.estop?'急停锁定':!r.space_ok?'空间不足':!r.online?'设备离线':r.alarm|| (r.battery<20?'模拟低电量':r.owner?(r.owner_label||'已占用'):r.mode!=='待机'?'正在执行':'就绪');
 let accountName, lastRequest, accountRole, state, token, connected=false, pending=false, selected=new Set(), steps=[], editingId=null, editingRevision=null;
 let dirty=false, currentPage='overview', toastTimer, refreshPending=false, robotSignature='', programSignature='', logPage=1, logData, logRequest=0, detailId=null;
-const draftKey='bumi-fleet-draft-v2';
+let draftKey;
 
 
 function toast(message,error=false) {
@@ -57,13 +57,13 @@ async function perform(fn,{urgent=false}={}) {
   finally{pending=false;updateControls();}
 }
 function page(name) {
-  currentPage=name; $$('.page').forEach(el=>el.hidden=el.id!==name);
+  stopPreview();currentPage=name; $$('.page').forEach(el=>el.hidden=el.id!==name);
   $$('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===name));
   if(name==='settings'&&state)renderSettings();
   if(name==='logs')loadLogs();
   if(name==='maintenance')loadSystem();
   if(name==='network'&&state)drawNetwork();
-  window.scrollTo({top:0});
+  renderWorkspace(true);window.scrollTo({top:0});
 }
 $$('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
 $$('[data-goto]').forEach(b=>b.onclick=()=>page(b.dataset.goto));
@@ -169,7 +169,7 @@ $('#actions').onclick=e=>{
   const action=b.dataset.action, targets=[...selected];
   const submit=()=>perform(()=>send(action,null,targets));
   if(action==='STOP')submit();
-  else confirmTargets('模拟动作预览 · '+actions[action],targets,submit,`<p>时长 ${Number($('#duration').value)} 秒，按设备分别校验。</p>`);
+  else {confirmTargets('模拟动作预览 · '+actions[action],targets,submit,`<canvas id="single-pose" aria-label="动作姿态示意"></canvas><p>姿态示意 · 时长 ${Number($('#duration').value)} 秒，按设备分别校验。</p>`);previewPose(action);}
 };
 
 $('#enqueue').onclick=()=>{
@@ -245,7 +245,7 @@ function stashDraft() {
   dirty=true;
   try{localStorage.setItem(draftKey,JSON.stringify({id:editingId,revision:editingRevision,name:$('#program-name').value,steps}));$('#draft-status').textContent='未保存到编排库 · 草稿已自动保存在本浏览器';}
   catch{$('#draft-status').textContent='浏览器不允许保存草稿，请及时保存到编排库';}
-  renderEditorSummary();
+  renderEditorSummary();drawPlan();
 }
 function renderEditorSummary(){const secs=steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0);$('#editor-summary').textContent=`${steps.length} 个步骤 · ${secs.toFixed(1)} 秒 · ${new Set(steps.flatMap(s=>s.targets)).size} 台参与`;}
 function loadEditor(p,copy=false) {
@@ -259,7 +259,7 @@ $('#new-program').onclick=()=>discardThen(blankEditor);
 $('#load-template').onclick=()=>discardThen(()=>loadEditor({name:'五机欢迎表演',steps:[{action:'CHEER',duration:3,index:1,targets:[...ids]},{action:'SWING',duration:4,index:1,targets:['bumi-01','bumi-02']},{action:'DANCE',duration:8,index:1,targets:['bumi-03','bumi-04','bumi-05']}]}));
 function renderSteps() {
   $('#steps').innerHTML=steps.map((s,i)=>`<div class="step" data-step="${i}"><div class="step-head"><strong>步骤 ${i+1}</strong><div><button class="text-button" data-up="${i}" ${i===0?'disabled':''}>上移</button><button class="text-button" data-down="${i}" ${i===steps.length-1?'disabled':''}>下移</button><button class="text-button" data-clone="${i}">复制</button><button class="text-button" data-remove="${i}">移除</button></div></div><div class="step-fields"><label>动作<select data-field="action">${Object.entries(actions).map(([k,v])=>`<option value="${k}" ${s.action===k?'selected':''}>${v}</option>`).join('')}</select></label><label>时长 / 秒<input data-field="duration" type="number" min="0.1" max="60" step="0.1" value="${esc(s.duration)}"></label><label>示教编号<input data-field="index" type="number" min="1" max="999" value="${esc(s.index)}" ${s.action!=='PLAYTEACH'?'disabled':''}></label></div><div class="target-options">${ids.map(id=>`<label><input type="checkbox" data-target="${id}" ${s.targets.includes(id)?'checked':''}>${id.slice(-2)}号</label>`).join('')}</div></div>`).join('')||'<div class="empty">点击“添加步骤”开始编排。</div>';
-  renderEditorSummary();updateControls();
+  renderEditorSummary();drawPlan();updateControls();
 }
 $('#add-step').onclick=()=>{if(steps.length>=30)return toast('最多 30 个步骤',true);steps.push({action:'CHEER',duration:3,index:1,targets:[...ids]});renderSteps();stashDraft();};
 $('#steps').oninput=e=>{
@@ -339,7 +339,9 @@ $('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(
 async function refresh(){
   if(refreshPending)return;refreshPending=true;
   try{
-    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');const identity=await session.json();token=identity.token;accountRole=identity.role;accountName=identity.name;try{lastRequest=localStorage.getItem('hrs-last-request:'+accountName);}catch{lastRequest=null;}}
+    if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');const identity=await session.json();
+      if(accountName&&accountName!==identity.name){location.reload();return;}
+      token=identity.token;accountRole=identity.role;accountName=identity.name;try{lastRequest=localStorage.getItem('hrs-last-request:'+accountName);}catch{lastRequest=null;}}
     const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(response.status===401){location.replace('/login');return;}if(!response.ok)throw new Error('连接异常');
     const next=await response.json();if(next.version!=='0.2')throw new Error('服务版本未更新');
     state=next;const wasConnected=connected;connected=true;$('#connection-banner').hidden=true;$('#connection').textContent='服务已连接';
@@ -349,8 +351,12 @@ async function refresh(){
     $('#busy-count').innerHTML=state.robots.filter(r=>r.online&&(r.owner||r.mode!=='待机')).length+'<small>台</small>';
     const rs=JSON.stringify(state.robots.map(({last_seen,progress,link,...r})=>[r,link.dds,link.faults]));if(cardsMode||rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
     const ps=JSON.stringify([state.programs,state.history,state.run?.status]);if(ps!==programSignature||!wasConnected){renderPrograms();programSignature=ps;}
-    renderRun();renderRecent();drawQueue();updateControls();if(currentPage==='network')drawNetwork();
-    if(!wasConnected)loadSystem();
+    renderRun();renderRecent();drawQueue();updateControls();renderWorkspace(false);if(currentPage==='network')drawNetwork();
+    if(!wasConnected){
+      loadSystem();
+      if(currentPage==='settings'&&!$('#settings-list').children.length)renderSettings();
+      renderWorkspace(true);
+    }
     if(detailId&&$('#modal').open)$('#modal-body').innerHTML=deviceBody(detailId);
     if(currentPage==='logs')loadLogs();
   }catch(e){
@@ -359,7 +365,7 @@ async function refresh(){
     if(state){
       for(const r of state.robots)r.link={state:'数据已过期',dds:false};
       if(currentPage==='network')drawNetwork();
-      renderRobots();renderRun();drawQueue();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
+      renderRobots();renderRun();drawQueue();renderWorkspace(false);if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
   }finally{refreshPending=false;}
 }
 
@@ -421,7 +427,7 @@ function metric(n,unit=''){return Number.isFinite(n)?esc(n)+unit:'—';}
 function drawNetwork(){
   $('#observers').innerHTML='<table><thead><tr><th>设备</th><th>观察器 / DDS</th><th>SSH 往返 / 失败率</th><th>ICMP 延迟 / 丢包</th><th>信号</th><th>采样时间 / 序号</th><th>只读状态与错误码</th><th>管理</th></tr></thead><tbody>'+state.robots.map(r=>{
     const l=r.link, open=l.state!=='未连接';
-    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${observation(r)}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip&&connected?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open&&connected?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
+    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${observation(r)}${r.capture_error?'<div class="result-error">存档失败，请检查磁盘</div>':r.policy.record?'<div>已启用记录</div>':''}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip&&connected?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open&&connected?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
   }).join('')+'</tbody></table>';
   $('#catalog-list').innerHTML='<table><thead><tr><th>指令</th><th>模拟用途</th><th>已连接 SDK 枚举中可见</th></tr></thead><tbody>'+library.commands.map(key=>`<tr><td>${esc(key)}</td><td>${esc(actions[key]||(key==='WALK'?'单台移动':'仅列出'))}</td><td>${state.robots.filter(r=>r.link.commands?.includes(key)).map(r=>esc(r.code)).join('、')||'—'}</td></tr>`).join('')+'</tbody></table>';
 }
@@ -443,6 +449,8 @@ async function boot(){
       const b=document.createElement('button');b.dataset.action=value;b.textContent=label;$('#actions').append(b);
     }
   }
+  const identity=await apiGet('/api/session');
+  accountName=identity.name;draftKey='hrs-draft:'+identity.name;
   let saved;try{saved=JSON.parse(localStorage.getItem(draftKey)||'null');}catch{}
   if(saved){try{const safe=validateDraft({...saved,name:saved.name||'未命名草稿'});loadEditor({...safe,name:saved.name,id:saved.id,revision:saved.revision});dirty=true;$('#draft-status').textContent='已恢复本浏览器的草稿，请核对后保存';}catch{blankEditor();}}
   else blankEditor();
@@ -458,4 +466,4 @@ $('#query-last-request').onclick=()=>perform(async()=>{
   modal('操作回执',`<dl class="detail-grid"><div><dt>操作类型</dt><dd>${routeNames[receipt.route]||esc(receipt.route)}</dd></div><div><dt>处理状态</dt><dd>${labels[receipt.status]}</dd></div><div><dt>提交时间</dt><dd>${timeText(receipt.created_at,true)}</dd></div><div><dt>请求编号</dt><dd>${esc(receipt.request_id)}</dd></div></dl>${response?.results?response.results.map(r=>`<p class="${r.ok?'':'result-error'}">${esc(r.id)} · ${esc(r.message)}</p>`).join(''):response?.error?'<p class="result-error">'+esc(response.error)+'</p>':''}<p class="muted">这是服务端处理回执，不是实机动作完成证明。结果待核对时请结合设备状态与运行记录判断，不要直接重复下发。</p>`,[{label:'关闭',fn:closeModal}]);
 });
 $('#logout').onclick=()=>perform(async()=>{await api('/api/logout',{});location.href='/login';});
-boot();
+window.addEventListener("DOMContentLoaded",boot);

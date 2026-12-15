@@ -38,7 +38,9 @@ def hardware_summary(sample):
 
 
 class Observer:
-    def __init__(self, slot, code, ip):
+    def __init__(self, slot, code, ip, policy=None, capture=None):
+        self.policy=policy or dict(interval=1,timeout=5,stale=3,retry_max=30)
+        self.capture=capture
         self.slot, self.code, self.ip=slot,code,str(ipaddress.IPv4Address(ip))
         self.lock=threading.Lock()
         self.stop=threading.Event()
@@ -80,7 +82,7 @@ class Observer:
             if view.get('icmp_at') and time.time()-view['icmp_at']>30:
                 view.pop('icmp_loss',None)
                 view.pop('icmp_ms',None)
-            if view['dds'] and self.received is not None and time.monotonic()-self.received+view['age']>3:
+            if view['dds'] and self.received is not None and time.monotonic()-self.received+view['age']>self.policy['stale']:
                 view.update(dds=False,state='DDS 状态过期',battery=None,mode=None,
                             faults=[],peak_temperature=None,motor_count=None)
             return view
@@ -113,17 +115,21 @@ class Observer:
                 self.last_seq=seq
                 self.sample_since=t
             effective_age=max(age+elapsed,t-self.sample_since) if seq else None
-            live=bool(seq and effective_age<=3)
+            live=bool(seq and effective_age<=self.policy['stale'])
             if not live:
                 summary=dict(battery=None,mode=None,faults=[],peak_temperature=None,motor_count=None)
             self.received=time.monotonic()
             self.window.append(1)
             stamp=datetime.now(timezone.utc).isoformat()
-            self.frames.append({'at':stamp,'raw':raw})
+            frame={'at':stamp,'raw':raw}
+            self.frames.append(frame)
             self.stats=dict(state='已连接' if live else ('DDS 状态过期' if seq else '等待 DDS 状态'),dds=live,at=stamp,
                             latency=round(elapsed*1000,1),age=effective_age,seq=msg['seq'],commands=commands,
                             loss=round(100*(1-sum(self.window)/len(self.window)),1),
                             signal=signal,**summary)
+
+        if self.capture and not self.stop.is_set():
+            self.capture(self.slot,frame)
 
     @staticmethod
     def reader(pipe, mailbox):
@@ -157,12 +163,12 @@ class Observer:
                     start=time.monotonic()
                     proc.stdin.write((json.dumps(dict(code=self.code,op='sample',nonce=nonce))+chr(10)).encode())
                     proc.stdin.flush()
-                    line=mailbox.get(timeout=5)
+                    line=mailbox.get(timeout=self.policy['timeout'])
                     if not line:
                         raise OSError('closed')
                     self.record(line.decode().strip(),nonce,time.monotonic()-start)
                     delay=1
-                    self.stop.wait(1)
+                    self.stop.wait(self.policy['interval'])
             except (OSError,ValueError,TypeError,KeyError,queue.Empty,AttributeError,RecursionError,OverflowError):
                 with self.lock:
                     self.window.append(0)
@@ -175,7 +181,7 @@ class Observer:
                     proc.stdin.close()
                     proc.stdout.close()
             self.stop.wait(delay)
-            delay=min(30,delay*2)
+            delay=min(self.policy['retry_max'],delay*2)
 
 
 class LinkPool:
@@ -199,10 +205,10 @@ class LinkPool:
         if link:
             link.stop.set()
 
-    def connect(self,r):
+    def connect(self,r,policy=None,capture=None):
         self.snapshot(r)
         if r['id'] not in self.links:
-            link=Observer(r['id'],r['code'],r['ip'])
+            link=Observer(r['id'],r['code'],r['ip'],policy,capture)
             self.links[r['id']]=link
             link.worker.start()
             link.probe.start()

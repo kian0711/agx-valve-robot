@@ -189,7 +189,7 @@ def run(seconds, report_path):
     report['elapsed_seconds'] = round(time.monotonic() - started, 2)
     report['http_counts'] = dict(Client.counts)
     report['source_sha256'] = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                               for name in ('server.py', 'accounts.py', 'maintenance.py', 'requests_log.py', 'runtime.py', 'product.py')}
+                               for name in ('server.py', 'accounts.py', 'maintenance.py', 'requests_log.py', 'runtime.py', 'product.py', 'operations.py', 'controls.py', 'links.py', 'static/workspace.js', 'static/app.js', 'static/index.html', 'static/style.css')}
     Path(report_path).parent.mkdir(parents=True, exist_ok=True)
     Path(report_path).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({'passed': report['passed'], 'cycles': report['cycles'], 'elapsed_seconds': report['elapsed_seconds']}), flush=True)

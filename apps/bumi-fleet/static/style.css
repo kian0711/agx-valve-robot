@@ -30,3 +30,13 @@ main{margin-left:160px;padding:0 20px;max-width:2000px}header{height:50px;margin
 @media(max-width:950px){.breadcrumb{display:none}.header-right{flex-wrap:wrap;gap:6px}header{height:auto;min-height:50px}}
 
 .observer-summary{border-top:1px solid var(--line);padding-top:6px;margin-top:6px;color:#40546f}#observers td{overflow-wrap:anywhere;min-width:88px}
+
+.timeline{margin-bottom:14px}#stage,#single-pose{width:100%;height:245px;display:block;background:#f7f9fc;touch-action:none}#stage{cursor:crosshair}#single-pose{height:118px}
+.scrub,#assignments,#job-buttons{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.scrub input{flex:1;accent-color:#245caa}.scrub output{font:14px Consolas,monospace}
+#assignments label{padding:10px;display:flex;flex-direction:row;align-items:center;border:1px solid var(--line);gap:7px}
+#assignments small{color:#58769e}#fault-table td,#jobs td,#past-jobs td{overflow-wrap:anywhere}#fault-table td:first-child{width:170px}
+#group-list,#replay{margin-top:14px}#frame-json{padding:12px;background:#17283c;color:#ecf3ff;max-height:310px;overflow:auto;font-size:13px}
+#policy{align-items:end;padding:12px 0}.sidebar{overflow:auto}.nav{min-height:38px;padding-block:9px}
+#program-queue{font-size:14px;max-height:180px;overflow:auto}#program-queue p{padding-block:4px}
+@media(max-width:800px){.sidebar{width:115px}.brand{font-size:18px;padding-left:14px}.brand-sub{margin-inline:12px}main{margin-left:115px}.sidebar-foot{display:none}.nav{padding-inline:13px}}

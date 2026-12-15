@@ -21,6 +21,7 @@ from runtime import DataDirectoryLock, protect_existing_database
 from product import PRODUCT_VERSION
 from requests_log import RequestLog, RequestError
 from links import LinkPool
+from operations import Operations
 from event_channel import Events
 from sdk_catalog import catalog, PREVIEW
 
@@ -69,6 +70,7 @@ class Fleet(Controls):
             self.robots[rid].update(inventory.profile(self.robots[rid]), charging=False, connecting=False,
                                     last_seen=now(), started=0)
         self.links=LinkPool()
+        self.operations=Operations(self,db_path)
         self.initialize_controls()
         self.run = None
         self.worker = threading.Thread(target=self._tick, daemon=True)
@@ -100,6 +102,8 @@ class Fleet(Controls):
             for view in robots:
                 robot = self.robots[view['id']]
                 view['link']=self.links.snapshot(robot)
+                view['policy']=self.operations.policies[robot['id']].copy()
+                view['capture_error']=robot['id'] in self.operations.capture_errors
                 view['connection'] = ('连接中' if robot['connecting'] else '离线' if not robot['online']
                                       else '故障' if robot['alarm'] else '在线')
                 view['error_code'] = inventory.FAULTS.get(robot['alarm'], 'SIM-LOW' if robot['battery'] < 20 else '')
@@ -539,6 +543,18 @@ def create_server(port, db_path):
                     return self.respond(200, {k: user[k] for k in ('name', 'role', 'token')})
                 if path == '/api/catalog':
                     return self.respond(200,catalog())
+                if path in ('/api/faults','/api/recordings'):
+                    query=parse_qs(urlsplit(self.path).query)
+                    try:
+                        if path=='/api/faults':
+                            return self.respond(200,fleet.operations.faults(query))
+                        if user['role']!='admin':
+                            raise AuthError('仅管理员可查阅采样存档',403)
+                        slot=query.get('id',[''])[0]
+                        before=int(query.get('before',[2**63-1])[0])
+                        return self.respond(200,fleet.operations.recordings(slot,before))
+                    except (ValueError,OverflowError):
+                        raise FleetError('分页参数无效')
                 if path == '/api/frames':
                     if user['role']!='admin':
                         raise AuthError('仅管理员可读取原始采样',403)
@@ -577,7 +593,7 @@ def create_server(port, db_path):
                     return self.respond(200, fleet.snapshot())
                 if path == '/api/logs':
                     return self.respond(200, fleet.logs_page(parse_qs(urlsplit(self.path).query)))
-                assets = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'), '/accounts': ('accounts.html', 'text/html'), '/accounts.js': ('accounts.js', 'text/javascript')}
+                assets = {'/workspace.js':('workspace.js','text/javascript'),'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'), '/accounts': ('accounts.html', 'text/html'), '/accounts.js': ('accounts.js', 'text/javascript')}
                 if path in assets:
                     name, mime = assets[path]
                     return self.asset(name, mime + '; charset=utf-8')
@@ -623,7 +639,7 @@ def create_server(port, db_path):
                     accounts.change_password(user['name'], data.get('old'), data.get('password'))
                     fleet.log('audit', '账号修改密码：' + user['name'])
                     return self.respond(200, {'ok': True})
-                if (path in ('/api/users/create', '/api/users/status', '/api/robots', '/api/site', '/api/inventory', '/api/inventory/check') or path.startswith('/api/maintenance/')) and user['role'] != 'admin':
+                if (path in ('/api/groups','/api/policy','/api/users/create', '/api/users/status', '/api/robots', '/api/site', '/api/inventory', '/api/inventory/check') or path.startswith('/api/maintenance/')) and user['role'] != 'admin':
                     raise AuthError('仅管理员可执行此操作', 403)
                 if path == '/api/observer':
                     if user['role']!='admin':
@@ -637,7 +653,8 @@ def create_server(port, db_path):
                             if data.get('confirmed') is not True or not r['ip'] or (data.get('ip'),data.get('code'))!=(r['ip'],r['code']):
                                 raise FleetError('请重新核对设备编号和地址',409)
                             inventory.validate(inventory.profile(v) for v in fleet.robots.values())
-                            fleet.links.connect(r)
+                            policy=fleet.operations.policies[rid]
+                            fleet.links.connect(r,policy,fleet.operations.capture if policy['record'] else None)
                             fleet.log('audit',user['name']+' 启动只读连接 '+rid)
                         elif data.get('operation')=='disconnect':
                             fleet.links.disconnect(rid)
@@ -661,6 +678,14 @@ def create_server(port, db_path):
                     return self.respond(200, {'ok': True})
                 if user['role'] == 'viewer':
                     raise AuthError('只读账号不能下发或修改任务', 403)
+                if path in ('/api/groups','/api/policy','/api/ack'):
+                    operation={'/api/groups':fleet.operations.group,'/api/policy':fleet.operations.settings,
+                               '/api/ack':fleet.operations.acknowledge}[path]
+                    try:
+                        result=operation(data,user['name'])
+                    except ValueError as exc:
+                        raise FleetError(str(exc))
+                    return self.respond(200,result)
                 routes = {'/api/inventory': lambda payload: fleet.register(payload,user['name']),
                           '/api/inventory/check': lambda payload: fleet.register(payload,user['name'],True),
                           '/api/command': lambda payload: fleet.command(payload, 'manual-' + user['control_id'], user['name']), '/api/programs': fleet.save_program,
