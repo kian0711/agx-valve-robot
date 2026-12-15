@@ -53,6 +53,7 @@ class Accounts:
                 self.db.execute('INSERT INTO users VALUES(?,?,?,?,1)', (name, salt, self.password_digest(password, salt), role))
                 self.db.commit()
             except sqlite3.IntegrityError:
+                self.db.rollback()
                 raise AuthError('账号已存在', 409)
 
     def login(self, name, password):

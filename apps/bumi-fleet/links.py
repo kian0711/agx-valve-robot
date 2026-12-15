@@ -49,6 +49,9 @@ class Observer:
     def snapshot(self):
         with self.lock:
             view=dict(self.stats,**self.icmp)
+            if view.get('icmp_at') and time.time()-view['icmp_at']>30:
+                view.pop('icmp_loss',None)
+                view.pop('icmp_ms',None)
             if view['dds'] and self.received is not None and time.monotonic()-self.received+view['age']>3:
                 view.update(dds=False,state='DDS 状态过期',battery=None,mode=None)
             return view
@@ -63,7 +66,7 @@ class Observer:
         commands=msg['commands']
         if not isinstance(commands,list) or len(commands)>128 or any(not isinstance(k,str) or len(k)>60 for k in commands):
             raise ValueError('commands')
-        live=age is not None and age<=3 and isinstance(msg.get('sample'),dict) and msg['seq']>0
+        live=age is not None and age+elapsed<=3 and isinstance(msg.get('sample'),dict) and msg['seq']>0
         sample=msg['sample'] if live else None
         if live and (not isinstance(sample.get('bms'),dict) or not isinstance(sample.get('motors'),list)):
             raise ValueError('missing hardware status')
@@ -74,7 +77,7 @@ class Observer:
             stamp=datetime.now(timezone.utc).isoformat()
             self.frames.append({'at':stamp,'raw':raw})
             self.stats=dict(state='已连接' if live else '等待 DDS 状态',dds=live,at=stamp,
-                            latency=round(elapsed*1000,1),age=age,seq=msg['seq'],commands=commands,
+                            latency=round(elapsed*1000,1),age=None if age is None else age+elapsed,seq=msg['seq'],commands=commands,
                             loss=round(100*(1-sum(self.window)/len(self.window)),1),
                             signal=msg.get('signal_dbm'),mode=sample['workmode'] if live else None,
                             battery=sample['bms'].get('battery_soc') if live else None)

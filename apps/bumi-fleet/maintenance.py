@@ -192,7 +192,7 @@ class Maintenance:
     def info(self):
         with self.fleet.lock:
             return {'product': PRODUCT_NAME, 'version': PRODUCT_VERSION, 'mode': 'simulation', 'live_enabled': False,
-                    'runtime_fault': self.fleet.runtime_fault, 'worker_alive': self.fleet.worker.is_alive(),
+                    'event_channel': self.fleet.events.health(), 'runtime_fault': self.fleet.runtime_fault, 'worker_alive': self.fleet.worker.is_alive(),
                     'started_at': self.started_at, 'uptime_seconds': int(time.monotonic() - self.started),
                     'site': self.site(), 'database_bytes': self.db_path.stat().st_size,
                     'free_disk_bytes': shutil.disk_usage(self.db_path.parent).free,
@@ -207,7 +207,7 @@ class Maintenance:
             return {'format': 'hanruishan-diagnostics-v1', 'created_at': stamp(), 'product_version': PRODUCT_VERSION,
                     'platform': platform.system(), 'platform_release': platform.release(), 'python_version': platform.python_version(),
                     'mode': 'simulation', 'database_ok': integrity, 'worker_alive': self.fleet.worker.is_alive(),
-                    'runtime_fault': self.fleet.runtime_fault, 'uptime_seconds': int(time.monotonic() - self.started),
+                    'event_channel': self.fleet.events.health(), 'runtime_fault': self.fleet.runtime_fault, 'uptime_seconds': int(time.monotonic() - self.started),
                     'device_count': len(self.fleet.robots), 'online_count': sum(r['online'] for r in self.fleet.robots.values()),
                     'run_status': self.fleet.run['status'] if self.fleet.run else 'idle',
                     'log_counts': dict(self.fleet.db.execute('SELECT kind,COUNT(*) FROM logs GROUP BY kind')),

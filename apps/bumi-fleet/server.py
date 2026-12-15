@@ -21,6 +21,7 @@ from runtime import DataDirectoryLock, protect_existing_database
 from product import PRODUCT_VERSION
 from requests_log import RequestLog, RequestError
 from links import LinkPool
+from event_channel import Events
 from sdk_catalog import catalog, PREVIEW
 
 ROOT = Path(__file__).resolve().parent
@@ -46,6 +47,7 @@ class Fleet(Controls):
         self.shutdown = threading.Event()
         self.runtime_fault = None
         self.db = sqlite3.connect(str(db_path), check_same_thread=False)
+        self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, message TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS programs (id TEXT PRIMARY KEY, payload TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, payload TEXT)")
@@ -71,16 +73,22 @@ class Fleet(Controls):
         self.run = None
         self.worker = threading.Thread(target=self._tick, daemon=True)
         self.log("system", "模拟集控服务启动；未连接实机，旧任务不会恢复")
+        self.events = Events(db_path)
+        self.last_links = {}
         self.worker.start()
 
     def close(self):
         self.shutdown.set()
         self.worker.join(timeout=2)
         with self.lock:
+            self.events.close()
             self.links.close()
             self.db.close()
 
     def log(self, kind, message):
+        if kind == 'system' and hasattr(self,'events'):
+            self.events.submit(now(),kind,message)
+            return
         with self.lock:
             self.db.execute("INSERT INTO logs(at,kind,message) VALUES(?,?,?)", (now(), kind, message))
             self.db.commit()
@@ -115,7 +123,7 @@ class Fleet(Controls):
                     "product_version": PRODUCT_VERSION, "runtime_fault": self.runtime_fault}
 
     def logs_page(self, query):
-        with self.lock:
+        with self.events.reader() as reader:
             try:
                 page = max(1, int(query.get("page", ["1"])[0]))
             except (TypeError, ValueError):
@@ -129,9 +137,9 @@ class Fleet(Controls):
                 clauses.append("instr(message,?)>0")
                 values.append(search[:200])
             where = " WHERE " + " AND ".join(clauses) if clauses else ""
-            total = self.db.execute("SELECT COUNT(*) FROM logs" + where, values).fetchone()[0]
+            total = reader.execute("SELECT COUNT(*) FROM logs" + where, values).fetchone()[0]
             page = min(page, max(1, (total + 24) // 25))
-            rows = self.db.execute("SELECT id,at,kind,message FROM logs" + where + " ORDER BY id DESC LIMIT 25 OFFSET ?", [*values, (page - 1) * 25]).fetchall()
+            rows = reader.execute("SELECT id,at,kind,message FROM logs" + where + " ORDER BY id DESC LIMIT 25 OFFSET ?", [*values, (page - 1) * 25]).fetchall()
             return {"page": page, "total": total, "pages": max(1, (total + 24) // 25),
                     "items": [dict(zip(("id", "at", "kind", "message"), r)) for r in rows]}
 
@@ -388,9 +396,16 @@ class Fleet(Controls):
         with self.lock:
             t = time.monotonic()
             for r in self.robots.values():
+                link = self.links.snapshot(r)
+                previous = self.last_links.get(r['id'], '未连接')
+                if previous != link['state']:
+                    kind = 'error' if '失败' in link['state'] or '过期' in link['state'] else 'system'
+                    self.events.submit(now(),kind,f"{r['id']} · {r['code']} · 只读链路 {previous} → {link['state']}")
+                    self.last_links[r['id']] = link['state']
                 if r["online"]:
                     r["last_seen"] = now()
                 if r["until"] and t >= r["until"]:
+                    self.log("system", f"{r['id']} · {r['code']} · {r['mode']} 模拟计时结束")
                     r.update(until=0, mode="待机" if r["online"] else "离线")
                     if r["owner_kind"] == "manual":
                         r.update(hold=None,owner=None, owner_kind=None, owner_label="未占用")
@@ -531,10 +546,10 @@ def create_server(port, db_path):
                         raise AuthError('仅管理员可导出维护数据', 403)
                     if path.endswith('/backup'):
                         result = maintenance.export()
-                        fleet.log('system', user['name'] + ' 导出业务备份（不含账号）')
+                        fleet.log('audit', user['name'] + ' 导出业务备份（不含账号）')
                     else:
                         result = maintenance.diagnostics()
-                        fleet.log('system', user['name'] + ' 导出脱敏诊断')
+                        fleet.log('audit', user['name'] + ' 导出脱敏诊断')
                     return self.respond(200, result)
                 if path == '/api/users':
                     if user['role'] != 'admin':
@@ -576,17 +591,19 @@ def create_server(port, db_path):
                 path = urlsplit(self.path).path
                 if path == '/api/login':
                     sid = accounts.login(data.get('name'), data.get('password'))
-                    fleet.log('system', '账号登录：' + data['name'])
+                    fleet.log('audit', '账号登录：' + data['name'])
                     return self.respond(200, {'ok': True}, cookie=f'hrs_session={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800')
                 user = accounts.session(self.sid(), touch=True)
                 if self.headers.get('X-Fleet-Token') != user['token']:
                     raise AuthError('会话校验失败，请重新登录', 403)
                 if path == '/api/logout':
                     accounts.logout(self.sid())
+                    fleet.revoke_pending(user['control_id'])
+                    fleet.log('audit',user['name']+' · 退出登录')
                     return self.respond(200, {'ok': True}, cookie='hrs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0')
                 if path == '/api/password':
                     accounts.change_password(user['name'], data.get('old'), data.get('password'))
-                    fleet.log('system', '账号修改密码：' + user['name'])
+                    fleet.log('audit', '账号修改密码：' + user['name'])
                     return self.respond(200, {'ok': True})
                 if (path in ('/api/users/create', '/api/users/status', '/api/robots', '/api/site', '/api/inventory', '/api/inventory/check') or path.startswith('/api/maintenance/')) and user['role'] != 'admin':
                     raise AuthError('仅管理员可执行此操作', 403)
@@ -618,11 +635,11 @@ def create_server(port, db_path):
                     return self.respond(200, maintenance.restore(data.get('token'), user['name']))
                 if path == '/api/users/create':
                     accounts.create(data.get('name'), data.get('password'), data.get('role'))
-                    fleet.log('system', user['name'] + ' 创建账号：' + data['name'])
+                    fleet.log('audit', user['name'] + ' 创建账号：' + data['name'])
                     return self.respond(200, {'ok': True})
                 if path == '/api/users/status':
                     accounts.set_enabled(data.get('name'), data.get('enabled'), user['name'])
-                    fleet.log('system', user['name'] + ' 更新账号状态：' + data['name'])
+                    fleet.log('audit', user['name'] + ' 更新账号状态：' + data['name'])
                     return self.respond(200, {'ok': True})
                 if user['role'] == 'viewer':
                     raise AuthError('只读账号不能下发或修改任务', 403)
@@ -644,7 +661,7 @@ def create_server(port, db_path):
                                                        lambda: route(data), (FleetError, AuthError, MaintenanceError))
                     if not result['replayed']:
                         operation_name = {'/api/control':'状态控制','/api/queue':'排队','/api/dequeue':'取消排队','/api/inventory':'登记设备','/api/command':'手动控制','/api/run':'启动编排','/api/stop-all':'全部停止','/api/cancel':'取消编排','/api/programs':'保存编排','/api/programs/archive':'更新编排归档','/api/robots':'更新设备配置'}[path]
-                        fleet.log('system', '操作人：' + user['name'] + ' · ' + operation_name + ' · 请求 ' + result['request_id'])
+                        fleet.log('audit', '操作人：' + user['name'] + ' · ' + operation_name + ' · 请求 ' + result['request_id'])
                     return self.respond(code, result)
                 self.respond(200, route(data))
             except (FleetError, AuthError, MaintenanceError, RequestError) as e:

@@ -131,16 +131,25 @@ class Controls:
                     return {'ok':True}
             raise self.error('该任务已离开队列',409)
 
+    def revoke_pending(self, control_id):
+        with self.lock:
+            for job in self.queue[:]:
+                if job['control']==control_id:
+                    self.queue.remove(job)
+                    self.log('audit',job['actor']+' · 退出时取消排队 '+job['id'])
+
     def dispatch_due(self):
         for job in self.queue[:]:
+            if not self.session_valid(job['control']):
+                self.queue.remove(job)
+                self.log('error',job['actor']+' · 会话失效，已取消排队 '+job['id'])
+                continue
             if job['due']>time.time():
-                break
+                continue
             robots=[self.robots[i] for i in job['targets']]
             reason=''
             if time.time()-job['due']>10:
                 reason='超时'
-            elif not self.session_valid(job['control']):
-                reason='会话失效'
             elif job['identity']!=[(r['id'],r['code'],r['ip']) for r in robots]:
                 reason='设备登记已变化'
             elif any(blocked(r) for r in robots):

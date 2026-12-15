@@ -86,9 +86,9 @@ function renderRobots() {
   if(cardsMode) $('#device-cards').innerHTML=visible.map(r=>`<article data-robot="${r.id}" class="monitor ${selected.has(r.id)?'chosen':''} ${!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20?'warn':''}">
     <label><input type="checkbox" ${selected.has(r.id)?'checked':''}>${esc(r.name)} · ${esc(r.code)}</label>
     <div>${connected?esc(r.connection):'状态过期'} · ${esc(r.group||'未分组')} · ${r.online&&connected?r.battery+'% '+(r.charging?'充电中':'未充电'):'—'}</div>
-    <div>${esc(r.mode)} / ${esc(r.task)} ${r.progress===null?'':r.progress+'%'}</div>
+    <div>${connected?esc(r.mode)+' / '+esc(r.task)+(r.progress===null?'':' '+r.progress+'%'):'状态过期'}</div>
     <div class="result-error">${esc(r.estop?'急停锁定':!r.space_ok?'空间不足':r.alarm||(r.battery<20?'低电量':''))} ${esc(r.error_code)}</div>
-    <div>模拟心跳 ${timeText(r.last_seen)} · DDS ${connected&&r.link.dds?"有数据":"未确认"}<br>只读链路 ${connected?esc(r.link.state):"过期"} · ${metric(r.link.latency,"ms")} · ${metric(r.link.signal,"dBm")} · ICMP 丢包 ${metric(r.link.icmp_loss,"%")}</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
+    <div>模拟心跳 ${connected?timeText(r.last_seen):"—"} · DDS ${connected&&r.link.dds?"有数据":"未确认"}<br>只读链路 ${connected?esc(r.link.state):"过期"} · ${metric(r.link.latency,"ms")} · ${metric(r.link.signal,"dBm")} · ICMP 丢包 ${metric(r.link.icmp_loss,"%")}</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
   const attention=state.robots.filter(r=>!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20).length;
   $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'设备无模拟故障'}`:'连接已断开 · 数据过期';
   updateControls();
@@ -321,7 +321,7 @@ async function refresh(){
   if(refreshPending)return;refreshPending=true;
   try{
     if(!token){const session=await fetch('/api/session',{signal:AbortSignal.timeout(3000)});if(session.status===401){location.href='/login';return;}if(!session.ok)throw new Error('会话不可用');const identity=await session.json();token=identity.token;accountRole=identity.role;accountName=identity.name;try{lastRequest=localStorage.getItem('hrs-last-request:'+accountName);}catch{lastRequest=null;}}
-    const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(!response.ok)throw new Error('连接异常');
+    const response=await fetch('/api/state',{signal:AbortSignal.timeout(3000)});if(response.status===401){location.replace('/login');return;}if(!response.ok)throw new Error('连接异常');
     const next=await response.json();if(next.version!=='0.2')throw new Error('服务版本未更新');
     state=next;const wasConnected=connected;connected=true;$('#connection-banner').hidden=true;$('#connection').textContent='服务已连接';
     const online=state.robots.filter(r=>r.online);
@@ -337,7 +337,10 @@ async function refresh(){
   }catch(e){
     connected=false;token=null;$('#connection-banner').hidden=false;$('#connection').textContent='服务断开 · 重连中';
     $('#online-count').textContent='—';$('#battery-average').textContent='—';$('#busy-count').textContent='—';
-    if(state){renderRobots();renderRun();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
+    if(state){
+      for(const r of state.robots)r.link={state:'数据已过期',dds:false};
+      if(currentPage==='network')drawNetwork();
+      renderRobots();renderRun();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
   }finally{refreshPending=false;}
 }
 
@@ -354,7 +357,7 @@ async function loadSystem(){
     const info=await apiGet('/api/system');
     $('#site-label').textContent=info.site.site_name;
     const mb=n=>(n/1024/1024).toFixed(1)+' MB';
-    $('#system-info').innerHTML=`<dl class="system-metrics"><div><dt>产品版本</dt><dd>${esc(info.version)}</dd></div><div><dt>运行模式</dt><dd>模拟模式 · 5 台</dd></div><div><dt>服务启动时间</dt><dd>${timeText(info.started_at,true)}</dd></div><div><dt>本次运行时长</dt><dd>${Math.floor(info.uptime_seconds/60)} 分钟</dd></div><div><dt>数据库大小</dt><dd>${mb(info.database_bytes)}</dd></div><div><dt>磁盘可用空间</dt><dd>${(info.free_disk_bytes/1024/1024/1024).toFixed(1)} GB</dd></div><div><dt>编排 / 任务历史</dt><dd>${info.program_count} / ${info.history_count}</dd></div><div><dt>运行日志</dt><dd>${info.log_count} 条</dd></div></dl>${info.runtime_fault?'<p class="system-status-warning">控制服务异常：'+esc(info.runtime_fault)+'。请导出诊断后重启。</p>':''}<p class="muted">${info.backup_files.length?'最近恢复前备份：'+esc(info.backup_files[info.backup_files.length-1]):'尚未进行过业务恢复。恢复前会自动保留原配置。'}</p>`;
+    $('#system-info').innerHTML=`<dl class="system-metrics"><div><dt>产品版本</dt><dd>${esc(info.version)}</dd></div><div><dt>运行模式</dt><dd>模拟模式 · 5 台</dd></div><div><dt>服务启动时间</dt><dd>${timeText(info.started_at,true)}</dd></div><div><dt>本次运行时长</dt><dd>${Math.floor(info.uptime_seconds/60)} 分钟</dd></div><div><dt>数据库大小</dt><dd>${mb(info.database_bytes)}</dd></div><div><dt>磁盘可用空间</dt><dd>${(info.free_disk_bytes/1024/1024/1024).toFixed(1)} GB</dd></div><div><dt>编排 / 任务历史</dt><dd>${info.program_count} / ${info.history_count}</dd></div><div><dt>运行日志</dt><dd>${info.log_count} 条</dd></div><div><dt>普通日志通道</dt><dd>${info.event_channel.running?"运行中":"已停止"} · 等待 ${info.event_channel.pending} · 丢弃 ${info.event_channel.dropped} · 失败 ${info.event_channel.failed}</dd></div></dl>${info.runtime_fault?'<p class="system-status-warning">控制服务异常：'+esc(info.runtime_fault)+'。请导出诊断后重启。</p>':''}<p class="muted">${info.backup_files.length?'最近恢复前备份：'+esc(info.backup_files[info.backup_files.length-1]):'尚未进行过业务恢复。恢复前会自动保留原配置。'}</p>`;
     if(!siteDirty){for(const key of ['site_name','customer','notes'])$('#site-form').elements[key].value=info.site[key];}
   }catch(e){$('#system-info').textContent=e.message;}
 }
@@ -399,7 +402,7 @@ function metric(n,unit=''){return Number.isFinite(n)?esc(n)+unit:'—';}
 function drawNetwork(){
   $('#observers').innerHTML='<table><thead><tr><th>设备</th><th>观察器 / DDS</th><th>SSH 往返 / 失败率</th><th>ICMP 延迟 / 丢包</th><th>信号</th><th>采样时间 / 序号</th><th>电量 / 模式值</th><th>管理</th></tr></thead><tbody>'+state.robots.map(r=>{
     const l=r.link, open=l.state!=='未连接';
-    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${metric(l.battery)} / ${metric(l.mode)}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
+    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${metric(l.battery)} / ${metric(l.mode)}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip&&connected?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open&&connected?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
   }).join('')+'</tbody></table>';
   $('#catalog-list').innerHTML='<table><thead><tr><th>指令</th><th>模拟用途</th><th>已连接 SDK 枚举中可见</th></tr></thead><tbody>'+library.commands.map(key=>`<tr><td>${esc(key)}</td><td>${esc(actions[key]||(key==='WALK'?'单台移动':'仅列出'))}</td><td>${state.robots.filter(r=>r.link.commands?.includes(key)).map(r=>esc(r.code)).join('、')||'—'}</td></tr>`).join('')+'</tbody></table>';
 }
