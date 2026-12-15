@@ -172,10 +172,12 @@ $('#enqueue').onclick=()=>{
 };
 let queueKey='';
 function drawQueue(){
-  const key=JSON.stringify(state.queue);if(key===queueKey)return;queueKey=key;
-  $('#queue-list').innerHTML=state.queue.map(j=>`<p>${esc(actions[j.step.action])} · ${j.targets.length}台 · ${timeText(j.due*1000,true)} 北京时间 <button class="text-button" data-dequeue="${j.id}">取消</button></p>`).join('');
+  const key=JSON.stringify([state.queue,connected,accountRole]);if(key===queueKey)return;queueKey=key;
+  const rows=state.queue.map(j=>`<p>${esc(j.step.name||actions[j.step.action])} · ${j.targets.map(id=>id.slice(-2)).join('、')}号 · ${esc(j.actor)} · ${timeText(j.due*1000,true)} 北京时间 <button class="text-button" data-dequeue="${j.id}" ${!connected||accountRole==="viewer"?"disabled":""}>取消</button></p>`).join('');
+  $('#queue-list').innerHTML=rows;
+  $('#program-queue').innerHTML=rows||'<p class="muted">暂无待执行任务</p>';
 }
-$('#queue-list').onclick=e=>{const id=e.target.dataset.dequeue;if(id)perform(()=>api('/api/dequeue',{id}));};
+$('#program-queue').onclick=$('#queue-list').onclick=e=>{const id=e.target.dataset.dequeue;if(id)perform(()=>api('/api/dequeue',{id}));};
 $$('[data-direction]').forEach(b=>b.onclick=()=>perform(()=>send('WALK',b.dataset.direction)));
 $('#stop-all').onclick=()=>perform(async()=>{await api('/api/stop-all',{});toast('全部模拟任务已停止；不是实机急停');},{urgent:true});
 $('#cancel-run').onclick=()=>perform(async()=>{await api('/api/cancel',{});toast('已取消模拟编排，后续步骤不会下发');},{urgent:true});
@@ -184,7 +186,7 @@ function runHtml() {
   const r=state.run;
   if(!r)return '<div class="empty">尚无运行中的编排<br>可在动作编排中创建或启动任务。</div>';
   const active=r.status==='running';
-  return `<div class="run-box"><div class="run-meta"><span>${!connected?'状态已过期':statuses[r.status]}</span><span>步骤 ${r.step} / ${r.steps.length}</span></div><strong>${esc(r.name)}</strong><div class="progress-caption"><span>${r.progress}% · 共 ${r.total_seconds.toFixed(1)} 秒</span><span>${active&&connected?'本步剩余 '+r.remaining_seconds.toFixed(1)+' 秒':''}</span></div><progress value="${r.progress}" max="100" aria-label="模拟计时进度"></progress><ol class="run-timeline">${r.steps.map((s,i)=>`<li class="${i+1===r.step&&active?'current':i+1<r.step||r.status==='completed'?'done':''}"><span>${i+1}. ${actions[s.action]}</span><small>${s.targets.length} 台 · ${s.duration}s</small></li>`).join('')}</ol><p>${esc(r.message)}</p></div>`;
+  return `<div class="run-box"><div class="run-meta"><span>${!connected?'状态已过期':statuses[r.status]}</span><span>步骤 ${r.step} / ${r.steps.length}</span></div><strong>${esc(r.name)}</strong> · ${esc(r.actor||"未记录")}<div class="progress-caption"><span>${r.progress}% · 共 ${r.total_seconds.toFixed(1)} 秒</span><span>${active&&connected?'本步剩余 '+r.remaining_seconds.toFixed(1)+' 秒':''}</span></div><progress value="${r.progress}" max="100" aria-label="模拟计时进度"></progress><ol class="run-timeline">${r.steps.map((s,i)=>`<li class="${i+1===r.step&&active?'current':i+1<r.step||r.status==='completed'?'done':''}"><span>${i+1}. ${actions[s.action]}</span><small>${s.targets.length} 台 · ${s.duration}s</small></li>`).join('')}</ol><p>${esc(r.message)}</p></div>`;
 }
 function renderRun(){ $('#run-overview').innerHTML=runHtml();$('#run-programs').innerHTML=runHtml(); }
 function renderPrograms() {
@@ -199,8 +201,16 @@ $('#program-list').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.run)perform(async()=>{
     const report=await api('/api/preflight',{id:b.dataset.run}), p=report.program;
-    modal('启动检查 · '+p.name,`<p class="muted">${p.steps.length} 个步骤 · ${report.total_seconds.toFixed(1)} 秒 · 仅模拟执行</p><div class="preflight-list">${report.checks.map(c=>`<div><strong>${esc(c.name)}</strong><span class="${c.ok?'check-ok':'result-error'}">${c.ok?'✓ 就绪':esc(c.reasons.join('、'))}</span></div>`).join('')}</div>${report.errors.map(x=>`<p class="result-error">${esc(x)}</p>`).join('')}<p class="muted">启动时会重新检查设备状态与编排版本。</p>`,[
-      {label:'返回',fn:closeModal},{label:'开始模拟',primary:true,disabled:!report.ok,fn:()=>perform(async()=>{await api('/api/run',{id:p.id,revision:p.revision||1});closeModal();toast('模拟编排已启动');})}
+    modal('启动检查 · '+p.name,`<p class="muted">${p.steps.length} 个步骤 · ${report.total_seconds.toFixed(1)} 秒 · 仅模拟执行</p><div class="preflight-list">${report.checks.map(c=>`<div><strong>${esc(c.name)}</strong><span class="${c.ok?'check-ok':'result-error'}">${c.ok?'✓ 就绪':esc(c.reasons.join('、'))}</span></div>`).join('')}</div>${report.errors.map(x=>`<p class="result-error">${esc(x)}</p>`).join('')}<p class="muted">启动时会重新检查设备状态与编排版本。</p><label>定时启动（本机时间，未来 24 小时）<input type="datetime-local" id="program-due" step="1"></label><p class="muted">定时任务要求保持登录。修改编排或更换设备会使旧任务失效。</p><p role="alert" class="result-error" id="schedule-error"></p>`,[
+      {label:'返回',fn:closeModal},{label:'定时执行',disabled:!report.ok,fn:()=>perform(async()=>{
+        const due=new Date($('#program-due').value).getTime()/1000;
+        if(!Number.isFinite(due)||due<=Date.now()/1000||due>Date.now()/1000+86400){
+          $('#schedule-error').textContent='请选择未来 24 小时内的本机时间';return;
+        }
+        try{await api('/api/queue',{program_id:p.id,revision:p.revision||1,confirmed:true,due});}
+        catch(err){$('#schedule-error').textContent=err.message;return;}
+        closeModal();toast('整段编排已加入定时队列');
+      })},{label:'立即执行',primary:true,disabled:!report.ok,fn:()=>perform(async()=>{if($('#program-due').value){$('#schedule-error').textContent='已填写定时时间，请选择定时执行或先清空时间';return;}await api('/api/run',{id:p.id,revision:p.revision||1});closeModal();toast('模拟编排已启动');})}
     ]);
   });
   const p=state.programs.find(p=>p.id===(b.dataset.edit||b.dataset.copy||b.dataset.export||b.dataset.archive));
@@ -212,7 +222,7 @@ $('#program-list').onclick=e=>{
 $('#run-history').onclick=e=>{
   const b=e.target.closest('[data-history]');if(!b)return;
   const r=state.history.find(r=>r.id===b.dataset.history);
-  modal('任务记录',`<h3>${esc(r.name)}</h3><p class="muted">${statuses[r.status]} · ${timeText(r.started_at,true)}</p><p>${esc(r.message)}</p><ol class="run-timeline">${r.steps.map((s,i)=>`<li><span>${i+1}. ${actions[s.action]}</span><small>${s.targets.map(x=>x.slice(-2)).join('、')}号 · ${s.duration}秒</small></li>`).join('')}</ol><p class="muted">本记录保存启动时的动作快照；后续编辑编排不影响历史。</p>`,[{label:'关闭',fn:closeModal}]);
+  modal('任务记录',`<h3>${esc(r.name)}</h3><p>发起人 · ${esc(r.actor||"未记录")}</p><p class="muted">${statuses[r.status]} · ${timeText(r.started_at,true)}</p><p>${esc(r.message)}</p><ol class="run-timeline">${r.steps.map((s,i)=>`<li><span>${i+1}. ${actions[s.action]}</span><small>${s.targets.map(x=>x.slice(-2)).join('、')}号 · ${s.duration}秒</small></li>`).join('')}</ol><p class="muted">本记录保存启动时的动作快照；后续编辑编排不影响历史。</p>`,[{label:'关闭',fn:closeModal}]);
 };
 function validateDraft(data) {
   if(!data||typeof data!=='object'||typeof data.name!=='string'||!data.name.trim()||data.name.length>60)throw new Error('请填写 1～60 字的编排名称');
@@ -340,7 +350,7 @@ async function refresh(){
     if(state){
       for(const r of state.robots)r.link={state:'数据已过期',dds:false};
       if(currentPage==='network')drawNetwork();
-      renderRobots();renderRun();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
+      renderRobots();renderRun();drawQueue();if(detailId)$('#modal-body').innerHTML=deviceBody(detailId);}updateControls();robotSignature='';
   }finally{refreshPending=false;}
 }
 

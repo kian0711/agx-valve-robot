@@ -98,3 +98,59 @@ class ControlTests(unittest.TestCase):
         self.send('estop',*self.r)
         self.assertTrue(all(r['estop'] for r in self.r.values()))
         self.assertEqual(self.f.logs_page({'kind':['audit'],'q':['demo · 模拟急停']})['total'],5)
+
+    def scheduled(self):
+        p=self.f.save_program(dict(name='轮播',steps=[
+            dict(targets=[A],action='DANCE1',duration=2),
+            dict(targets=[B],action='CHEER',duration=3)]))
+        self.f.enqueue(dict(program_id=p['id'],revision=1,confirmed=True,due=time.time()+60),USER)
+        return p
+
+    def test_timed_program_has_correct_actor_and_two_steps(self):
+        self.scheduled()
+        self.f._advance()
+        self.assertIsNone(self.f.run)
+        self.f.queue[0]['due']=time.time()
+        self.f._advance()
+        self.assertEqual(self.f.run['actor'],'demo')
+        self.assertEqual(self.r[A]['mode'],'舞蹈 1')
+        self.f.run['deadline']=0
+        self.f._advance()
+        self.assertEqual(self.r[B]['mode'],'欢呼')
+        self.assertEqual(self.f.logs_page({'q':['demo · 启动编排 轮播']})['total'],1)
+
+    def test_edited_schedule_never_executes_new_version(self):
+        p=self.scheduled()
+        self.f.save_program({**p,'name':'变更'})
+        self.f.queue[0]['due']=time.time()
+        self.f._advance()
+        self.assertIsNone(self.f.run)
+        self.assertFalse(self.f.queue)
+        self.assertTrue(self.f.logs_page({'kind':['error'],'q':['已修改']})['items'])
+
+    def test_linked_estop_cancels_remaining_participants_queue_only(self):
+        self.program()
+        self.queue(B)
+        self.queue(C)
+        self.send('estop',A)
+        self.f._advance()
+        self.assertFalse(self.r[B]['estop'])
+        self.assertEqual(self.r[B]['mode'],'待机')
+        self.assertEqual(self.r[C]['mode'],'欢呼')
+
+    def test_fault_recovery_does_not_restore_queued_program(self):
+        self.scheduled()
+        self.f.configure(dict(id=B,space_ok=False))
+        self.f.configure(dict(id=B,space_ok=True))
+        self.assertFalse(self.f.queue)
+        self.assertIsNone(self.f.run)
+
+    def test_cancelling_paused_program_removes_dependent_jobs(self):
+        self.program()
+        self.send('pause',A)
+        self.queue(B)
+        self.f.cancel(actor='supervisor')
+        self.f._advance()
+        self.assertFalse(self.f.queue)
+        self.assertEqual(self.r[B]['mode'],'待机')
+        self.assertEqual(self.f.logs_page({'q':['supervisor · 取消编排 演示']})['total'],1)

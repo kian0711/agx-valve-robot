@@ -52,7 +52,7 @@ class Controls:
             if op not in ('stop','estop') and self.runtime_fault:
                 raise self.error('控制服务异常',503)
             if op in ('stop','estop'):
-                self.remove_pending(targets, LABELS[op])
+                self.remove_pending(targets + (self.run['targets'] if linked else []), actor+' · '+LABELS[op])
                 if linked:
                     self._finish('cancelled', f'{actor} · {LABELS[op]}中止关联编排')
             if op in ('reset','estop'):
@@ -103,7 +103,18 @@ class Controls:
         with self.lock:
             if self.runtime_fault:
                 raise self.error('控制服务异常',503)
-            step = self.action(data,program=True)
+            if 'program_id' in data:
+                program=self.get_program(data['program_id'])
+                revision=program.get('revision',1)
+                if program.get('archived') or data.get('revision')!=revision:
+                    raise self.error('编排已变更或归档，请重新检查',409)
+                if data.get('confirmed') is not True:
+                    raise self.error('请确认定时编排')
+                step=dict(program_id=program['id'],revision=revision,name=program['name'],
+                          targets=sorted({rid for item in program['steps'] for rid in item['targets']}))
+            else:
+                step = self.action(data,program=True)
+                step['targets'].sort()
             due = data.get('due')
             if type(due) not in (float,int) or not time.time()-5 <= due <= time.time()+86400:
                 raise self.error('请选择未来 24 小时内的时间')
@@ -117,7 +128,8 @@ class Controls:
                      control=user['control_id'],identity=[(i,self.robots[i]['code'],self.robots[i]['ip']) for i in step['targets']])
             self.queue.append(job)
             self.queue.sort(key=lambda j:j['due'])
-            self.log('audit',f"{user['name']} · 排队 {step['action']} · {step['targets']} · {job['id']}")
+            label=step.get('name') or step.get('action')
+            self.log('audit',f"{user['name']} · 排队 {label} · {step['targets']} · {job['id']}")
             return {'id':job['id']}
 
     def dequeue(self, data, user):
@@ -154,9 +166,16 @@ class Controls:
                 reason='设备登记已变化'
             elif any(blocked(r) for r in robots):
                 reason='执行前检查未通过'
-            elif any(r['owner'] for r in robots):
+            elif any(r['owner'] for r in robots) or ('program_id' in job['step'] and self.active_run()):
                 continue
             self.queue.remove(job)
-            if not reason:
-                self._send(job['step'],'manual-'+job['control'],job['actor'])
+            step=job['step']
+            if not reason and 'program_id' in step:
+                try:
+                    self.start({'id':step['program_id'],'revision':step['revision']},
+                               'manual-'+job['control'],job['actor'])
+                except self.error as exc:
+                    reason=str(exc)
+            elif not reason:
+                self._send(step,'manual-'+job['control'],job['actor'])
             self.log('error' if reason else 'audit',f"{job['actor']} · 队列 {job['id']} · {reason or '模拟已下发'}")
