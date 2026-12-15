@@ -116,13 +116,23 @@ const armClient=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.ra
 let armSeq=0,holding=null,activePress=null,armData=null,lastArmEvent=0,yaw=.7,pitch=.4,zoom=1,drag=null,trace=[],awaitingJogStop=false;
 let armPollBusy=false,armStatusAt=0;
 let savedPosePending=false,savedPoseSequence=null,lastPoseRoute=null;
+let lastRecoveryRead=0;
+const stowDoneText='收纳已停稳，请现场核对支撑后按厂家流程关机';
+const stowUnknownText='收纳停稳未确认，请保持供电并检查状态';
+setInterval(()=>{
+ if(Date.now()-lastRecoveryRead<=1500 && Date.now()-armStatusAt<=1500)return;
+ for(const id of ['stowStatus','savedPoseCompactStatus']){
+  const label=document.getElementById(id);
+  if(label?.textContent===stowDoneText)label.textContent=stowUnknownText;
+ }
+},500);
 let sharedRecovery={unavailable:true},sharedRecoverySeq=null,sharedRecoveryPollBusy=false,sharedRecoveryError=null;
 async function recoveryApi(action,data){
  const r=await fetch('/api/dog-ops/recovery'+(action?'/'+action:''),data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,client:armClient}),signal:AbortSignal.timeout(12000)}:{cache:'no-store',signal:AbortSignal.timeout(3000)});
  const d=await r.json();if(!r.ok||!d.ok){const error=Error(d.message||d.error||'恢复接口不可用');error.serverRejected=true;throw error;}return d.data;
 }
 function stopSharedRecovery(){if(sharedRecoverySeq===null)return;fetch('/api/dog-ops/recovery/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client:armClient,seq:sharedRecoverySeq}),keepalive:true}).catch(()=>{});sharedRecoverySeq=null;}
-async function refreshSharedRecovery(){if(sharedRecoveryPollBusy)return;sharedRecoveryPollBusy=true;try{sharedRecovery=await recoveryApi('');if(sharedRecovery.client===armClient&&sharedRecovery.seq===sharedRecoverySeq&&!sharedRecovery.active)sharedRecoverySeq=null;}catch(e){sharedRecovery={...sharedRecovery,unavailable:true,unavailableReason:String(e.message||e)};}finally{sharedRecoveryPollBusy=false;}}
+async function refreshSharedRecovery(){if(sharedRecoveryPollBusy)return;sharedRecoveryPollBusy=true;try{sharedRecovery=await recoveryApi('');lastRecoveryRead=Date.now();if(sharedRecovery.client===armClient&&sharedRecovery.seq===sharedRecoverySeq&&!sharedRecovery.active)sharedRecoverySeq=null;}catch(e){sharedRecovery={...sharedRecovery,unavailable:true,unavailableReason:String(e.message||e)};}finally{sharedRecoveryPollBusy=false;}}
 setInterval(refreshSharedRecovery,600);refreshSharedRecovery();
 window.addEventListener('keydown',e=>{if(e.key==='Escape')stopSharedRecovery();});
 const savedPoseControls={
@@ -157,10 +167,13 @@ async function goValveRecognitionPosition(poseId='recognition'){
  const statusId=controls.status,block=returnBlockReason()||savedPoseBlock(poseId,armData);
  if(block){document.getElementById(statusId).textContent=block;return;}
  if(armData.boot_home?.ready===false&&poseId!=='stow'){document.getElementById(statusId).textContent='请先完成开机回位核验；故障时请使用恢复控制';return;}
- const input=document.getElementById(controls.speed),speed=Number(input.value);
- if(!input.reportValidity()||!Number.isFinite(speed)||speed<=0){document.getElementById(statusId).textContent='关节速度必须大于零';return;}
+ const input=document.getElementById(controls.speed),speed=poseId==='stow'?4:Number(input.value);
+ if((poseId!=='stow'&&!input.reportValidity())||!Number.isFinite(speed)||speed<=0){document.getElementById(statusId).textContent='关节速度必须大于零';return;}
  const name=JSON.parse(document.getElementById(controls.record).textContent).name;
- if(!confirm('将等待机械臂停稳后规划回到“'+name+'”。请确认底盘已停止、运动空间空旷、急停可用。'))return;
+ if(poseId==='stow'){
+  if(!armData.boot_home?.ready){alert('开机回位尚未核验，请检查机械臂状态');return;}
+  if(!confirm('关机前收纳 · 关节限速 4°/s\n请确认底盘已停稳、夹爪空载、整臂行程无障碍、急停可用。\n保持供电并观察，等待收纳停稳提示。本操作不会自动断电。'))return;
+ }else if(!confirm('将等待机械臂停稳后规划回到“'+name+'”。请确认底盘已停止、运动空间空旷、急停可用。'))return;
  savedPosePending=true;savedPoseSequence=++armSeq;sharedRecoverySeq=savedPoseSequence;
  sharedRecoveryError=null;lastPoseRoute='recovery';
  Object.values(savedPoseControls).forEach(c=>document.getElementById(c.button).disabled=true);
@@ -438,6 +451,12 @@ for(const [poseId,c] of Object.entries(savedPoseControls)){
  document.getElementById(c.button).disabled=savedPosePending||!!armPreparation||holding!==null||poseActive||!!sharedRecovery.unavailable||((!!t.busy||!!t.controller_active)&&!t.stop_pending)||!!t.holding||!t.fresh||!!t.error||!!armData.teach_active||!!armData.teach_pending||!!block;
  document.getElementById(c.button).title=humanizeArmReason(block||returnBlockReason());
  document.getElementById(c.speed).disabled=poseActive||savedPosePending;
+ if(poseId==='stow' && selected && savedPose.phase==='done' && sharedRecoveryError?.pose_id!=='stow'){
+  const verified=Date.now()-lastRecoveryRead<=1500 && !sharedRecovery.unavailable && savedPose.stow_verified===true && t.fresh &&
+   !t.error && !t.busy && !t.controller_active && !t.stop_pending && !t.holding && !poseActive;
+  document.getElementById(c.status).textContent=verified?stowDoneText:stowUnknownText;
+  continue;
+ }
  document.getElementById(c.status).textContent=humanizeArmReason(block||(sharedRecoveryError?.pose_id===poseId?sharedRecoveryError.message:(selected&&savedPose.message?savedPose.message:(sharedRecovery.unavailable?('回位状态暂不可用，正在重试：'+(sharedRecovery.unavailableReason||'连接中')):!t.fresh?'等待正常机械臂反馈；示教中请先退出示教':t.stop_pending?'正在确认停稳；可点击提交回位请求，也可停止取消。':armData.execution_ready?'已就绪：点击后从当前位置直接规划执行。':'点击后等待停稳并确认控制；故障时请先手动恢复。'))));
  if(!poseActive&&!t.busy&&!t.controller_active&&!t.stop_pending&&armData.execution_ready&&selected&&savedPose.phase==='done')document.getElementById(c.status).textContent='已完成，可点击其他位置执行下一个动作。';
  if(!block&&selected)document.getElementById(c.status).textContent+=(savedPose.speed_deg_s?' · 输入 '+savedPose.speed_deg_s+'°/s':'')+(savedPose.duration_s?' · 规划 '+savedPose.duration_s+' 秒':'');

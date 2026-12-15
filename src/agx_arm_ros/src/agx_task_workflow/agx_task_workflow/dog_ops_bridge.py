@@ -72,6 +72,65 @@ class DogOpsBridge:
                 time.sleep(.1)
             raise ValueError('机械臂使能确认或执行就绪超时，任务未开始')
 
+    @staticmethod
+    def _check_stow_gripper(t):
+        g = t.get('gripper') or {}
+        if (not g.get('fresh') or g.get('fault') or g.get('stall_protected')
+                or g.get('busy') or g.get('stream_owner') or g.get('grasp_holding')):
+            raise ValueError('夹爪反馈异常、占用或夹持中，请确认空载后再收纳')
+
+    @classmethod
+    def _stow_still(cls, status, target):
+        t = status.get('telemetry') or {}
+        actual = t.get('joints') or {}
+        velocity = t.get('velocity') or []
+        try:
+            cls._check_stow_gripper(t)
+        except ValueError:
+            return False
+        return bool(status.get('travel_ready') and status.get('execution_ready')
+                    and not status.get('fault_code') and t.get('fresh') and t.get('arm_status') == 0
+                    and not any(t.get(k) for k in ('error', 'busy', 'holding', 'stop_pending', 'controller_active'))
+                    and target and len(target) == 7 and len(velocity) == len(actual)
+                    and set(actual) in (set(target), set(target) | {'gripper'})
+                    and all(isinstance(v, (int, float)) and abs(v) <= .01 for v in velocity)
+                    and all(isinstance(actual.get(k), (int, float))
+                            and abs(actual[k] - q) <= math.radians(.15) for k, q in target.items()))
+
+    def _finish_stow(self, target):
+        # Keep ownership until measured standstill, including the no-motion path.
+        self.recovery.update(phase='settling', message='正在核验收纳位置和七轴速度，请保持供电')
+        deadline = time.monotonic() + 5.
+        since = previous = None
+        while time.monotonic() < deadline:
+            self._check_recovery_session()
+            chassis = self.chassis_state(include_battery=False)
+            estop = chassis.get('estop') or {}
+            if (not chassis.get('connected') or not estop.get('available') or estop.get('active')
+                    or (chassis.get('nav_serial') or {}).get('active')):
+                raise ValueError('底盘连接、导航或急停状态变化，收纳未确认')
+            status = self.arm_status()
+            still = self._stow_still(status, target)
+            now = time.monotonic()
+            self._check_recovery_session()
+            if self._recovery_cancel.is_set():
+                raise ValueError('收纳已取消')
+            if now >= deadline:
+                break
+            if previous is not None and now - previous > .4:
+                since = None
+            previous = now
+            if not still:
+                since = None
+            elif since is None:
+                since = now
+            elif now - since >= .8:
+                self.recovery.update(phase='done', message='收纳已停稳，请现场核对支撑后按厂家流程关机')
+                return
+            if self._recovery_cancel.wait(.1):
+                raise ValueError('收纳已取消')
+        raise ValueError('未确认收纳停稳，请保持供电并检查关节、夹爪和通信')
+
     def recovery_status(self):
         status = self.arm_status()
         t = status.get('telemetry') or {}
@@ -93,6 +152,11 @@ class DogOpsBridge:
         result=dict(self.recovery)
         if result.get('phase')=='done' and target and not reached:
             result['message']='上次回位已完成；当前已离开目标位置或反馈过期'
+        if result.get('pose_id') == 'stow':
+            result['stow_verified'] = (result.get('phase') == 'done' and not result.get('active')
+                                       and self._stow_still(status, target))
+            if result.get('phase') == 'done' and not result['stow_verified']:
+                result['message'] = '当前收纳停稳未确认，请保持供电并检查状态'
         return {**result, 'target_reached':reached, 'boot_home':gate, 'travel_ready': status.get('travel_ready'),
                 'execution_ready': status.get('execution_ready'), 'alarms': reasons}
 
@@ -121,6 +185,10 @@ class DogOpsBridge:
             pose_id,pose_name,target=select_pose({'pose_id':pose_id},JOINT_LIMITS)
         if client is not None and (not isinstance(client,str) or not 1<=len(client)<=100 or isinstance(seq,bool) or not isinstance(seq,int) or seq<0):
             raise ValueError('恢复会话无效')
+        if pose_id == 'stow':
+            if not return_only or align_only or not boot_status().get('ready'):
+                raise ValueError('关机前收纳需完成开机核验并由操作员确认')
+            speed_deg_s = min(speed_deg_s, 4.)
         if return_only and client is None:
             raise ValueError('回位请求缺少会话')
         if align_only:
@@ -171,6 +239,8 @@ class DogOpsBridge:
                 raise ValueError('请先停止底盘导航')
             arm = self.arm_status()
             t = arm.get('telemetry') or {}
+            if pose_id == 'stow':
+                self._check_stow_gripper(t)
             waiting_stop = return_only and t.get('stop_pending')
             if (not t.get('fresh') or t.get('error') or t.get('holding')
                     or ((t.get('busy') or t.get('controller_active')) and not waiting_stop)
@@ -410,6 +480,9 @@ class DogOpsBridge:
                 raise ValueError('恢复已取消')
             self._check_recovery_session()
             target = getattr(self, '_recovery_target', None)
+            stow = self.recovery.get('pose_id') == 'stow'
+            if stow:
+                self._check_stow_gripper(self.arm_status().get('telemetry') or {})
             def at_target():
                 s = self.arm_status()
                 t = s.get('telemetry') or {}
@@ -418,6 +491,8 @@ class DogOpsBridge:
                             and all(name in actual and abs(actual[name]-q)<=math.radians(.15)
                                     for name,q in target.items()))
             if at_target():
+                if stow:
+                    return self._finish_stow(target)
                 if self._recovery_cancel.wait(.8):
                     raise ValueError('恢复已取消')
                 self._check_recovery_session()
@@ -451,6 +526,8 @@ class DogOpsBridge:
                 raise ValueError(getattr(self._retract_process,'message','') or '归位单元失败，请查看对应 systemd journal')
             s = self.arm_status()
             t=s.get('telemetry') or {};actual=t.get('joints') or {}
+            if stow:
+                return self._finish_stow(target)
             if self._recovery_target is None:
                 if not self._retract_process.verified(s):
                     raise ValueError('相对动作结束，但真实位置未通过到位核验')
