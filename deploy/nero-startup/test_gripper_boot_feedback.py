@@ -13,7 +13,7 @@ def check(samples, stamps=None):
         (stamps if stamps is not None else [99.8 + i * .01 for i in range(12)])]
     read = Mock(side_effect=samples)
     with patch.object(boot.time, 'sleep'), patch.object(boot.time, 'time', return_value=100.):
-        result = boot.verify_drive(Mock(), grip, read, [0.] * 7)
+        result = boot.verify_drive(grip, read)
     assert all(m[0] == 'get_gripper_status' for m in grip.method_calls)
     return result[0]
 

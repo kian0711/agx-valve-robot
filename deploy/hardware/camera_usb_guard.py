@@ -172,28 +172,30 @@ def main():
     if FAULT.exists():
         publish('blocked', '上次 USB/CAN 故障尚未人工核验，相机保持暂停')
         return 78
-    reason = '等待 USB/CAN 和本次开机回位核验'
-    count = 0
+    # The shared USB hub, not the arm's pose or the HTTP server, is the
+    # hardware dependency. Keep the stricter manual --clear check above.
+    previous = None
     while not STOP:
         try:
             count = inspect(expected)
-            if arm_ready():
+            if previous is not None and count > previous:
                 break
-            reason = '等待机械臂反馈及本次开机回位核验，相机暂不加载'
+            previous = count
+            reason = '等待共享 USB 总线 CAN 接收计数更新'
         except (OSError, ValueError) as exc:
+            previous = None
             reason = str(exc)
-        except Exception:
-            reason = '等待机械臂状态服务，相机暂不加载'
         publish('waiting', reason)
-        # Boot dependencies can be slow. Waiting starts no camera process and
-        # must not become a persistent USB/CAN fault on subsequent boots.
         time.sleep(1)
     if STOP:
         publish('stopped', '相机已停止')
         return 0
     # Check once more immediately before launch. No automatic topology adoption.
     try:
-        count = inspect(expected)
+        latest = inspect(expected)
+        if latest < count or FAULT.exists():
+            raise ValueError('相机启动前 CAN 重建或 USB 故障锁定')
+        count = latest
     except (OSError, ValueError) as exc:
         return latch(str(exc))
     child = subprocess.Popen(command, start_new_session=True)

@@ -21,6 +21,13 @@ def read_state(arm, gripper, baseline=None):
         raise RuntimeError('Invalid joint feedback')
     if baseline is not None and max(abs(a-b) for a,b in zip(q, baseline)) > .003:
         raise RuntimeError('Arm moved during gripper operation')
+    return {**gripper_sample(grip), 'joints': q}
+
+
+def gripper_sample(grip):
+    """Decode feedback only. Motion callers must still use read_state()."""
+    if grip is None or not math.isfinite(grip.hz) or grip.hz < 10:
+        raise RuntimeError('Missing or stale gripper feedback')
     msg = grip.msg
     if msg.mode != 'width' or not math.isfinite(msg.value) or not -.001 <= msg.value <= .101:
         raise RuntimeError('Invalid gripper width/mode')
@@ -31,7 +38,7 @@ def read_state(arm, gripper, baseline=None):
     if msg.foc_status.homing_status:
         raise RuntimeError('Gripper status bit 7 asserted; inspect vendor diagnostics')
     return {'width_mm': msg.value * 1000, 'force_n': msg.force,
-            'enabled': bool(msg.foc_status.driver_enable_status), 'joints': q}
+            'enabled': bool(msg.foc_status.driver_enable_status)}
 
 
 def move(arm, gripper, width_mm, force_n, timeout=8.):

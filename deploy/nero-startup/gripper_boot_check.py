@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""After guarded full homing, verify the gripper without enabling or moving it."""
+"""Verify the gripper independently. No motion, enable or calibration."""
 import argparse
 import json
 import math
@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import sys
 import time
-import urllib.request
+
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE = ROOT / 'runtime-private/config/gripper-boot-state.json'
@@ -24,28 +24,28 @@ def save(phase, message, **details):
     print(json.dumps(data, ensure_ascii=False), flush=True)
 
 
-def home_ready(snapshot):
-    gate = snapshot.get('boot_home') or {}
-    if gate.get('phase') in ('failed', 'disabled'):
-        raise RuntimeError('guarded boot homing has not succeeded: ' + str(gate.get('message', '')))
-    telemetry = snapshot.get('telemetry') or {}
-    return bool(gate.get('ready') and snapshot.get('execution_ready')
-                and telemetry.get('fresh') and telemetry.get('arm_status') == 0)
+def can_ready():
+    channel = Path('/sys/class/net/can0')
+    try:
+        return (bool(int((channel / 'flags').read_text(), 16) & 1)
+                and int((channel / 'statistics/rx_packets').read_text()) > 0)
+    except (OSError, ValueError):
+        return False
 
 
-def verify_drive(arm, grip, read_state, joints):
+def verify_drive(grip, decode):
     """Controller parameter replies and 0x2A8 heartbeats alone are not proof of power."""
     last_stamp = None
     enabled_samples = 0
     all_zero = True
     for _ in range(12):
         time.sleep(.15)
-        state = read_state(arm, grip, joints)
         raw = grip.get_gripper_status()
         stamp = getattr(raw, 'timestamp', None)
         if (type(stamp) not in (float, int) or not 0 <= time.time() - stamp < .25
                 or (last_stamp is not None and stamp <= last_stamp)):
             raise RuntimeError('夹爪反馈过期或时间戳未更新')
+        state = decode(raw)
         last_stamp = stamp
         if not all(math.isfinite(state[k]) for k in ('width_mm', 'force_n')):
             raise RuntimeError('夹爪开度或力度反馈无效')
@@ -65,24 +65,16 @@ def main():
     args = parser.parse_args()
     if not 0 < args.timeout <= 300:
         parser.error('timeout must be in (0, 300] seconds')
-    save('waiting', '等待本次开机完整回位和控制就绪')
+    save('waiting', '等待夹爪 CAN 反馈')
     arm = None
     try:
         deadline = time.monotonic() + args.timeout
-        while time.monotonic() < deadline:
-            try:
-                with urllib.request.urlopen('http://127.0.0.1:8082/api/arm/status', timeout=3) as response:
-                    snapshot = json.load(response)
-            except (OSError, ValueError):
-                time.sleep(1)
-                continue
-            if home_ready(snapshot):
-                break
-            time.sleep(1)
-        else:
-            raise RuntimeError('timed out waiting for full homing/control readiness')
+        while not can_ready():
+            if time.monotonic() >= deadline:
+                raise RuntimeError('夹爪 CAN 接口未就绪')
+            time.sleep(.5)
         sys.path.insert(0, str(ROOT / 'tools'))
-        from gripper_control import read_state
+        from gripper_control import gripper_sample
         from pyAgxArm import AgxArmFactory, create_agx_arm_config, resolve_firmware_profile
         arm = AgxArmFactory.create_arm(create_agx_arm_config(
             robot='nero', comm='can', channel='can0',
@@ -90,21 +82,21 @@ def main():
         grip = arm.init_effector(arm.OPTIONS.EFFECTOR.AGX_GRIPPER)
         arm.connect()
         time.sleep(1.)
-        first = read_state(arm, grip)
+        # Passive until the gripper channel itself is streaming. A query reads
+        # only the range parameter, never requests enable or changes mode.
+        while True:
+            raw = grip.get_gripper_status()
+            if (raw is not None and raw.hz >= 10 and 0 <= time.time()-raw.timestamp < .25):
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError('没有新鲜的夹爪反馈')
+            time.sleep(.2)
         config = grip.get_gripper_teaching_pendant_param(timeout=2)
         if config is None or not math.isclose(config.msg.max_range_config, .1, abs_tol=1e-6):
             raise RuntimeError('100 mm gripper configuration not confirmed')
-        phase, message, state = verify_drive(arm, grip, read_state, first['joints'])
-        with urllib.request.urlopen('http://127.0.0.1:8082/api/arm/status', timeout=3) as response:
-            latest = json.load(response)
-        if not home_ready(latest):
-            raise RuntimeError('夹爪复核期间整臂状态发生变化')
-        web_grip = latest['telemetry'].get('gripper') or {}
-        if (not web_grip.get('fresh') or web_grip.get('fault') or web_grip.get('stall_protected')
-                or web_grip.get('enabled') is not state['enabled']):
-            raise RuntimeError('网页与驱动的夹爪反馈不一致或有故障')
+        phase, message, state = verify_drive(grip, gripper_sample)
         save(phase, message, width_mm=state['width_mm'], enabled=state['enabled'],
-             config_mm=100, zero_modified=False, motion_sent=False)
+             config_mm=100, check_only=True, zero_modified=False, motion_sent=False)
     except Exception as error:
         save('failed', str(error), zero_modified=False, motion_sent=False)
         raise

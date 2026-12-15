@@ -175,7 +175,8 @@ class BootHome:
             return
         if self.attempted or gate['phase'] in ('failed','homing'):
             message = recovery.get('message') if recovery.get('phase') == 'failed' else gate.get('message')
-            self.save('failed',message or '回位中断，请点击恢复机械臂重新核验')
+            if gate['phase'] != 'failed' or (message and message != gate.get('message')):
+                self.save('failed',message or '回位中断，请点击恢复机械臂重新核验')
             return
         if t.get('error') or t.get('busy') or t.get('holding') or t.get('controller_active'):
             return
@@ -229,9 +230,13 @@ class BootHome:
         target = retreat_target(actual, limits)
         if target is None:
             return False
-        if any(not lo-MAX_RECOVERY_EXCESS <= actual[n] <= hi+MAX_RECOVERY_EXCESS
-               for n,(lo,hi) in limits.items()):
-            self.save('failed','超限量超过自动回退范围，请现场恢复后重试')
+        outside = {n: round(math.degrees(max(lo-actual[n], actual[n]-hi)), 2)
+                   for n,(lo,hi) in limits.items()
+                   if not lo-MAX_RECOVERY_EXCESS <= actual[n] <= hi+MAX_RECOVERY_EXCESS}
+        if outside:
+            detail = '、'.join(f'{n.replace("joint", "J")} 超 {d:.2f}°' for n,d in outside.items())
+            self.save('failed', f'回位未启动，{detail}，超出自动微退范围，需受控恢复',
+                      excess_deg=outside)
             self.attempted = True
             return True
         if (not t.get('fresh') or t.get('error') or t.get('stop_pending')

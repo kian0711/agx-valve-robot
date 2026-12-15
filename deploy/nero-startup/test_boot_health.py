@@ -2,7 +2,6 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 import boot_health as health
-from gripper_boot_check import home_ready
 
 
 class BootRecoveryChecks(unittest.TestCase):
@@ -59,13 +58,6 @@ class BootRecoveryChecks(unittest.TestCase):
         health.recover_boot_communication(arm, Mock())
         arm.clear_joint_error.assert_not_called()
 
-    def test_gripper_waits_for_full_home(self):
-        self.assertFalse(home_ready({'boot_home': {'phase': 'homing', 'ready': False}}))
-        with self.assertRaises(RuntimeError):
-            home_ready({'boot_home': {'phase': 'failed'}})
-        self.assertTrue(home_ready({'boot_home': {'phase': 'ready', 'ready': True},
-                                    'execution_ready': True,
-                                    'telemetry': {'fresh': True, 'arm_status': 0}}))
 
 
 if __name__ == '__main__':

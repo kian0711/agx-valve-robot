@@ -85,6 +85,21 @@ class BootHomeTests(unittest.TestCase):
         with patch.object(m.time,'monotonic',return_value=36):self.home.tick()
         self.bridge.recover_arm.assert_called_once()
 
+    def test_failed_alignment_reports_axes_once_and_never_enables(self):
+        self.arm['joint_limits_deg'] = {f'joint{i}': [-90, 90] for i in range(1,8)}
+        q = {k: 0. for k in self.arm['joint_limits_deg']}
+        q.update(joint2=-1.61, joint5=1.60)
+        self.arm['telemetry']['joints'] = q
+        self.home.tick()
+        first = m.boot_status()
+        self.assertEqual('failed', first['phase'])
+        self.assertEqual(set(first['excess_deg']), {'joint2', 'joint5'})
+        self.assertIn('J5', first['message'])
+        self.home.tick()
+        self.assertEqual(first, m.boot_status())
+        self.bridge.node.arm.submit.assert_not_called()
+        self.bridge.recover_arm.assert_not_called()
+
     def test_failure_is_not_repeated_automatically(self):
         self.bridge.recover_arm.side_effect = ValueError('fault')
         self.home.tick(); self.home.tick()

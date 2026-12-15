@@ -8,8 +8,26 @@ from pathlib import Path
 import startup
 
 
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG = ROOT / 'runtime-private/config/boot-home.json'
+
+
+def commissioned_pose(config):
+    if not config.get('startup_jog_pose_id'):
+        return None
+    # The same persisted operator pose and pinned angles used by BootHome.
+    # No ROS node, enable or target may be created here.
+    for package in ('agx_studio_common', 'agx_arm_bridge'):
+        sys.path.insert(0, str(ROOT/'src/agx_arm_ros/src'/package))
+    from agx_arm_bridge.operator_poses import load_control_initial
+    pose = load_control_initial(limits=config['joint_limits'], config_path=CONFIG)
+    if config.get('startup_jog_target') != pose:
+        raise ValueError('开机准备位不一致，未使能')
+    return [pose[f'joint{i}'] for i in range(1, 8)]
+
+
 def main():
-    config=json.loads((Path(__file__).resolve().parents[2] / 'runtime-private/config/boot-home.json').read_text())
+    config=json.loads(CONFIG.read_text())
     if not config.get('enabled'): return
     sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'install/nav-sdk/lib/python3.10/site-packages'))
     from nav_sdk import NavClient
@@ -39,7 +57,8 @@ def main():
             time.sleep(1)
     nav.timeout = 4
     print(f'COLD_BOOT_STAGE chassis_ready elapsed_s={time.monotonic()-start:.3f}',flush=True)
-    startup.run_arm(seed_limits=config['joint_limits'],prepare_planning=True,guard=guard,recover_boot_fault=True)
+    startup.run_arm(seed_limits=config['joint_limits'],prepare_planning=True,guard=guard,recover_boot_fault=True,
+                    commissioned=commissioned_pose(config))
     print(f'COLD_BOOT_STAGE alignment_done elapsed_s={time.monotonic()-start:.3f}',flush=True)
 
 

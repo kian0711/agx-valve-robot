@@ -76,7 +76,7 @@ class CameraTests(unittest.TestCase):
             root=Path(tmp);manifest=root/'manifest';manifest.write_text(json.dumps({k:k for k in guard.IDS}))
             boot=root/'boot';boot.write_text('boot')
             child=Mock();child.poll.return_value=None
-            with patch.multiple(guard, MANIFEST=manifest, BOOT=boot, HEALTH=root/'health', FAULT=root/'fault', STOP=False), patch.object(sys,'argv',['guard','--','camera']), patch.object(guard.signal,'signal'), patch.object(guard,'inspect',side_effect=[1,1,2,ValueError('USB disconnected')]), patch.object(guard,'arm_ready',return_value=True), patch.object(guard.time,'sleep'), patch.object(guard.subprocess,'Popen',return_value=child) as start, patch.object(guard,'stop_child') as stop:
+            with patch.multiple(guard, MANIFEST=manifest, BOOT=boot, HEALTH=root/'health', FAULT=root/'fault', STOP=False), patch.object(sys,'argv',['guard','--','camera']), patch.object(guard.signal,'signal'), patch.object(guard,'inspect',side_effect=[1,2,3,4,ValueError('USB disconnected')]), patch.object(guard,'arm_ready',side_effect=AssertionError('must not depend on arm')), patch.object(guard.time,'sleep'), patch.object(guard.subprocess,'Popen',return_value=child) as start, patch.object(guard,'stop_child') as stop:
                 self.assertEqual(guard.main(),78);start.assert_called_once();stop.assert_called_once_with(child)
                 self.assertTrue((root/'fault').exists())
                 self.assertEqual(json.loads((root/'health').read_text())['state'],'blocked')
@@ -108,7 +108,7 @@ class CameraTests(unittest.TestCase):
             def sleep(_):
                 count[0]+=1
                 if count[0]>95:guard.STOP=True
-            with patch.multiple(guard,MANIFEST=manifest,BOOT=boot,HEALTH=root/'health',FAULT=root/'fault',STOP=False), patch.object(sys,'argv',['guard','--','camera']), patch.object(guard.signal,'signal'), patch.object(guard,'inspect',return_value=1), patch.object(guard,'arm_ready',side_effect=[False]*95+[True]), patch.object(guard.time,'sleep',side_effect=sleep), patch.object(guard.time,'monotonic',side_effect=lambda:count[0]*2.), patch.object(guard.subprocess,'Popen',return_value=child) as start, patch.object(guard,'stop_child'):
+            with patch.multiple(guard,MANIFEST=manifest,BOOT=boot,HEALTH=root/'health',FAULT=root/'fault',STOP=False), patch.object(sys,'argv',['guard','--','camera']), patch.object(guard.signal,'signal'), patch.object(guard,'inspect',side_effect=[1]*95+[2,3,4]), patch.object(guard,'arm_ready',side_effect=AssertionError('no HTTP')), patch.object(guard.time,'sleep',side_effect=sleep), patch.object(guard.time,'monotonic',side_effect=lambda:count[0]*2.), patch.object(guard.subprocess,'Popen',return_value=child) as start, patch.object(guard,'stop_child'):
                 self.assertEqual(guard.main(),0)
                 start.assert_called_once()
                 self.assertFalse((root/'fault').exists())

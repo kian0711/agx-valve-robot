@@ -29,6 +29,33 @@ class AlignmentEnvelopeExceeded(RuntimeError):
     pass
 
 
+def cold_alignment(actual, stow, commissioned, model, sdk):
+    """Keep the existing SDK envelope. Only the measured inward correction
+    can be sent here; the ROS planner still owns all subsequent returns.
+    """
+    def errors(reference):
+        return [round(math.degrees(q-r), 3) for q, r in zip(actual, reference)]
+
+    report = {'stow_delta_deg': errors(stow)}
+    if commissioned is not None:
+        if len(commissioned) != 7 or not all(math.isfinite(q) for q in commissioned):
+            raise ValueError('invalid commissioned pose')
+        report['ready_delta_deg'] = errors(commissioned)
+    log('COLD_BOOT_REFERENCES ' + json.dumps(report))
+    try:
+        return preparation_target(actual, stow, model, sdk)
+    except AlignmentEnvelopeExceeded:
+        # Near the commissioned unfolded pose J7 differs from stow by ~70°.
+        # Only accept its small neighbourhood, never a far folded wrist.
+        if (commissioned is None or joint_error_deg(actual, stow) <= MAX_START_ERROR_DEG
+                or math.degrees(math.dist(actual, commissioned)) > MAX_NEAR_HOME_TOTAL_DEG):
+            raise
+        target, strategy = preparation_target(actual, commissioned, model, sdk)
+        if any(abs(t-r) > abs(q-r)+1e-9 for q,t,r in zip(actual,target,commissioned)):
+            raise AlignmentEnvelopeExceeded('alignment moves away from commissioned pose')
+        return target, 'near verified operator initial pose: ' + strategy
+
+
 def preparation_target(actual, home, model_limits, sdk_limits):
     """Align only out-of-bounds joints before planning the full home return."""
     names = [f'joint{i}' for i in range(1,8)]
@@ -147,7 +174,7 @@ def joint_error_deg(actual, target):
     return max(abs(a - b) * 180 / math.pi for a, b in zip(actual, target))
 
 
-def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=None, recover_boot_fault=False):
+def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=None, recover_boot_fault=False, commissioned=None):
     # Import after --prepare-can so systemd may run that stage as root without
     # relying on the dog user's site packages.
     from pyAgxArm import AgxArmFactory, create_agx_arm_config, resolve_firmware_profile
@@ -212,7 +239,11 @@ def run_arm(check_only=False, seed_limits=None, prepare_planning=False, guard=No
                 raise RuntimeError(f"current {name} angle is outside limit safety margin")
         if seed_limits is not None:
             if prepare_planning:
-                target,strategy=preparation_target(joints.msg,target,seed_limits,config['joint_limits'])
+                if recover_boot_fault:
+                    target, strategy = cold_alignment(
+                        joints.msg, target, commissioned, seed_limits, config['joint_limits'])
+                else:
+                    target, strategy = preparation_target(joints.msg,target,seed_limits,config['joint_limits'])
                 log('Planning preparation strategy: '+strategy)
             else:
                 target = planning_seed_target(joints.msg, seed_limits, config['joint_limits'])
