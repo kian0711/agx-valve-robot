@@ -44,7 +44,7 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(self.f.run['status'],'paused')
         self.assertGreater(self.f.snapshot()['run']['remaining_seconds'],9)
         self.send('resume',A)
-        self.assertEqual(self.r[B]['mode'],'舞蹈')
+        self.assertEqual(self.r[B]['mode'],'舞蹈 1')
         self.assertGreater(self.f.run['deadline'],time.monotonic()+9)
         self.send('stop',B)
         self.assertEqual(self.f.run['status'],'cancelled')
@@ -113,7 +113,7 @@ class ControlTests(unittest.TestCase):
         self.f.queue[0]['due']=time.time()
         self.f._advance()
         self.assertEqual(self.f.run['actor'],'demo')
-        self.assertEqual(self.r[A]['mode'],'舞蹈 1')
+        self.assertEqual(self.r[A]['mode'],'舞蹈 2')
         self.f.run['deadline']=0
         self.f._advance()
         self.assertEqual(self.r[B]['mode'],'欢呼')

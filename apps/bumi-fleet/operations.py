@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import datetime, timezone
 import json
+import re
 import sqlite3
 import threading
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 import inventory
 
 
-DEFAULTS = dict(interval=1, timeout=5, stale=3, retry_max=30, record=False)
+DEFAULTS = dict(interval=1, timeout=5, stale=3, retry_max=30, record=False, port=0, username="")
 
 
 class Operations:
@@ -27,6 +28,8 @@ class Operations:
 
     @staticmethod
     def validate(params):
+        if isinstance(params,dict):
+            params={'port':0,'username':'',**params}
         if not isinstance(params,dict) or set(params)!=set(DEFAULTS):
             raise ValueError('采集参数不完整')
         for key,low,high in [('interval',1,10),('timeout',1,15),('stale',2,60),('retry_max',2,120)]:
@@ -34,6 +37,10 @@ class Operations:
                 raise ValueError(f'{key} 应为 {low} 到 {high} 的整数')
         if type(params['record']) is not bool or params['stale']<=params['interval']:
             raise ValueError('过期阈值必须大于采样间隔')
+        if type(params['port']) is not int or not 0<=params['port']<=65535:
+            raise ValueError('SSH 端口无效')
+        if not isinstance(params['username'],str) or (params['username'] and not re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_.-]{0,31}',params['username'])):
+            raise ValueError('SSH 用户名无效')
         return dict(params)
 
     def settings(self, data, actor):

@@ -197,3 +197,28 @@ bumi_observer.serve(sdk,IDENTITY,sys.stdin,sys.stdout)
                 link.stop.set()
                 link.worker.join(7)
             self.assertFalse(link.worker.is_alive())
+
+    def test_protection_mode_and_motor_error_decoding(self):
+        link=Observer('a','A','192.0.2.1')
+        msg=json.loads(packet('z'))
+        msg['sample'].update(workmode=26,motors=[dict(id=1,error=11,temperature=60),dict(id=2,error=247,temperature=33)])
+        link.record(json.dumps(msg),'z',.01)
+        view=link.snapshot()
+        self.assertIn('保护模式 26',view['faults'])
+        self.assertIn('M1 · 0x0B · MOS 过温',view['error_details'])
+        self.assertIn('M2 · 0xF7 · 未知错误',view['error_details'])
+        self.assertIsNone(view['battery_temp'])
+        link.received-=10
+        self.assertIsNone(link.snapshot()['mode_label'])
+        self.assertFalse(link.snapshot()['error_details'])
+
+    def test_independent_ssh_parameters(self):
+        r=Observer('a','A','192.0.2.1',dict(port=2222,username='noetix'))
+        args=r.ssh_command()
+        self.assertEqual(args[args.index('-p')+1],'2222')
+        self.assertEqual(args[args.index('-l')+1],'noetix')
+        self.assertNotIn('-p',Observer('b','B','192.0.2.2').ssh_command())
+        from operations import Operations, DEFAULTS
+        for changes in [dict(port=65536),dict(username='-oProxyCommand=bad')]:
+            with self.assertRaises(ValueError):
+                Operations.validate({**DEFAULTS,**changes})

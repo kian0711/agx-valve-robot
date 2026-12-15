@@ -419,7 +419,7 @@ class Fleet(Controls):
                     current=tuple(link.get('faults',()))
                     prior=self.observed_faults.get(key,())
                     if current != prior:
-                        detail='、'.join(current) if current else '告警已清除'
+                        detail='、'.join((*current,*link.get('error_details',[]))) if current else '告警已清除'
                         self.events.submit(now(),'error' if current else 'system',
                                            f"{r['id']} · {r['code']} · DDS 只读告警 {detail}")
                         self.observed_faults[key]=current
@@ -590,7 +590,11 @@ def create_server(port, db_path):
                         raise AuthError('仅管理员可管理账号', 403)
                     return self.respond(200, accounts.users())
                 if path == '/api/state':
-                    return self.respond(200, fleet.snapshot())
+                    state=fleet.snapshot()
+                    if user['role']!='admin':
+                        for robot in state['robots']:
+                            robot['policy'].pop('username',None)
+                    return self.respond(200,state)
                 if path == '/api/logs':
                     return self.respond(200, fleet.logs_page(parse_qs(urlsplit(self.path).query)))
                 assets = {'/workspace.js':('workspace.js','text/javascript'),'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'), '/accounts': ('accounts.html', 'text/html'), '/accounts.js': ('accounts.js', 'text/javascript')}

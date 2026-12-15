@@ -76,7 +76,7 @@ function observation(r){
   if(!connected)return '数据已过期';
   const l=r.link;
   if(!l.dds)return esc(l.state);
-  return `SOC ${metric(l.battery)} · 模式 ${metric(l.mode)} · 电机 ${metric(l.motor_count)} 个 · 最高温度原值 ${metric(l.peak_temperature)}<br><span class="${observedAlarm(r)?'result-error':''}">${esc(l.faults?.join('、')||'未收到非零告警码')}</span>`;
+  return `SOC ${metric(l.battery)} · ${esc(l.mode_label)} (${metric(l.mode)}) · 电池温度原值 ${metric(l.battery_temp)} · SOH ${metric(l.battery_soh)} · 电机 ${metric(l.motor_count)} 个 · 最高温度原值 ${metric(l.peak_temperature)}<br><span class="${observedAlarm(r)?'result-error':''}">${esc([...(l.faults||[]),...(l.error_details||[])].join('、')||'未收到非零告警码')}</span>`;
 }
 function renderRobots() {
   if(!state)return;
@@ -429,7 +429,7 @@ function drawNetwork(){
     const l=r.link, open=l.state!=='未连接';
     return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${observation(r)}${r.capture_error?'<div class="result-error">存档失败，请检查磁盘</div>':r.policy.record?'<div>已启用记录</div>':''}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip&&connected?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open&&connected?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
   }).join('')+'</tbody></table>';
-  $('#catalog-list').innerHTML='<table><thead><tr><th>指令</th><th>模拟用途</th><th>已连接 SDK 枚举中可见</th></tr></thead><tbody>'+library.commands.map(key=>`<tr><td>${esc(key)}</td><td>${esc(actions[key]||(key==='WALK'?'单台移动':'仅列出'))}</td><td>${state.robots.filter(r=>r.link.commands?.includes(key)).map(r=>esc(r.code)).join('、')||'—'}</td></tr>`).join('')+'</tbody></table>';
+  $('#catalog-list').innerHTML='<table><thead><tr><th>指令</th><th>官方含义</th><th>模拟用途</th><th>已连接 SDK 枚举中可见</th></tr></thead><tbody>'+library.commands.map(key=>`<tr><td>${esc(key)}</td><td>${esc(library.labels[key])}</td><td>${esc(actions[key]||(key==='WALK'?'单台移动':'仅列出'))}</td><td>${state.robots.filter(r=>r.link.commands?.includes(key)).map(r=>esc(r.code)).join('、')||'—'}</td></tr>`).join('')+'</tbody></table>';
 }
 $('#observers').onclick=e=>{
   const {link,frames}=e.target.dataset;
@@ -437,7 +437,7 @@ $('#observers').onclick=e=>{
   if(!link)return;
   const r=state.robots.find(r=>r.id===link), open=r.link.state!=='未连接';
   const submit=()=>perform(()=>api('/api/observer',{id:link,ip:r.ip,code:r.code,operation:open?'disconnect':'connect',confirmed:true}));
-  if(open)submit();else confirmTargets('启动只读采集',[link],submit,'<p>将在 '+esc(r.ip)+' 上通过 SSH 启动已安装的观察器，并定期发出 ICMP 探测，连接失败自动重试。请先确认该设备的 DDS 通道独立。</p>');
+  if(open)submit();else confirmTargets('启动只读采集',[link],submit,'<p>将在 '+esc(r.ip)+'（'+esc(r.policy.username||'SSH 配置用户')+' / '+esc(r.policy.port||'SSH 配置端口')+'）上通过 SSH 启动已安装的观察器，并定期发出 ICMP 探测，连接失败自动重试。请先确认该设备的 DDS 通道独立。</p>');
 };
 async function boot(){
   try{library=await apiGet('/api/catalog');}catch(e){toast('无法加载动作目录，请刷新重试',true);return;}

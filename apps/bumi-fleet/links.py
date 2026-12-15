@@ -2,6 +2,7 @@
 from collections import deque
 from datetime import datetime, timezone
 import ipaddress
+from sdk_catalog import MODES, MOTOR_ERRORS
 import json
 import math
 import os
@@ -21,6 +22,8 @@ def hardware_summary(sample):
         if type(value) is not int or not 0 <= value <= 65535:
             raise ValueError('hardware code')
     faults, temperatures = [], []
+    if sample['workmode']==26:
+        faults.append('保护模式 26')
     if bms.get('battery_alarm'):
         faults.append(f"BMS={bms['battery_alarm']}")
     for m in motors:
@@ -32,7 +35,14 @@ def hardware_summary(sample):
         temperatures.append(temperature)
         if m['error']:
             faults.append(f"M{m['id']}={m['error']}")
-    return dict(battery=bms['battery_soc'],mode=sample['workmode'],
+    details=[f"M{m['id']} · 0x{m['error']:02X} · {MOTOR_ERRORS.get(m['error'],'未知错误')}"
+             for m in motors if m['error']]
+    for key in ('battery_temp','battery_soh'):
+        if key in bms and type(bms[key]) is not int:
+            raise ValueError('BMS data')
+    return dict(mode_label=MODES.get(sample['workmode'],'未知模式'), error_details=details,
+                battery_temp=bms.get('battery_temp'),battery_soh=bms.get('battery_soh'),
+                battery=bms['battery_soc'],mode=sample['workmode'],
                 motor_count=len(motors),peak_temperature=max(temperatures,default=None),
                 faults=faults)
 
@@ -84,7 +94,7 @@ class Observer:
                 view.pop('icmp_ms',None)
             if view['dds'] and self.received is not None and time.monotonic()-self.received+view['age']>self.policy['stale']:
                 view.update(dds=False,state='DDS 状态过期',battery=None,mode=None,
-                            faults=[],peak_temperature=None,motor_count=None)
+                            faults=[],peak_temperature=None,motor_count=None,mode_label=None,error_details=[],battery_temp=None,battery_soh=None)
             return view
 
     def record(self, raw, nonce, elapsed):
@@ -117,7 +127,7 @@ class Observer:
             effective_age=max(age+elapsed,t-self.sample_since) if seq else None
             live=bool(seq and effective_age<=self.policy['stale'])
             if not live:
-                summary=dict(battery=None,mode=None,faults=[],peak_temperature=None,motor_count=None)
+                summary=dict(battery=None,mode=None,faults=[],peak_temperature=None,motor_count=None,mode_label=None,error_details=[],battery_temp=None,battery_soh=None)
             self.received=time.monotonic()
             self.window.append(1)
             stamp=datetime.now(timezone.utc).isoformat()
@@ -146,14 +156,22 @@ class Observer:
         except queue.Full:
             pass
 
+    def ssh_command(self):
+        args=['ssh','-T','-oBatchMode=yes','-oStrictHostKeyChecking=yes',
+              '-oForwardAgent=no','-oClearAllForwardings=yes','-oConnectTimeout=4']
+        # Empty values preserve site-specific OpenSSH configuration.
+        if self.policy.get('port'):
+            args.extend(['-p',str(self.policy['port'])])
+        if self.policy.get('username'):
+            args.extend(['-l',self.policy['username']])
+        return args+[self.ip,'python3 -u ~/bumi_observer.py']
+
     def run(self):
         delay=1
         while not self.stop.is_set():
             proc=None
             try:
-                proc=subprocess.Popen(['ssh','-T','-oBatchMode=yes','-oStrictHostKeyChecking=yes',
-                    '-oForwardAgent=no','-oClearAllForwardings=yes','-oConnectTimeout=4',
-                    self.ip,'python3 -u ~/bumi_observer.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                proc=subprocess.Popen(self.ssh_command(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 self.last_seq=None
                 mailbox=queue.Queue(4)

@@ -11,7 +11,7 @@ function surface(canvas){
 function pose(c,x,y,a,t,size=1){
   c.save();c.translate(x,y);c.scale(size,size);
   const beat=Math.sin(t*5),dance=a?.startsWith('DANCE'), moving=a&&a!=='STOP'&&a!=='PLAYTEACH';
-  const lean=a==='SWING'?.27*beat:dance?.18*beat:0;
+  const lean=dance ? .18*beat : 0;
   c.lineCap='round';c.lineWidth=6;c.strokeStyle=moving?'#285fa8':'#8b98aa';
   const line=(ax,ay,bx,by)=>{c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();};
   for(const d of [-1,1]){
@@ -20,8 +20,9 @@ function pose(c,x,y,a,t,size=1){
   }
   c.rotate(lean);c.fillStyle=c.strokeStyle;c.fillRect(-10,-19,20,26);
   for(const d of [-1,1]){
-    const angle=a==='CHEER'?2.25+.4*beat:a==='SHAKE'&&d===1?2.1+.65*beat:dance?(a==='DANCE1'?2:a==='DANCE2'?.9:1.5)+d*beat:.28;
+    const angle=a==='CHEER'?2.25+.4*beat:a==='SWING'&&d===1?2.1+.65*beat:a==='SHAKE'&&d===1?1.25+.12*beat:dance?(a==='DANCE1'?2:a==='DANCE2'?.9:1.5)+d*beat:.28;
     const dx=d*Math.sin(angle),dy=Math.cos(angle);
+    if(a==='TEAR'&&d===1){line(10,-15,20,-19);line(20,-19,6+beat*3,-28);continue;}
     line(d*10,-15,d*10+dx*13,-15+dy*13);
     line(d*10+dx*13,-15+dy*13,d*10+dx*23,-15+dy*24);
   }
@@ -177,7 +178,7 @@ function renderWorkspace(force){
   if(currentPage==='dispatch')drawJobs();
   if(currentPage==='faults'){
     const faults=state.robots.filter(r=>!r.online||r.alarm||r.estop||!r.space_ok||r.battery<20||observedAlarm(r));
-    $('#current-faults').innerHTML=!connected?'状态过期':faults.map(r=>`<p class="result-error">${esc(r.code)} · ${esc(reasons(r))} ${esc(r.error_code)} ${observedAlarm(r)?esc(r.link.faults.join('、')):''}</p>`).join('')||'当前无异常';
+    $('#current-faults').innerHTML=!connected?'状态过期':faults.map(r=>`<p class="result-error">${esc(r.code)} · ${esc(reasons(r))} ${esc(r.error_code)} ${observedAlarm(r)?esc([...r.link.faults,...(r.link.error_details||[])].join('、')):''}</p>`).join('')||'当前无异常';
     if(force||lastFaultId!==state.logs[0]?.id){lastFaultId=state.logs[0]?.id;readFaults();}
   }
   if(currentPage==='network'){
@@ -191,14 +192,15 @@ function fillPolicy(){
   const r=state.robots.find(r=>r.id===policy.elements.slot.value);
   if(!r)return;
   for(const [key,value] of Object.entries(r.policy)){
-    if(key==='record')policy.elements[key].checked=value;else policy.elements[key].value=value;
+    if(key==='record')policy.elements[key].checked=value;else policy.elements[key].value=key==='port'&&!value?'':value;
   }
   clearInterval(replayTimer);$('#replay').replaceChildren();
 }
 policy.elements.slot.onchange=fillPolicy;
+$('#wifi-defaults').onclick=()=>{policy.elements.username.value='noetix';policy.elements.port.value=2222;};
 policy.onsubmit=e=>{
   e.preventDefault();const fields=policy.elements;
-  const params={record:fields.record.checked};
+  const params={record:fields.record.checked,username:fields.username.value.trim(),port:Number(fields.port.value)};
   for(const k of ['interval','timeout','stale','retry_max'])params[k]=Number(fields[k].value);
   perform(async()=>{await api('/api/policy',{id:fields.slot.value,policy:params});toast('通信参数已保存，下次连接生效');});
 };
@@ -218,6 +220,14 @@ function replay(samples,next=null){
   function show(){
     const i=Number(slider.value), pkt=parsed[i];
     $('#frame-label').textContent='离线回放 · '+pkt.code+' · '+timeText(samples[i].at,true)+' · 第 '+(i+1)+' / '+samples.length+' 帧';
+    if(Number.isInteger(pkt.sample?.workmode)){
+      $('#frame-label').textContent+=' · '+(library.modes[pkt.sample.workmode]||'未知模式')+' ('+pkt.sample.workmode+')';
+      if(Array.isArray(pkt.sample.motors)){
+        for(const motor of pkt.sample.motors){
+          if(Number.isInteger(motor?.error)&&motor.error)$('#frame-label').textContent+=' · M'+motor.id+' '+(library.motor_errors[motor.error]||'未知错误')+' 0x'+motor.error.toString(16).toUpperCase();
+        }
+      }
+    }
     $('#frame-json').textContent=JSON.stringify(pkt,null,2);
     $('#replay-prev').disabled=i===0;$('#replay-next').disabled=i===samples.length-1;
   }
