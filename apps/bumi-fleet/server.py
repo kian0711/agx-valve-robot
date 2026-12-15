@@ -35,7 +35,10 @@ class FleetError(Exception):
         self.status = status
 
 
-class Fleet:
+from controls import Controls, blocked
+
+class Fleet(Controls):
+    error = FleetError
     def __init__(self, db_path):
         self.lock = threading.RLock()
         self.shutdown = threading.Event()
@@ -48,7 +51,7 @@ class Fleet:
         # Recover records only. Never replay motion after a process restart.
         for rid, payload in self.db.execute("SELECT id,payload FROM runs").fetchall():
             record = json.loads(payload)
-            if record["status"] == "running":
+            if record["status"] in ("running","paused"):
                 record.update(status="interrupted", finished_at=now(), message="服务重启，模拟任务已中断，未自动恢复")
                 self.db.execute("UPDATE runs SET payload=? WHERE id=?", (json.dumps(record, ensure_ascii=False), rid))
         self.db.commit()
@@ -61,6 +64,7 @@ class Fleet:
                                 "mode": "待机", "owner": None, "owner_kind": None, "owner_label": "未占用", "until": 0, "alarm": "", "source": "模拟"}
             self.robots[rid].update(inventory.profile(self.robots[rid]), charging=False, connecting=False,
                                     last_seen=now(), started=0)
+        self.initialize_controls()
         self.run = None
         self.worker = threading.Thread(target=self._tick, daemon=True)
         self.log("system", "模拟集控服务启动；未连接实机，旧任务不会恢复")
@@ -93,14 +97,15 @@ class Fleet:
                     for r in self.db.execute("SELECT id,at,kind,message FROM logs ORDER BY id DESC LIMIT 100")]
             run = json.loads(json.dumps(self.run))
             if run:
-                remaining = max(0, run["deadline"] - time.monotonic()) if run["status"] == "running" else 0
+                remaining = max(0, run["deadline"] - time.monotonic()) if run["status"]=="running" else run.get("frozen",0)
                 total = sum(s["duration"] for s in run["steps"])
                 elapsed = (sum(s["duration"] for s in run["steps"][:run["step"]]) - remaining
-                           if run["status"] == "running" else run.get("elapsed_seconds", 0))
+                           if run["status"] in ("running","paused") else run.get("elapsed_seconds", 0))
                 run.update(remaining_seconds=round(remaining, 1), total_seconds=total,
                            progress=round(min(100, max(0, elapsed / total * 100)), 1))
             history = [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM runs ORDER BY rowid DESC LIMIT 50")]
             return {"version": "0.2", "mode": "simulation", "live_enabled": False, "robots": robots, "programs": programs,
+                    "queue":[{k:j[k] for k in ('id','actor','step','due','targets')} for j in self.queue],
                     "run": run, "history": history, "logs": logs, "server_time": now(),
                     "product_version": PRODUCT_VERSION, "runtime_fault": self.runtime_fault}
 
@@ -159,8 +164,10 @@ class Fleet:
         for rid in step["targets"]:
             r = self.robots[rid]
             reason = "设备离线" if not r["online"] else ("设备被编排占用" if r["owner_kind"] == "program" else "设备正由其他操作会话控制") if r["owner"] not in (None, owner) else None
+            if not reason and r['hold'] and step['action'] != 'STOP':
+                reason = '请先继续或停止已暂停的动作'
             if not reason and step["action"] != "STOP":
-                reason = r["alarm"] or ("模拟电量低于 20%" if r["battery"] < 20 else None)
+                reason = blocked(r) or ("模拟电量低于 20%" if r["battery"] < 20 else None)
             if reason:
                 results.append({"id": rid, "ok": False, "message": reason})
                 self.log("error", f"{rid} · {ACTIONS[step['action']]}未下发：{reason}")
@@ -169,6 +176,8 @@ class Fleet:
             r["mode"] = "待机" if action == "STOP" else ACTIONS[action]
             r["started"] = time.monotonic()
             r["until"] = time.monotonic() + step["duration"] if action != "STOP" else 0
+            if action=='STOP':
+                r['hold']=None
             if actor is not None:
                 r.update(owner=owner if action != 'STOP' else None,
                          owner_kind='manual' if action != 'STOP' else None,
@@ -239,6 +248,10 @@ class Fleet:
             for rid in ids:
                 r = self.robots[rid]
                 reasons = []
+                if r['estop']:
+                    reasons.append('模拟急停已锁定')
+                if not r['space_ok']:
+                    reasons.append('动作空间不足')
                 if not r["online"]:
                     reasons.append("设备离线")
                 if r["mode"] != "待机" or r["owner"]:
@@ -251,16 +264,16 @@ class Fleet:
             errors = []
             if program.get("archived"):
                 errors.append("编排已归档")
-            if self.run and self.run["status"] == "running":
+            if self.active_run():
                 errors.append("已有编排运行")
             return {"ok": not errors and all(c["ok"] for c in checks), "checks": checks, "errors": errors,
                     "program": program, "total_seconds": sum(s["duration"] for s in program["steps"])}
 
-    def start(self, data):
+    def start(self, data, controller=None):
         with self.lock:
             if self.runtime_fault:
                 raise FleetError("控制服务发生异常，请导出诊断信息并重启服务", 503)
-            if self.run and self.run["status"] == "running":
+            if self.active_run():
                 raise FleetError("已有编排运行，请先取消", 409)
             report = self.preflight(data)
             if not report["ok"]:
@@ -273,7 +286,7 @@ class Fleet:
                 raise FleetError("参与机器人必须全部在线且待机", 409)
             self.run = {"id": uuid.uuid4().hex, "program_id": program["id"], "revision": program.get("revision", 1),
                         "name": program["name"], "status": "running", "steps": program["steps"],
-                        "step": 0, "deadline": time.monotonic(), "targets": ids, "started_at": now(), "message": "模拟编排准备中"}
+                        "controller":controller, "step": 0, "deadline": time.monotonic(), "targets": ids, "started_at": now(), "message": "模拟编排准备中"}
             for rid in ids:
                 self.robots[rid].update(owner=self.run["id"], owner_kind="program", owner_label="动作编排")
             self.log("program", f"开始模拟编排：{program['name']}")
@@ -281,20 +294,21 @@ class Fleet:
             return {"ok": True}
 
     def _finish(self, status, message):
-        elapsed = sum(s["duration"] for s in self.run["steps"][:self.run["step"]]) - max(0, self.run["deadline"] - time.monotonic())
+        elapsed = sum(s["duration"] for s in self.run["steps"][:self.run["step"]]) - self.run.pop("frozen",max(0, self.run["deadline"] - time.monotonic()))
         self.run.update(status=status, message=message, finished_at=now(), elapsed_seconds=max(0, elapsed))
         for rid in self.run["targets"]:
-            self.robots[rid].update(owner=None, owner_kind=None, owner_label="未占用", until=0, mode="待机" if self.robots[rid]["online"] else "离线")
+            self.robots[rid].update(hold=None,owner=None, owner_kind=None, owner_label="未占用", until=0, mode="待机" if self.robots[rid]["online"] else "离线")
         self.log("program", message)
         self._persist_run()
 
     def cancel(self, all_devices=False):
         with self.lock:
-            if self.run and self.run["status"] == "running":
+            if self.active_run():
                 self._finish("cancelled", "已取消模拟编排；后续步骤不再下发")
             if all_devices:
+                self.remove_pending(list(self.robots),'全部停止')
                 for r in self.robots.values():
-                    r.update(owner=None, owner_kind=None, owner_label="未占用", until=0, mode="待机" if r["online"] else "离线")
+                    r.update(hold=None,owner=None, owner_kind=None, owner_label="未占用", until=0, mode="待机" if r["online"] else "离线")
                 self.log("command", "全部模拟设备已停止；此操作不是实机急停")
             return {"ok": True}
 
@@ -317,6 +331,9 @@ class Fleet:
                 raise FleetError("模拟电量必须是 0～100 的整数")
             if not isinstance(alarm,str) or alarm and alarm not in inventory.FAULTS:
                 raise FleetError("不支持的模拟故障")
+            space = data.get('space_ok',r['space_ok'])
+            if type(space) is not bool:
+                raise FleetError('空间检查状态无效')
             charging = data.get('charging', r['charging'])
             connecting = data.get('connecting', r['connecting'] if 'online' not in data else False)
             if type(charging) is not bool or type(connecting) is not bool:
@@ -334,20 +351,20 @@ class Fleet:
             with self.db:
                 self.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (rid,json.dumps(cfg,ensure_ascii=False)))
             changed_online = online != r["online"]
-            r.update(charging=charging, connecting=connecting)
+            r.update(space_ok=space,charging=charging, connecting=connecting)
             r.update(name=name.strip(), ip=ip.strip(), online=online, battery=battery, alarm=alarm)
             if changed_online:
                 r.update(mode="待机" if online else "离线", until=0)
                 if r["owner_kind"] == "manual":
-                    r.update(owner=None, owner_kind=None, owner_label="未占用")
+                    r.update(hold=None,owner=None, owner_kind=None, owner_label="未占用")
             if not online or alarm or battery<20:
                 self.log('error', f'{rid} · {r["code"]} · ' + ('连接中' if connecting else '离线' if not online else alarm or '低电量'))
-            if (not online or alarm or battery < 20) and self.run and self.run["status"] == "running" and rid in self.run["targets"]:
-                self._finish("failed", f"模拟编排中止：{rid} {'离线' if not online else alarm or '电量低于 20%'}")
-            elif alarm or battery < 20:
+            if (not online or alarm or battery < 20 or not space) and self.active_run() and rid in self.run["targets"]:
+                self._finish("failed", f"模拟编排中止：{rid} {'离线' if not online else alarm or ('空间不足' if not space else '电量低于 20%')}")
+            elif alarm or battery < 20 or not space:
                 r.update(until=0, mode="待机" if online else "离线")
                 if r["owner_kind"] == "manual":
-                    r.update(owner=None, owner_kind=None, owner_label="未占用")
+                    r.update(hold=None,owner=None, owner_kind=None, owner_label="未占用")
             self.log("config", f"更新 {rid} 配置；地址仅保存，不连接实机")
             return {"ok": True}
 
@@ -370,7 +387,8 @@ class Fleet:
                 if r["until"] and t >= r["until"]:
                     r.update(until=0, mode="待机" if r["online"] else "离线")
                     if r["owner_kind"] == "manual":
-                        r.update(owner=None, owner_kind=None, owner_label="未占用")
+                        r.update(hold=None,owner=None, owner_kind=None, owner_label="未占用")
+            self.dispatch_due()
             run = self.run
             if not run or run["status"] != "running" or t < run["deadline"]:
                 return
@@ -398,7 +416,7 @@ class Fleet:
                     self.runtime_fault = type(exc).__name__
                     for robot in self.robots.values():
                         robot.update(until=0, owner=None, owner_kind=None, owner_label='未占用', mode='待机' if robot['online'] else '离线')
-                    if self.run and self.run['status'] == 'running':
+                    if self.active_run():
                         self.run.update(status='failed', message='控制服务异常，模拟任务已中止', finished_at=now())
                     try:
                         if self.run:
@@ -418,6 +436,7 @@ def create_server(port, db_path):
         accounts = Accounts(db_path)
         maintenance = Maintenance(fleet, db_path)
         request_log = RequestLog(fleet)
+        fleet.session_valid = accounts.control_active
     except Exception:
         if fleet:
             fleet.close()
@@ -568,17 +587,20 @@ def create_server(port, db_path):
                           '/api/inventory/check': lambda payload: fleet.register(payload,user['name'],True),
                           '/api/command': lambda payload: fleet.command(payload, 'manual-' + user['control_id'], user['name']), '/api/programs': fleet.save_program,
                           '/api/programs/archive': fleet.archive_program, '/api/preflight': fleet.preflight,
-                          '/api/run': fleet.start, '/api/cancel': lambda _: fleet.cancel(),
+                          '/api/run': lambda d: fleet.start(d,'manual-'+user['control_id']),
+                          '/api/control': lambda d: fleet.control(d,user),
+                          '/api/queue': lambda d: fleet.enqueue(d,user),
+                          '/api/dequeue': lambda d: fleet.dequeue(d,user), '/api/cancel': lambda _: fleet.cancel(),
                           '/api/stop-all': lambda _: fleet.cancel(True), '/api/robots': fleet.configure}
                 route = routes.get(path)
                 if not route:
                     raise FleetError('接口不存在', 404)
-                protected = {'/api/inventory','/api/command', '/api/run', '/api/stop-all', '/api/cancel', '/api/programs', '/api/programs/archive', '/api/robots'}
+                protected = {'/api/control','/api/queue','/api/dequeue','/api/inventory','/api/command', '/api/run', '/api/stop-all', '/api/cancel', '/api/programs', '/api/programs/archive', '/api/robots'}
                 if path in protected:
                     code, result = request_log.execute(user['name'], self.headers.get('X-Request-ID'), path, data,
                                                        lambda: route(data), (FleetError, AuthError, MaintenanceError))
                     if not result['replayed']:
-                        operation_name = {'/api/inventory':'登记设备','/api/command':'手动控制','/api/run':'启动编排','/api/stop-all':'全部停止','/api/cancel':'取消编排','/api/programs':'保存编排','/api/programs/archive':'更新编排归档','/api/robots':'更新设备配置'}[path]
+                        operation_name = {'/api/control':'状态控制','/api/queue':'排队','/api/dequeue':'取消排队','/api/inventory':'登记设备','/api/command':'手动控制','/api/run':'启动编排','/api/stop-all':'全部停止','/api/cancel':'取消编排','/api/programs':'保存编排','/api/programs/archive':'更新编排归档','/api/robots':'更新设备配置'}[path]
                         fleet.log('system', '操作人：' + user['name'] + ' · ' + operation_name + ' · 请求 ' + result['request_id'])
                     return self.respond(code, result)
                 self.respond(200, route(data))

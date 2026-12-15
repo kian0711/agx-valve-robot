@@ -85,6 +85,12 @@ class Accounts:
                 s['last'] = now
             return dict(s)
 
+    def control_active(self, control_id):
+        with self.lock:
+            now = time.monotonic()
+            return any(s['control_id']==control_id and now-s['created']<28800 and now-s['last']<1800
+                       for s in self.sessions.values())
+
     def logout(self, sid):
         with self.lock:
             self.sessions.pop(sid, None)

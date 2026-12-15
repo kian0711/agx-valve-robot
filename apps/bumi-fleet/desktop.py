@@ -91,7 +91,7 @@ def main():
         tk.Label(frame, text=text, bg='#f0f2f5', fg=color, font=('Microsoft YaHei UI', size), justify='left', wraplength=490).pack(anchor='w', pady=7)
 
     def stop():
-        if server.fleet.run and server.fleet.run['status'] == 'running':
+        if server.fleet.active_run() or server.fleet.queue:
             if not messagebox.askyesno(PRODUCT, '模拟任务正在运行，退出将中止任务。是否退出？'):
                 return
         server.fleet.cancel(True)

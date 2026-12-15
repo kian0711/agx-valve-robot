@@ -134,7 +134,7 @@ class Maintenance:
         return {'site': site, 'devices': normalized_devices, 'programs': normalized_programs}
 
     def _require_idle(self):
-        if self.fleet.run and self.fleet.run['status'] == 'running' or any(r['owner'] or r['until'] for r in self.fleet.robots.values()):
+        if self.fleet.queue or self.fleet.active_run() or any(r['owner'] or r['until'] for r in self.fleet.robots.values()):
             raise MaintenanceError('请先结束全部模拟动作和编排，再恢复数据', 409)
 
     def preview_restore(self, data, actor):
