@@ -3,12 +3,38 @@ from collections import deque
 from datetime import datetime, timezone
 import ipaddress
 import json
+import math
 import os
 import queue
 import secrets
 import subprocess
 import threading
 import time
+
+
+def hardware_summary(sample):
+    """Validate the SDK fields used by the console, without inferring fault meanings."""
+    bms, motors = sample['bms'], sample['motors']
+    if not isinstance(bms, dict) or not isinstance(motors, list) or len(motors)>21:
+        raise ValueError('hardware data')
+    for value in (sample['workmode'], bms['battery_soc'], bms.get('battery_alarm',0)):
+        if type(value) is not int or not 0 <= value <= 65535:
+            raise ValueError('hardware code')
+    faults, temperatures = [], []
+    if bms.get('battery_alarm'):
+        faults.append(f"BMS={bms['battery_alarm']}")
+    for m in motors:
+        if not isinstance(m,dict) or any(type(m[k]) is not int or not 0<=m[k]<=65535 for k in ('id','error')):
+            raise ValueError('motor code')
+        temperature=m['temperature']
+        if type(temperature) not in (float,int) or not math.isfinite(temperature):
+            raise ValueError('temperature')
+        temperatures.append(temperature)
+        if m['error']:
+            faults.append(f"M{m['id']}={m['error']}")
+    return dict(battery=bms['battery_soc'],mode=sample['workmode'],
+                motor_count=len(motors),peak_temperature=max(temperatures,default=None),
+                faults=faults)
 
 
 class Observer:
@@ -20,6 +46,8 @@ class Observer:
         self.frames=deque(maxlen=60)
         self.stats={'state':'连接中','dds':False}
         self.received=None
+        self.sample_since=None
+        self.last_seq=None
         self.icmp={}
         self.probe=threading.Thread(target=self.measure,daemon=True)
         self.worker=threading.Thread(target=self.run,daemon=True)
@@ -53,7 +81,8 @@ class Observer:
                 view.pop('icmp_loss',None)
                 view.pop('icmp_ms',None)
             if view['dds'] and self.received is not None and time.monotonic()-self.received+view['age']>3:
-                view.update(dds=False,state='DDS 状态过期',battery=None,mode=None)
+                view.update(dds=False,state='DDS 状态过期',battery=None,mode=None,
+                            faults=[],peak_temperature=None,motor_count=None)
             return view
 
     def record(self, raw, nonce, elapsed):
@@ -66,21 +95,35 @@ class Observer:
         commands=msg['commands']
         if not isinstance(commands,list) or len(commands)>128 or any(not isinstance(k,str) or len(k)>60 for k in commands):
             raise ValueError('commands')
-        live=age is not None and age+elapsed<=3 and isinstance(msg.get('sample'),dict) and msg['seq']>0
-        sample=msg['sample'] if live else None
-        if live and (not isinstance(sample.get('bms'),dict) or not isinstance(sample.get('motors'),list)):
-            raise ValueError('missing hardware status')
+        seq=msg['seq']
+        if type(seq) is not int or not 0<=seq<=2**53-1:
+            raise ValueError('sequence')
+        if (seq==0) != (age is None) or (seq==0) != (msg.get('sample') is None):
+            raise ValueError('inconsistent callback')
+        summary=hardware_summary(msg['sample']) if seq else {}
+        signal=msg.get('signal_dbm')
+        if signal is not None and (type(signal) not in (int,float) or not -120<=signal<0):
+            raise ValueError('signal')
         json.dumps(msg,allow_nan=False)
         with self.lock:
+            if self.last_seq is not None and seq<self.last_seq:
+                raise ValueError('sequence regression')
+            t=time.monotonic()
+            if self.last_seq!=seq:
+                self.last_seq=seq
+                self.sample_since=t
+            effective_age=max(age+elapsed,t-self.sample_since) if seq else None
+            live=bool(seq and effective_age<=3)
+            if not live:
+                summary=dict(battery=None,mode=None,faults=[],peak_temperature=None,motor_count=None)
             self.received=time.monotonic()
             self.window.append(1)
             stamp=datetime.now(timezone.utc).isoformat()
             self.frames.append({'at':stamp,'raw':raw})
-            self.stats=dict(state='已连接' if live else '等待 DDS 状态',dds=live,at=stamp,
-                            latency=round(elapsed*1000,1),age=None if age is None else age+elapsed,seq=msg['seq'],commands=commands,
+            self.stats=dict(state='已连接' if live else ('DDS 状态过期' if seq else '等待 DDS 状态'),dds=live,at=stamp,
+                            latency=round(elapsed*1000,1),age=effective_age,seq=msg['seq'],commands=commands,
                             loss=round(100*(1-sum(self.window)/len(self.window)),1),
-                            signal=msg.get('signal_dbm'),mode=sample['workmode'] if live else None,
-                            battery=sample['bms'].get('battery_soc') if live else None)
+                            signal=signal,**summary)
 
     @staticmethod
     def reader(pipe, mailbox):
@@ -106,6 +149,7 @@ class Observer:
                     '-oForwardAgent=no','-oClearAllForwardings=yes','-oConnectTimeout=4',
                     self.ip,'python3 -u ~/bumi_observer.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                self.last_seq=None
                 mailbox=queue.Queue(4)
                 threading.Thread(target=self.reader,args=(proc.stdout,mailbox),daemon=True).start()
                 while not self.stop.is_set():

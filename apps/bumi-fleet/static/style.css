@@ -28,3 +28,5 @@ main{margin-left:160px;padding:0 20px;max-width:2000px}header{height:50px;margin
 #queue-list{max-height:165px;overflow:auto;font-size:13px}
 #all-estop,#transport .danger{background:#b72d28;color:white;border-color:#9c1e1a}
 @media(max-width:950px){.breadcrumb{display:none}.header-right{flex-wrap:wrap;gap:6px}header{height:auto;min-height:50px}}
+
+.observer-summary{border-top:1px solid var(--line);padding-top:6px;margin-top:6px;color:#40546f}#observers td{overflow-wrap:anywhere;min-width:88px}

@@ -56,6 +56,95 @@ class ObservationTests(unittest.TestCase):
         self.assertFalse(link.snapshot()['dds'])
         self.assertIsNone(link.snapshot()['battery'])
 
+    def test_frozen_sequence_expires_even_if_sender_claims_freshness(self):
+        link=Observer('a','A','192.0.2.1')
+        link.record(packet('first'),'first',.01)
+        link.sample_since-=4
+        link.record(packet('second'),'second',.01)
+        self.assertFalse(link.snapshot()['dds'])
+        self.assertIsNone(link.snapshot()['mode'])
+        self.assertFalse(link.snapshot()['faults'])
+        recovered=json.loads(packet('third'))
+        recovered['seq']=4
+        link.record(json.dumps(recovered),'third',.01)
+        self.assertTrue(link.snapshot()['dds'])
+        with self.assertRaises(ValueError):
+            link.record(packet('old'),'old',.01)
+
+    def test_fault_changes_are_searchable_without_duplicate_or_false_recovery(self):
+        from server import Fleet
+        with tempfile.TemporaryDirectory() as folder:
+            fleet=Fleet(Path(folder)/'events.sqlite3')
+            fleet.shutdown.set()
+            fleet.worker.join()
+            try:
+                r=fleet.robots['bumi-01']
+                r.update(code='A',ip='192.0.2.1')
+                link=Observer(r['id'],'A',r['ip'])
+                fleet.links.links[r['id']]=link
+                msg=json.loads(packet('alarm'))
+                msg['sample']['bms']['battery_alarm']=8
+                msg['sample']['motors']=[dict(id=6,error=4,temperature=45),dict(id=7,error=0,temperature=50)]
+                link.record(json.dumps(msg),'alarm',.01)
+                fleet._advance()
+                fleet._advance()
+                self.assertEqual(link.snapshot()['peak_temperature'],50)
+                self.assertEqual(link.snapshot()['faults'],['BMS=8','M6=4'])
+                self.assertEqual(r['mode'],'待机')
+                link.received-=4
+                fleet._advance()
+                fleet.events.mailbox.join()
+                self.assertEqual(fleet.logs_page({'q':['M6=4']})['total'],1)
+                self.assertEqual(fleet.logs_page({'q':['告警已清除']})['total'],0)
+                clean=json.loads(packet('reset'))
+                clean['seq']=4
+                link.record(json.dumps(clean),'reset',.01)
+                fleet._advance()
+                fleet.events.mailbox.join()
+                self.assertEqual(fleet.logs_page({'q':['告警已清除']})['total'],1)
+            finally:
+                fleet.close()
+
+    def test_five_workers_isolate_one_bad_identity_and_reconnect(self):
+        real=subprocess.Popen
+        pool=LinkPool()
+        calls=[]
+        def spawn(args,**kwargs):
+            i=int(args[-2].split('.')[-1])
+            calls.append(i)
+            code='incorrect' if i==3 and calls.count(i)==1 else 'R'+str(i)
+            script="""import json, sys
+from types import SimpleNamespace as NS
+import bumi_observer
+status=NS(workmode=INDEX,imu_data=NS(ori=[0,0,0,1],angular_vel=[0]*3,linear_acc=[0]*3),
+          motor_data=[],bms_data=NS(battery_soc=70+INDEX,battery_alarm=0,battery_temp=23,battery_soh=95))
+ctrl=NS(init=lambda:True,subscribe_robot_hardware_status=lambda callback:callback(status))
+sdk=NS(HighController=NS(instance=lambda:ctrl),ControlCmd=NS(__members__=['CHEER']))
+bumi_observer.serve(sdk,IDENTITY,sys.stdin,sys.stdout)
+""".replace('INDEX',str(i)).replace('IDENTITY',repr(code))
+            return real([sys.executable,'-u','-c',script],cwd=Path(__file__).resolve().parents[1],**kwargs)
+        with patch('links.subprocess.Popen',side_effect=spawn), patch.object(Observer,'measure',return_value=None):
+            try:
+                for i in range(1,6):
+                    pool.connect(dict(id=str(i),code='R'+str(i),ip='192.0.2.'+str(i)))
+                workers=list(pool.links.values())
+                deadline=time.monotonic()+10
+                while time.monotonic()<deadline and not all(w.snapshot()['dds'] for w in workers):
+                    time.sleep(.025)
+                self.assertEqual([w.snapshot().get('battery') for w in workers],[71,72,73,74,75])
+                self.assertEqual([calls.count(i) for i in range(1,6)],[1,1,2,1,1])
+                for i,w in enumerate(workers,1):
+                    with w.lock:
+                        self.assertTrue(all(json.loads(row['raw'])['code']=='R'+str(i) for row in w.frames))
+                pool.disconnect('3')
+                self.assertEqual(len(pool.links),4)
+                self.assertTrue(all(not w.stop.is_set() for w in pool.links.values()))
+            finally:
+                pool.close()
+                for w in workers:
+                    w.worker.join(7)
+                    self.assertFalse(w.worker.is_alive())
+
     @unittest.skipUnless(sys.platform=='win32','Windows ICMP measurement')
     def test_windows_echo_loopback(self):
         link=Observer('a','A','127.0.0.1')

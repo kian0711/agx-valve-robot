@@ -75,6 +75,7 @@ class Fleet(Controls):
         self.log("system", "模拟集控服务启动；未连接实机，旧任务不会恢复")
         self.events = Events(db_path)
         self.last_links = {}
+        self.observed_faults = {}
         self.worker.start()
 
     def close(self):
@@ -409,6 +410,15 @@ class Fleet(Controls):
                     kind = 'error' if '失败' in link['state'] or '过期' in link['state'] else 'system'
                     self.events.submit(now(),kind,f"{r['id']} · {r['code']} · 只读链路 {previous} → {link['state']}")
                     self.last_links[r['id']] = link['state']
+                if link['dds']:
+                    key=(r['id'],r['code'],r['ip'])
+                    current=tuple(link.get('faults',()))
+                    prior=self.observed_faults.get(key,())
+                    if current != prior:
+                        detail='、'.join(current) if current else '告警已清除'
+                        self.events.submit(now(),'error' if current else 'system',
+                                           f"{r['id']} · {r['code']} · DDS 只读告警 {detail}")
+                        self.observed_faults[key]=current
                 if r["online"]:
                     r["last_seen"] = now()
                 if r["until"] and t >= r["until"]:

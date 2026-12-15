@@ -69,6 +69,15 @@ $$('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
 $$('[data-goto]').forEach(b=>b.onclick=()=>page(b.dataset.goto));
 
 let cardsMode=false, visibleDevices=[];
+function observedAlarm(r){
+  return connected && r.link.dds && r.link.faults?.length>0;
+}
+function observation(r){
+  if(!connected)return '数据已过期';
+  const l=r.link;
+  if(!l.dds)return esc(l.state);
+  return `SOC ${metric(l.battery)} · 模式 ${metric(l.mode)} · 电机 ${metric(l.motor_count)} 个 · 最高温度原值 ${metric(l.peak_temperature)}<br><span class="${observedAlarm(r)?'result-error':''}">${esc(l.faults?.join('、')||'未收到非零告警码')}</span>`;
+}
 function renderRobots() {
   if(!state)return;
   const query=$('#robot-search').value.trim().toLowerCase(), filter=$('#robot-filter').value;
@@ -79,18 +88,18 @@ function renderRobots() {
     group.value=groups.includes(old)?old:'';
     group.dataset.key=JSON.stringify(groups);
   }
-  const visible=visibleDevices=state.robots.filter(r=>(!group.value||r.group===group.value)&&(r.name+' '+r.id+' '+r.code+' '+r.ip).toLowerCase().includes(query)&&(filter==='all'||filter==='ready'&&ready(r)||filter==='busy'&&r.online&&(r.owner||r.mode!=='待机')||filter==='attention'&&(!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20)));
-  $('#robots').innerHTML=visible.map(r=>`<tr class="robot-row ${selected.has(r.id)?'selected':''}" data-robot="${r.id}"><td><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label></td><td><strong class="device-name">${esc(r.name)}</strong><small class="device-id">${esc(r.code)} · ${esc(r.group||"未分组")}</small></td><td><span class="status-tag ${connected&&r.online?'online':'offline'}">${!connected?'状态过期':esc(r.connection)}</span></td><td><span class="${r.estop||!r.space_ok||r.alarm||r.battery<20?'result-error':''}">${connected?esc(r.estop?'急停锁定':!r.space_ok?'空间不足':r.alarm||(r.battery<20?'低电量':r.mode)):'—'}</span></td><td><div class="battery-cell"><progress aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress><span>${r.online&&connected?r.battery+'%':'—'}</span></div></td><td><span class="owner-text" title="${connected?esc(r.owner_label||'未占用'):'状态过期'}">${connected?esc(r.owner_label||'未占用'):'—'}</span></td><td><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">没有符合条件的设备，请调整筛选条件。</td></tr>';
+  const visible=visibleDevices=state.robots.filter(r=>(!group.value||r.group===group.value)&&(r.name+' '+r.id+' '+r.code+' '+r.ip).toLowerCase().includes(query)&&(filter==='all'||filter==='ready'&&ready(r)||filter==='busy'&&r.online&&(r.owner||r.mode!=='待机')||filter==='attention'&&(!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20||observedAlarm(r))));
+  $('#robots').innerHTML=visible.map(r=>`<tr class="robot-row ${selected.has(r.id)?'selected':''}" data-robot="${r.id}"><td><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label></td><td><strong class="device-name">${esc(r.name)}</strong><small class="device-id">${observedAlarm(r)?'<span class="result-error">DDS 告警 · </span>':''}${esc(r.code)} · ${esc(r.group||"未分组")}</small></td><td><span class="status-tag ${connected&&r.online?'online':'offline'}">${!connected?'状态过期':esc(r.connection)}</span></td><td><span class="${r.estop||!r.space_ok||r.alarm||r.battery<20?'result-error':''}">${connected?esc(r.estop?'急停锁定':!r.space_ok?'空间不足':r.alarm||(r.battery<20?'低电量':r.mode)):'—'}</span></td><td><div class="battery-cell"><progress aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress><span>${r.online&&connected?r.battery+'%':'—'}</span></div></td><td><span class="owner-text" title="${connected?esc(r.owner_label||'未占用'):'状态过期'}">${connected?esc(r.owner_label||'未占用'):'—'}</span></td><td><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">没有符合条件的设备，请调整筛选条件。</td></tr>';
   $('.fleet-table-wrap').hidden=cardsMode;
   $('#device-cards').hidden=!cardsMode;
-  if(cardsMode) $('#device-cards').innerHTML=visible.map(r=>`<article data-robot="${r.id}" class="monitor ${selected.has(r.id)?'chosen':''} ${!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20?'warn':''}">
+  if(cardsMode) $('#device-cards').innerHTML=visible.map(r=>`<article data-robot="${r.id}" class="monitor ${selected.has(r.id)?'chosen':''} ${!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20||observedAlarm(r)?'warn':''}">
     <label><input type="checkbox" ${selected.has(r.id)?'checked':''}>${esc(r.name)} · ${esc(r.code)}</label>
-    <div>${connected?esc(r.connection):'状态过期'} · ${esc(r.group||'未分组')} · ${r.online&&connected?r.battery+'% '+(r.charging?'充电中':'未充电'):'—'}</div>
+    <div>模拟 · ${connected?esc(r.connection):'状态过期'} · ${esc(r.group||'未分组')} · ${r.online&&connected?r.battery+'% '+(r.charging?'充电中':'未充电'):'—'}</div>
     <div>${connected?esc(r.mode)+' / '+esc(r.task)+(r.progress===null?'':' '+r.progress+'%'):'状态过期'}</div>
     <div class="result-error">${esc(r.estop?'急停锁定':!r.space_ok?'空间不足':r.alarm||(r.battery<20?'低电量':''))} ${esc(r.error_code)}</div>
-    <div>模拟心跳 ${connected?timeText(r.last_seen):"—"} · DDS ${connected&&r.link.dds?"有数据":"未确认"}<br>只读链路 ${connected?esc(r.link.state):"过期"} · ${metric(r.link.latency,"ms")} · ${metric(r.link.signal,"dBm")} · ICMP 丢包 ${metric(r.link.icmp_loss,"%")}</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
-  const attention=state.robots.filter(r=>!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20).length;
-  $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'设备无模拟故障'}`:'连接已断开 · 数据过期';
+    <div class="observer-summary">DDS 只读 · ${observation(r)}</div><div>模拟心跳 ${connected?timeText(r.last_seen):"—"} · DDS ${connected&&r.link.dds?"有数据":"未确认"}<br>只读链路 ${connected?esc(r.link.state):"过期"} · ${metric(r.link.latency,"ms")} · ${metric(r.link.signal,"dBm")} · ICMP 丢包 ${metric(r.link.icmp_loss,"%")}</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
+  const attention=state.robots.filter(r=>!r.online||r.estop||!r.space_ok||r.alarm||r.battery<20||observedAlarm(r)).length;
+  $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'暂无告警'}`:'连接已断开 · 数据过期';
   updateControls();
 }
 function updateControls() {
@@ -125,7 +134,7 @@ $('#select-none').onclick=()=>{selected.clear();renderRobots();};
 $('#robot-search').oninput=renderRobots;$('#robot-filter').onchange=renderRobots;
 function deviceBody(id) {
   const r=state.robots.find(r=>r.id===id);
-  return `<div class="detail-hero"><div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>登记编号 / 分组</dt><dd>${esc(r.code)} / ${esc(r.group||'未分组')}</dd></div><div><dt>固件 / SDK（登记值）</dt><dd>${esc(r.firmware||'未登记')} / ${esc(r.sdk||'未登记')}</dd></div><div><dt>模拟心跳</dt><dd>${timeText(r.last_seen,true)}</dd></div><div><dt>错误码</dt><dd>${esc(r.error_code||'无')}</dd></div><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${esc(r.owner_label||'未占用')}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><p class="muted">本版没有读取实机 IMU、关节或摄像头。以上信息均来自本地模拟器。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
+  return `<div class="detail-hero"><div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>登记编号 / 分组</dt><dd>${esc(r.code)} / ${esc(r.group||'未分组')}</dd></div><div><dt>固件 / SDK（登记值）</dt><dd>${esc(r.firmware||'未登记')} / ${esc(r.sdk||'未登记')}</dd></div><div><dt>模拟心跳</dt><dd>${timeText(r.last_seen,true)}</dd></div><div><dt>错误码</dt><dd>${esc(r.error_code||'无')}</dd></div><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${esc(r.owner_label||'未占用')}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><h3>只读设备采样</h3><p class="muted">${observation(r)}</p><p class="muted">上方控制状态来自模拟器。只读采样不会触发动作。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
 }
 function showDevice(id){modal('设备详情',deviceBody(id),[{label:'关闭',fn:closeModal}]);detailId=id;}
 async function send(action,direction,targets=[...selected]) {
@@ -338,7 +347,7 @@ async function refresh(){
     $('#online-count').innerHTML=online.length+'<small>/ 5 台</small>';
     $('#battery-average').innerHTML=online.length?Math.round(online.reduce((n,r)=>n+r.battery,0)/online.length)+'<small>%</small>':'—';
     $('#busy-count').innerHTML=state.robots.filter(r=>r.online&&(r.owner||r.mode!=='待机')).length+'<small>台</small>';
-    const rs=JSON.stringify(state.robots.map(({last_seen,progress,link,...r})=>r));if(cardsMode||rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
+    const rs=JSON.stringify(state.robots.map(({last_seen,progress,link,...r})=>[r,link.dds,link.faults]));if(cardsMode||rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
     const ps=JSON.stringify([state.programs,state.history,state.run?.status]);if(ps!==programSignature||!wasConnected){renderPrograms();programSignature=ps;}
     renderRun();renderRecent();drawQueue();updateControls();if(currentPage==='network')drawNetwork();
     if(!wasConnected)loadSystem();
@@ -410,9 +419,9 @@ $('#preview-restore').onclick=()=>perform(async()=>{
 let library;
 function metric(n,unit=''){return Number.isFinite(n)?esc(n)+unit:'—';}
 function drawNetwork(){
-  $('#observers').innerHTML='<table><thead><tr><th>设备</th><th>观察器 / DDS</th><th>SSH 往返 / 失败率</th><th>ICMP 延迟 / 丢包</th><th>信号</th><th>采样时间 / 序号</th><th>电量 / 模式值</th><th>管理</th></tr></thead><tbody>'+state.robots.map(r=>{
+  $('#observers').innerHTML='<table><thead><tr><th>设备</th><th>观察器 / DDS</th><th>SSH 往返 / 失败率</th><th>ICMP 延迟 / 丢包</th><th>信号</th><th>采样时间 / 序号</th><th>只读状态与错误码</th><th>管理</th></tr></thead><tbody>'+state.robots.map(r=>{
     const l=r.link, open=l.state!=='未连接';
-    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${metric(l.battery)} / ${metric(l.mode)}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip&&connected?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open&&connected?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
+    return `<tr><td>${esc(r.code)}<br>${esc(r.ip||'未登记')}</td><td>${esc(l.state)}<br>${l.dds?'收到状态':'未确认'}</td><td>${metric(l.latency,' ms')} / ${metric(l.loss,'%')}</td><td>${metric(l.icmp_ms,' ms')} / ${metric(l.icmp_loss,'%')}</td><td>${metric(l.signal,' dBm')}</td><td>${l.at?timeText(l.at):'—'} / ${metric(l.seq)}</td><td>${observation(r)}</td><td>${accountRole==='admin'?`<button data-link="${r.id}" ${r.ip&&connected?'':'disabled'}>${open?'断开':'只读连接'}</button> <button data-frames="${r.id}" ${open&&connected?'':'disabled'}>采样</button>`:'只读'}</td></tr>`;
   }).join('')+'</tbody></table>';
   $('#catalog-list').innerHTML='<table><thead><tr><th>指令</th><th>模拟用途</th><th>已连接 SDK 枚举中可见</th></tr></thead><tbody>'+library.commands.map(key=>`<tr><td>${esc(key)}</td><td>${esc(actions[key]||(key==='WALK'?'单台移动':'仅列出'))}</td><td>${state.robots.filter(r=>r.link.commands?.includes(key)).map(r=>esc(r.code)).join('、')||'—'}</td></tr>`).join('')+'</tbody></table>';
 }

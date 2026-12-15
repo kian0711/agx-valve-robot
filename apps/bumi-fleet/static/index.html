@@ -6,7 +6,7 @@
 <nav aria-label="主导航"><button class="nav active" data-page="overview">设备总览</button><button class="nav" data-page="programs">动作编排</button><button class="nav" data-page="logs">运行记录</button><button class="nav" data-page="settings">设备设置</button><button class="nav" data-page="network">通信诊断</button><button class="nav" data-page="maintenance">系统维护</button><button class="nav" data-page="help">使用说明</button></nav>
 <div class="sidebar-foot"><div class="connection" id="connection">正在连接本地服务</div><p>本地工作空间<br>Windows · 5 台设备</p><span class="version">预览版 / 0.7</span></div></aside>
 <main><header><div class="breadcrumb"><span id="site-label">本地工作空间</span> / 涵锐杉集控</div><div class="header-right"><span class="pill amber">模拟环境</span><time id="clock"></time><button id="all-estop" class="danger" title="Ctrl + Shift + S">全局模拟急停</button><button id="query-last-request" class="text-button" disabled>操作回执</button><a href="/accounts">账号管理</a><button id="logout" class="text-button">退出登录</button></div></header>
-<div id="connection-banner" class="connection-banner" role="alert" hidden>本地服务连接中断，显示的是过期状态。操作已禁用，正在自动重连。</div><div class="notice"><strong>演示环境</strong><span>状态与指令均为模拟，动作不会发送到实机。</span></div>
+<div id="connection-banner" class="connection-banner" role="alert" hidden>本地服务连接中断，显示的是过期状态。操作已禁用，正在自动重连。</div><div class="notice"><strong>演示环境</strong><span>控制与任务均为模拟。标有 DDS 只读的字段来自独立观察器。</span></div>
 <section id="overview" class="page"><div class="page-heading"><div><h1>设备总览</h1><p>查看设备状态，选择目标后下发操作。</p></div><button class="danger" id="stop-all">停止全部模拟任务</button></div>
 <div class="stats"><article><span>设备总数</span><strong>05<small>台</small></strong><div>当前工作空间</div></article><article><span>模拟在线</span><strong id="online-count">—</strong><div>状态由模拟器提供</div></article><article><span>平均模拟电量</span><strong id="battery-average">—</strong><div>非实机电池读数</div></article><article><span>正在执行</span><strong id="busy-count">—</strong><div>含手动动作与编排</div></article></div>
 <div class="workspace"><section class="device-panel"><div class="section-heading"><h2>设备列表 <span class="count-label">5 台设备</span></h2><div><button class="text-button" id="select-ready">选择就绪设备</button><button class="text-button" id="select-all">选择全部</button><button class="text-button" id="select-none">清空选择</button></div></div>
@@ -47,7 +47,7 @@
 <section class="panel history-panel"><h2>官方高层指令目录</h2><p id="catalog-source" class="muted"></p><div class="table-wrap" id="catalog-list"></div></section>
 </section>
 <section id="help" class="page" hidden>
-<div class="page-heading"><div><h1>使用说明</h1><p>适用于本地演示与管理版。所有设备状态与动作均为模拟。</p></div></div>
+<div class="page-heading"><div><h1>使用说明</h1><p>适用于本地演示与管理版。控制和任务均为模拟，观察器数据单独标注。</p></div></div>
 <div class="maintenance-grid">
 <section class="panel"><h2>开始一次演示</h2><ol class="help-list"><li>在“设备总览”确认设备在线、无告警。</li><li>勾选目标设备；单选控制一台，多选批量下发。</li><li>设置模拟时长，选择动作；结果按设备分别显示。</li><li>需要连续动作时，在“动作编排”载入模板或添加步骤。</li><li>保存后点击“检查并运行”，核对设备后选择立即执行或定时执行。</li></ol></section>
 <section class="panel"><h2>核对操作结果</h2><ul class="help-list"><li>“模拟已下发”表示服务端接受了模拟指令，不是实机完成回执。</li><li>请求超时先点顶部“操作回执”，再查看设备状态和运行记录，不要直接重复下发。</li><li>设备显示“手动 · 操作员”时，其他登录会话不能覆盖该动作；计时结束或停止后释放。</li><li>“停止全部模拟任务”用于结束本软件中的模拟任务，不是硬件急停。</li></ul></section>
