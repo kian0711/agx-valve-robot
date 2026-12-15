@@ -35,6 +35,8 @@ class BootJogReadyTests(unittest.TestCase):
         self.bridge=Mock();self.bridge.arm_status.return_value=self.arm
         self.bridge.announce_boot_home.return_value={'interface_accepted':True}
         self.bridge.recovery={'active':False,'phase':'done','pose_id':'test-ready'}
+        self.bridge.recovery['client']='boot-jog-ready'
+        self.bridge.recover_arm.side_effect=lambda **kw: self.bridge.recovery.update(seq=kw['seq'])
         self.home=self.ns['BootHome'](types.SimpleNamespace(bridge=self.bridge))
     def test_failed_target_check_does_not_auto_retry_on_next_tick(self):
         self.selector.return_value=('test-ready','Ready',dict(self.target,joint7=.3))
@@ -89,21 +91,69 @@ class BootJogReadyTests(unittest.TestCase):
                 self.arm['telemetry']['gripper']['fault']=fault=='gripper'
                 self.home.completed('home');self.assertEqual(self.phase(),'failed')
         self.bridge.recover_arm.assert_not_called()
-    def test_success_requires_measured_target_and_stop(self):
-        self.home.completed('home');self.arm['travel_ready']=False
-        self.home._wait_jog_prepare(self.arm)
-        self.assertEqual(self.phase(),'ready');self.bridge.announce_boot_home.assert_called_once()
+    def observe(self, seconds, speed=0., offset=0.):
+        self.arm['telemetry']['velocity'][0] = speed
+        self.arm['telemetry']['joints']['joint1'] = math.radians(offset)
+        with patch.object(time, 'monotonic', return_value=seconds):
+            self.home.tick()
+
+    def test_velocity_spikes_require_quiet_endpoints_and_stable_positions(self):
+        self.home.completed('home')
+        self.arm['travel_ready'] = False
+        for i, speed in enumerate([.035, .012, .006, .046, .039, .06, .01, .01, .052]):
+            self.observe(i * .12, speed, .012 if i % 2 else -.012)
+            self.assertEqual(self.phase(), 'preparing_jog')
+        self.observe(1.08, .002)
+        self.assertEqual(self.phase(), 'ready')
+        self.bridge.announce_boot_home.assert_called_once()
+        self.bridge.recover_arm.assert_called_once()
+
+    def test_velocity_never_settles_no_replay(self):
+        self.home.completed('home')
+        for i in range(42):
+            self.observe(i * .2, .01)
+        self.assertEqual(self.phase(), 'failed')
+        self.assertIn('停稳', json.loads(self.state.read_text())['message'])
+        self.bridge.recover_arm.assert_called_once()
+
+    def test_drift_or_sampling_gap_invalidates_window(self):
+        for kind in ('gap', 'drift'):
+            with self.subTest(kind=kind):
+                self.home.completed('home')
+                for i in range(5):
+                    self.observe(i * .12)
+                self.observe(1.4 if kind == 'gap' else .72, offset=.05 if kind == 'drift' else 0.)
+                self.assertEqual(self.phase(), 'preparing_jog')
+                self.observe(8.1)
+                self.assertEqual(self.phase(), 'failed')
+
+    def test_session_change_and_faults_block_even_after_quiet_samples(self):
+        for kind in ('seq', 'can', 'gripper', 'busy', 'stale'):
+            with self.subTest(kind=kind):
+                self.home.completed('home')
+                for i in range(5):
+                    self.observe(i * .12)
+                t = self.arm['telemetry']
+                if kind == 'seq': self.bridge.recovery['seq'] += 1
+                if kind == 'can': self.paused.return_value = True
+                if kind == 'gripper': t['gripper']['fault'] = True
+                if kind == 'busy': t['busy'] = 'moving'
+                if kind == 'stale': t['fresh'] = False
+                self.observe(.75)
+                self.assertEqual(self.phase(), 'failed')
+                self.paused.return_value = False
+                t.update(fresh=True, busy=None, gripper={'fault':False})
+        self.bridge.announce_boot_home.assert_not_called()
     def test_active_return_keeps_gate_closed(self):
         self.home.completed('home');self.bridge.recovery['active']=True
         self.home._wait_jog_prepare(self.arm);self.assertEqual(self.phase(),'preparing_jog')
     def test_bad_completion_never_unlocks(self):
-        for kind in ('position','moving','stale','wrong_pose','failure'):
+        for kind in ('position','stale','wrong_pose','failure'):
             with self.subTest(kind=kind):
                 self.arm['telemetry'].update(joints=dict(self.target),velocity=[0.]*7,fresh=True)
                 self.bridge.recovery.update(phase='done',pose_id='test-ready')
                 self.home.completed('home')
                 if kind=='position':self.arm['telemetry']['joints']['joint7']=.1
-                if kind=='moving':self.arm['telemetry']['velocity'][0]=.1
                 if kind=='stale':self.arm['telemetry']['fresh']=False
                 if kind=='wrong_pose':self.bridge.recovery['pose_id']='initial'
                 if kind=='failure':self.bridge.recovery['phase']='failed'

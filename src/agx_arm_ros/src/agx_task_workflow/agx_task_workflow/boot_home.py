@@ -60,11 +60,12 @@ class BootHome:
                     or (t.get('gripper') or {}).get('fault')
                     or any(t.get(k) for k in ('busy','holding','controller_active','stop_pending'))):
                 raise ValueError('开机收纳位置或控制状态尚未通过核验')
-            self.jog_prepare = {'pose_id': pose_id, 'target': dict(target)}
+            seq = time.monotonic_ns()
+            self.jog_prepare = {'pose_id': pose_id, 'target': dict(target), 'seq': seq}
             self.save('preparing_jog','开机回位已核验，正在低速展开腕部；停稳后解锁控制',
                       startup_jog_pose_id=pose_id)
             self.web.bridge.recover_arm(speed_deg_s=4., pose_id=pose_id,
-                                        client='boot-jog-ready', seq=time.monotonic_ns(),
+                                        client='boot-jog-ready', seq=seq,
                                         return_only=True)
         except Exception as exc:
             self.jog_prepare = None
@@ -85,15 +86,48 @@ class BootHome:
                    and all(type(v) in (int,float) and math.isfinite(v) and abs(v)<.01 for v in velocity))
         reached = all(type(actual.get(k)) in (int,float) and math.isfinite(actual[k])
                       and abs(actual[k]-v)<=math.radians(.15) for k,v in task['target'].items())
-        if (recovery.get('phase') == 'done' and recovery.get('pose_id') == task['pose_id']
-                and t.get('fresh') and not t.get('error') and arm.get('execution_ready')
-                and not any(t.get(k) for k in ('busy','holding','controller_active','stop_pending'))
-                and settled and reached and not auto_home_paused_for_can()):
+        # Only observe the completed return. Never submit a second movement.
+        now = time.monotonic()
+        started = task.setdefault('checking_since', now)
+        if (recovery.get('phase') != 'done' or recovery.get('pose_id') != task['pose_id']
+                or recovery.get('client') != 'boot-jog-ready' or recovery.get('seq') != task['seq']):
+            reason = '回位任务未确认到达指定准备位'
+        elif (not t.get('fresh') or t.get('error') or not arm.get('execution_ready')
+              or (t.get('gripper') or {}).get('fault') or auto_home_paused_for_can()
+              or any(t.get(k) for k in ('busy','holding','controller_active','stop_pending'))):
+            reason = '反馈、控制状态或通信检查未通过'
+        elif not reached:
+            reason = '关节位置与准备位偏差超过 0.15° 或反馈不完整'
+        elif now - started >= 8.:
+            reason = '8 秒内未确认七关节停稳'
+        else:
+            # Reject drift even when individual velocity samples read zero.
+            # Velocity readings can spike at standstill. Keep the original
+            # speed threshold on both the first and last quiet observations.
+            if now - task.get('last_sample', now) > .5:
+                task.pop('window', None)
+            task['last_sample'] = now
+            window = task.setdefault('window', {
+                'low': dict(actual), 'high': dict(actual), 'quiet_since': None, 'count': 0})
+            for joint in task['target']:
+                window['low'][joint] = min(window['low'][joint], actual[joint])
+                window['high'][joint] = max(window['high'][joint], actual[joint])
+                if window['high'][joint] - window['low'][joint] > math.radians(.03):
+                    task.pop('window')
+                    return
+            window['count'] += 1
+            if not settled:
+                return
+            if window['quiet_since'] is None:
+                window['quiet_since'] = now
+                return
+            if now - window['quiet_since'] < .6 or window['count'] < 5:
+                return
             self.jog_prepare = None
             self._completed('开机回位及腕部展开已核验，XYZ/RPY 控制已就绪')
-        else:
-            self.jog_prepare = None
-            self.save('failed','开机展开未通过真实位置及停稳核验，请现场检查；不会自动重试', startup_jog_failed=True)
+            return
+        self.jog_prepare = None
+        self.save('failed', '开机展开核验失败：' + reason + '；不会自动重试', startup_jog_failed=True)
 
     def _completed(self, message):
         # Persist completion before calling TTS: restarts cannot repeat speech,
@@ -112,6 +146,9 @@ class BootHome:
         if gate['phase'] == 'disabled': return
         b = self.web.bridge
         arm = b.arm_status(); t = arm.get('telemetry') or {}
+        if gate['phase'] == 'preparing_jog':
+            self._wait_jog_prepare(arm)
+            return
         if not t.get('fresh'):
             if self.offline_at is None: self.offline_at = time.monotonic()
             if gate['phase'] in ('ready','failed','homing') and not b.recovery['active'] and time.monotonic()-self.offline_at >= 5:
@@ -120,9 +157,6 @@ class BootHome:
             return
         self.offline_at = None
         if gate['ready']: return
-        if gate['phase'] == 'preparing_jog':
-            self._wait_jog_prepare(arm)
-            return
         recovery = b.recovery
         if gate.get('startup_jog_failed') and not recovery['active']:
             # Only an explicitly started recovery may clear a failed boot unfold.
@@ -260,7 +294,10 @@ class BootHome:
         self.save('waiting','限位恢复已确认，下一步按原流程回初始位置')
 
     def run(self):
-        while not self.web._worker_stop.wait(1):
+        while True:
+            checking = self.jog_prepare is not None and 'checking_since' in self.jog_prepare
+            if self.web._worker_stop.wait(.12 if checking else 1.):
+                return
             try:
                 self.tick()
             except Exception:
