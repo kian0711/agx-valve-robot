@@ -38,7 +38,7 @@ function discardThen(fn) {
 }
 async function api(path,body) {
   const requestId=crypto.randomUUID();
-  if(['/api/command','/api/run','/api/stop-all','/api/cancel','/api/programs','/api/programs/archive','/api/robots'].includes(path)){
+  if(['/api/inventory','/api/command','/api/run','/api/stop-all','/api/cancel','/api/programs','/api/programs/archive','/api/robots'].includes(path)){
     lastRequest=requestId;
     try{localStorage.setItem('hrs-last-request:'+accountName,requestId);}catch{}
     updateControls();
@@ -67,11 +67,27 @@ function page(name) {
 $$('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
 $$('[data-goto]').forEach(b=>b.onclick=()=>page(b.dataset.goto));
 
+let cardsMode=false, visibleDevices=[];
 function renderRobots() {
   if(!state)return;
   const query=$('#robot-search').value.trim().toLowerCase(), filter=$('#robot-filter').value;
-  const visible=state.robots.filter(r=>(r.name+' '+r.id).toLowerCase().includes(query)&&(filter==='all'||filter==='ready'&&ready(r)||filter==='busy'&&r.online&&(r.owner||r.mode!=='待机')||filter==='attention'&&(!r.online||r.alarm||r.battery<20)));
-  $('#robots').innerHTML=visible.map(r=>`<tr class="robot-row ${selected.has(r.id)?'selected':''}" data-robot="${r.id}"><td><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label></td><td><strong class="device-name">${esc(r.name)}</strong><small class="device-id">${r.id}</small></td><td><span class="status-tag ${connected&&r.online?'online':'offline'}">${!connected?'状态过期':r.online?'在线':'离线'}</span></td><td><span class="${r.alarm||r.battery<20?'result-error':''}">${connected?esc(r.alarm||r.mode):'—'}</span></td><td><div class="battery-cell"><progress aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress><span>${r.online&&connected?r.battery+'%':'—'}</span></div></td><td><span class="owner-text" title="${connected?esc(r.owner_label||'未占用'):'状态过期'}">${connected?esc(r.owner_label||'未占用'):'—'}</span></td><td><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">没有符合条件的设备，请调整筛选条件。</td></tr>';
+  const group=$('#device-group'), groups=[...new Set(state.robots.map(r=>r.group).filter(Boolean))];
+  if(group.dataset.key!==JSON.stringify(groups)){
+    const old=group.value;
+    group.replaceChildren(new Option('全部分组',''),...groups.map(g=>new Option(g,g)));
+    group.value=groups.includes(old)?old:'';
+    group.dataset.key=JSON.stringify(groups);
+  }
+  const visible=visibleDevices=state.robots.filter(r=>(!group.value||r.group===group.value)&&(r.name+' '+r.id+' '+r.code+' '+r.ip).toLowerCase().includes(query)&&(filter==='all'||filter==='ready'&&ready(r)||filter==='busy'&&r.online&&(r.owner||r.mode!=='待机')||filter==='attention'&&(!r.online||r.alarm||r.battery<20)));
+  $('#robots').innerHTML=visible.map(r=>`<tr class="robot-row ${selected.has(r.id)?'selected':''}" data-robot="${r.id}"><td><label><input type="checkbox" aria-label="选择 ${esc(r.name)}" ${selected.has(r.id)?'checked':''}></label></td><td><strong class="device-name">${esc(r.name)}</strong><small class="device-id">${esc(r.code)} · ${esc(r.group||"未分组")}</small></td><td><span class="status-tag ${connected&&r.online?'online':'offline'}">${!connected?'状态过期':esc(r.connection)}</span></td><td><span class="${r.alarm||r.battery<20?'result-error':''}">${connected?esc(r.alarm||(r.battery<20?'低电量':r.mode)):'—'}</span></td><td><div class="battery-cell"><progress aria-label="模拟电量" value="${r.online&&connected?r.battery:0}" max="100"></progress><span>${r.online&&connected?r.battery+'%':'—'}</span></div></td><td><span class="owner-text" title="${connected?esc(r.owner_label||'未占用'):'状态过期'}">${connected?esc(r.owner_label||'未占用'):'—'}</span></td><td><button class="text-button" data-detail="${r.id}" aria-label="查看 ${esc(r.name)} 详情">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">没有符合条件的设备，请调整筛选条件。</td></tr>';
+  $('.fleet-table-wrap').hidden=cardsMode;
+  $('#device-cards').hidden=!cardsMode;
+  if(cardsMode) $('#device-cards').innerHTML=visible.map(r=>`<article data-robot="${r.id}" class="monitor ${selected.has(r.id)?'chosen':''} ${!r.online||r.alarm||r.battery<20?'warn':''}">
+    <label><input type="checkbox" ${selected.has(r.id)?'checked':''}>${esc(r.name)} · ${esc(r.code)}</label>
+    <div>${connected?esc(r.connection):'状态过期'} · ${esc(r.group||'未分组')} · ${r.online&&connected?r.battery+'% '+(r.charging?'充电中':'未充电'):'—'}</div>
+    <div>${esc(r.mode)} / ${esc(r.task)} ${r.progress===null?'':r.progress+'%'}</div>
+    <div class="result-error">${esc(r.alarm||(r.battery<20?'低电量':''))} ${esc(r.error_code)}</div>
+    <div>模拟心跳 ${timeText(r.last_seen)} · DDS 未检测</div><button class="text-button" data-detail="${r.id}">详情</button></article>`).join('')||'无匹配设备';
   const attention=state.robots.filter(r=>!r.online||r.alarm||r.battery<20).length;
   $('#fleet-health').textContent=connected?`${visible.length} / 5 台 · ${attention?attention+' 台需关注':'设备无模拟故障'}`:'连接已断开 · 数据过期';
   updateControls();
@@ -96,13 +112,17 @@ $('#robots').onclick=e=>{
   if(e.target.closest('label')&&e.target.tagName!=='INPUT')return;
   const id=card.dataset.robot;selected.has(id)?selected.delete(id):selected.add(id);renderRobots();
 };
+$('#device-cards').onclick=$('#robots').onclick;
+$('#device-group').onchange=renderRobots;
+$('#pick-group').onclick=()=>{selected=new Set(visibleDevices.map(r=>r.id));renderRobots();};
+$('#toggle-cards').onclick=()=>{cardsMode=!cardsMode;$('#toggle-cards').textContent=cardsMode?'表格视图':'卡片视图';renderRobots();};
 $('#select-all').onclick=()=>{selected=new Set(ids);renderRobots();};
 $('#select-ready').onclick=()=>{selected=new Set(connected?state.robots.filter(ready).map(r=>r.id):[]);renderRobots();};
 $('#select-none').onclick=()=>{selected.clear();renderRobots();};
 $('#robot-search').oninput=renderRobots;$('#robot-filter').onchange=renderRobots;
 function deviceBody(id) {
   const r=state.robots.find(r=>r.id===id);
-  return `<div class="detail-hero"><div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${esc(r.owner_label||'未占用')}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><p class="muted">本版没有读取实机 IMU、关节或摄像头。以上信息均来自本地模拟器。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
+  return `<div class="detail-hero"><div><span class="pill amber">模拟设备</span><h3>${esc(r.name)}</h3><p>${r.id}</p></div></div><dl class="detail-grid"><div><dt>登记编号 / 分组</dt><dd>${esc(r.code)} / ${esc(r.group||'未分组')}</dd></div><div><dt>固件 / SDK（登记值）</dt><dd>${esc(r.firmware||'未登记')} / ${esc(r.sdk||'未登记')}</dd></div><div><dt>模拟心跳</dt><dd>${timeText(r.last_seen,true)}</dd></div><div><dt>错误码</dt><dd>${esc(r.error_code||'无')}</dd></div><div><dt>当前状态</dt><dd>${connected?esc(r.mode):'状态过期'}</dd></div><div><dt>模拟电量</dt><dd>${connected&&r.online?r.battery+'%':'—'}</dd></div><div><dt>预留地址</dt><dd>${esc(r.ip||'尚未配置')}</dd></div><div><dt>控制占用</dt><dd>${esc(r.owner_label||'未占用')}</dd></div><div><dt>模拟告警</dt><dd>${esc(r.alarm||'无')}</dd></div><div><dt>数据时间</dt><dd>${timeText(state.server_time)}</dd></div></dl><p class="muted">本版没有读取实机 IMU、关节或摄像头。以上信息均来自本地模拟器。</p><h3>最近设备记录</h3>${state.logs.filter(l=>l.message.includes(id)).slice(0,5).map(l=>`<div class="activity-item"><time>${timeText(l.at)}</time><p>${esc(l.message)}</p></div>`).join('')||'<p class="muted">暂无设备记录</p>'}`;
 }
 function showDevice(id){modal('设备详情',deviceBody(id),[{label:'关闭',fn:closeModal}]);detailId=id;}
 async function send(action,direction) {
@@ -225,10 +245,33 @@ $('#log-search').oninput=()=>{clearTimeout(searchTimer);logPage=1;searchTimer=se
 $('#log-filter').onchange=()=>{logPage=1;loadLogs();};
 $('#logs-prev').onclick=()=>{logPage--;loadLogs();};$('#logs-next').onclick=()=>{logPage++;loadLogs();};
 $('#export-logs').onclick=()=>{if(logData)download(logData.items,'bumi-logs-page-'+logData.page+'.json');};
-function renderSettings(){
-  $('#settings-list').innerHTML=state.robots.map(r=>`<form class="panel setting-card" data-settings="${r.id}"><div class="setting-title"><strong>${esc(r.name)}</strong><span class="pill">${r.id} · 模拟接入</span></div><div class="setting-fields"><label>设备名称<input name="name" maxlength="30" value="${esc(r.name)}" required></label><label>实机 IP / 地址（预留）<input name="ip" maxlength="100" placeholder="尚未配置" value="${esc(r.ip)}"></label><label>模拟电量 / %<input name="battery" type="number" min="0" max="100" step="1" value="${r.battery}" required></label><label>模拟故障<select name="alarm">${['','模拟电机故障','模拟温度报警'].map(a=>`<option value="${a}" ${a===r.alarm?'selected':''}>${a||'无故障'}</option>`).join('')}</select></label></div><div class="setting-footer"><label class="online-toggle"><input type="checkbox" name="online" ${r.online?'checked':''}>模拟在线</label><button class="secondary" type="submit">保存设置</button></div></form>`).join('');updateControls();
+function fillPosition(){
+  const form=$('#device-form'), r=state.robots.find(r=>r.id===form.elements.id.value);
+  for(const key of ['code','name','ip','group','firmware','sdk'])form.elements[key].value=r[key]||'';
 }
-$('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(async()=>{await api('/api/robots',{id:form.dataset.settings,name:form.elements.name.value,ip:form.elements.ip.value,online:form.elements.online.checked,battery:Number(form.elements.battery.value),alarm:form.elements.alarm.value});toast('设置已保存；低电量或故障会中止相关模拟任务');});};
+$('#device-form').elements.id.onchange=fillPosition;
+async function checkDevices(payload){
+  const {rows}=await api('/api/inventory/check',payload);
+  modal('核对登记位置',rows.map(r=>`<p>${r.id} · ${esc(r.code)} · ${esc(r.name)} · ${esc(r.ip)} · ${esc(r.group)}</p>`).join('')+'<p class="muted">已有编排仍指向原位置。请核对新的设备对应关系。</p>',[
+    {label:'取消',fn:closeModal},{label:'确认登记',primary:true,fn:()=>perform(async()=>{
+      await api('/api/inventory',{rows});closeModal();await refresh();renderSettings();toast('已登记 '+rows.length+' 台设备');
+    })}]);
+}
+$('#device-form').onsubmit=e=>{e.preventDefault();perform(()=>checkDevices({rows:[Object.fromEntries(new FormData(e.target))]}));};
+$('#csv-template').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF位置,设备编号,名称,IP,分组,固件版本,SDK版本\r\nbumi-01,HRS01,展厅一号,192.0.2.1,A组,,\r\n'],{type:'text/csv'}));a.download='设备登记模板.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('#import-devices').onclick=()=>perform(async()=>{
+  const file=$('#csv-devices').files[0];if(!file||file.size>32000)throw Error('请选择 32 KB 以内的 UTF-8 CSV 文件');
+  await checkDevices({csv:await file.text()});
+});
+function renderSettings(){
+  $('#registration').hidden=accountRole!=='admin';
+  $('#device-form').elements.id.replaceChildren(...ids.map(id=>new Option(id,id)));
+  fillPosition();
+  $('#settings-list').innerHTML=state.robots.map(r=>`<form class="panel setting-card" data-settings="${r.id}"><div class="setting-title"><strong>${esc(r.name)}</strong><span class="pill">${r.id} · 模拟接入</span></div><div class="setting-fields"><label>设备名称<input name="name" maxlength="30" value="${esc(r.name)}" required></label><label>实机 IP / 地址（预留）<input name="ip" maxlength="100" placeholder="尚未配置" value="${esc(r.ip)}"></label><label>模拟电量 / %<input name="battery" type="number" min="0" max="100" step="1" value="${r.battery}" required></label><label>模拟故障<select name="alarm">${['','模拟电机故障','模拟温度报警','模拟跌倒','模拟堵转'].map(a=>`<option value="${a}" ${a===r.alarm?'selected':''}>${a||'无故障'}</option>`).join('')}</select></label></div><div class="setting-footer"><label class="online-toggle"><input type="checkbox" name="online" ${r.online?'checked':''}>模拟在线</label><label class="online-toggle"><input type="checkbox" name="connecting" ${r.connecting?'checked':''}>模拟连接中</label><label class="online-toggle"><input type="checkbox" name="charging" ${r.charging?'checked':''}>模拟充电</label><button class="secondary" type="submit">保存设置</button></div></form>`).join('');updateControls();
+}
+$('#settings-list').onsubmit=e=>{e.preventDefault();const form=e.target;perform(async()=>{await api('/api/robots',{id:form.dataset.settings,name:form.elements.name.value,ip:form.elements.ip.value,online:form.elements.online.checked,charging:form.elements.charging.checked,connecting:form.elements.connecting.checked,battery:Number(form.elements.battery.value),alarm:form.elements.alarm.value});toast('设置已保存；低电量或故障会中止相关模拟任务');});};
 async function refresh(){
   if(refreshPending)return;refreshPending=true;
   try{
@@ -240,7 +283,7 @@ async function refresh(){
     $('#online-count').innerHTML=online.length+'<small>/ 5 台</small>';
     $('#battery-average').innerHTML=online.length?Math.round(online.reduce((n,r)=>n+r.battery,0)/online.length)+'<small>%</small>':'—';
     $('#busy-count').innerHTML=state.robots.filter(r=>r.online&&(r.owner||r.mode!=='待机')).length+'<small>台</small>';
-    const rs=JSON.stringify(state.robots);if(rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
+    const rs=JSON.stringify(state.robots.map(({last_seen,progress,...r})=>r));if(cardsMode||rs!==robotSignature||!wasConnected){renderRobots();robotSignature=rs;}
     const ps=JSON.stringify([state.programs,state.history,state.run?.status]);if(ps!==programSignature||!wasConnected){renderPrograms();programSignature=ps;}
     renderRun();renderRecent();updateControls();
     if(!wasConnected)loadSystem();
@@ -317,7 +360,7 @@ $('#query-last-request').onclick=()=>perform(async()=>{
   if(!lastRequest)throw new Error('当前账号尚无操作回执');
   const receipt=await apiGet('/api/requests?id='+encodeURIComponent(lastRequest));
   const labels={succeeded:'服务端已处理',rejected:'服务端已拒绝',pending:'待核对',uncertain:'执行结果待核对'};
-  const routeNames={'/api/command':'手动动作','/api/run':'启动编排','/api/stop-all':'全部停止','/api/cancel':'取消编排','/api/programs':'保存编排','/api/programs/archive':'归档操作','/api/robots':'设备配置'};
+  const routeNames={'/api/inventory':'设备登记','/api/command':'手动动作','/api/run':'启动编排','/api/stop-all':'全部停止','/api/cancel':'取消编排','/api/programs':'保存编排','/api/programs/archive':'归档操作','/api/robots':'设备配置'};
   const response=receipt.response;
   modal('操作回执',`<dl class="detail-grid"><div><dt>操作类型</dt><dd>${routeNames[receipt.route]||esc(receipt.route)}</dd></div><div><dt>处理状态</dt><dd>${labels[receipt.status]}</dd></div><div><dt>提交时间</dt><dd>${timeText(receipt.created_at,true)}</dd></div><div><dt>请求编号</dt><dd>${esc(receipt.request_id)}</dd></div></dl>${response?.results?response.results.map(r=>`<p class="${r.ok?'':'result-error'}">${esc(r.id)} · ${esc(r.message)}</p>`).join(''):response?.error?'<p class="result-error">'+esc(response.error)+'</p>':''}<p class="muted">这是服务端处理回执，不是实机动作完成证明。结果待核对时请结合设备状态与运行记录判断，不要直接重复下发。</p>`,[{label:'关闭',fn:closeModal}]);
 });

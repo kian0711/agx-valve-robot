@@ -16,3 +16,10 @@ main{margin-left:160px;padding:0 20px;max-width:2000px}header{height:50px;margin
 .owner-text{display:block;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:700px){header{height:auto;min-height:50px;padding-top:6px;padding-bottom:6px}.header-right{flex-wrap:wrap;justify-content:flex-start}}
 
 .help-faq{font-size:.875rem;line-height:1.7;margin:0}.help-faq dt{font-weight:600;margin-top:14px;color:#3a4a60}.help-faq dt:first-child{margin-top:0}.help-faq dd{margin:5px 0 12px;color:#68778b}.help-list li{margin-bottom:8px}
+
+#device-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;padding-bottom:12px}
+.monitor{border:1px solid var(--line);padding:12px;font-size:14px;line-height:1.8;overflow-wrap:anywhere;cursor:pointer}
+.monitor label{flex-direction:row;align-items:center;font-weight:600;cursor:pointer}
+.monitor.warn{border-left:4px solid #bc4236;background:#fff8f6}
+.monitor.chosen{outline:2px solid var(--blue);outline-offset:-2px}
+#registration{margin-bottom:12px}#registration .fleet-toolbar{margin:12px 0 0}.setting-footer{flex-wrap:wrap;gap:8px}

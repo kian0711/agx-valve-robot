@@ -1,5 +1,6 @@
 """Business-data maintenance. Account credentials and runtime state are never imported."""
 import hashlib
+import inventory
 import json
 import os
 from pathlib import Path
@@ -62,7 +63,7 @@ class Maintenance:
 
     def _content(self):
         # Caller holds fleet.lock. Deliberately enumerate allowed business fields.
-        devices = [{'id': r['id'], 'name': r['name'], 'ip': r['ip']} for r in self.fleet.robots.values()]
+        devices = [{'id': r['id'], **inventory.profile(r)} for r in self.fleet.robots.values()]
         programs = [json.loads(r[0]) for r in self.fleet.db.execute('SELECT payload FROM programs ORDER BY id')]
         return {'site': self.site(), 'devices': devices, 'programs': programs}
 
@@ -86,7 +87,7 @@ class Maintenance:
             raise MaintenanceError('备份必须包含五台设备配置')
         normalized_devices, seen = [], set()
         for r in devices:
-            if not isinstance(r, dict) or set(r) != {'id', 'name', 'ip'}:
+            if not isinstance(r, dict) or set(r) not in ({'id', 'name', 'ip'}, {'id', *inventory.FIELDS}):
                 raise MaintenanceError('设备字段无效')
             rid, name, ip = r['id'], r['name'], r['ip']
             if not isinstance(rid, str) or rid not in self.fleet.robots or rid in seen:
@@ -94,7 +95,11 @@ class Maintenance:
             if not isinstance(name, str) or not 1 <= len(name.strip()) <= 30 or not isinstance(ip, str) or len(ip) > 100:
                 raise MaintenanceError('设备名称或地址无效')
             seen.add(rid)
-            normalized_devices.append({'id': rid, 'name': name.strip(), 'ip': ip.strip()})
+            normalized_devices.append({'id':rid, **inventory.profile(r)})
+        try:
+            inventory.validate(normalized_devices)
+        except ValueError as exc:
+            raise MaintenanceError(str(exc)) from None
         programs = data.get('programs')
         if not isinstance(programs, list) or len(programs) > 1000:
             raise MaintenanceError('备份编排数量不能超过 1000')
@@ -175,10 +180,10 @@ class Maintenance:
                     p = {**p, 'revision': max(p['revision'], revisions.get(p['id'], 0)) + 1}
                     self.fleet.db.execute('INSERT INTO programs VALUES(?,?)', (p['id'], json.dumps(p, ensure_ascii=False)))
                 for r in data['devices']:
-                    self.fleet.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (r['id'], json.dumps({'name': r['name'], 'ip': r['ip']}, ensure_ascii=False)))
+                    self.fleet.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (r['id'], json.dumps(inventory.profile(r), ensure_ascii=False)))
                 self.fleet.db.execute("INSERT OR REPLACE INTO workspace_meta VALUES('site',?)", (json.dumps(data['site'], ensure_ascii=False),))
             for r in data['devices']:
-                self.fleet.robots[r['id']].update(name=r['name'], ip=r['ip'])
+                self.fleet.robots[r['id']].update(inventory.profile(r))
             self.plans.clear()
             self.fleet.log('config', f'{actor} 恢复业务备份；原配置已另存 {name}')
             return {'ok': True, 'safety_backup': name, 'programs': len(data['programs'])}

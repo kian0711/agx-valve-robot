@@ -284,6 +284,43 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('GET','/api/requests?id='+request_id,headers=bob)[0],404)
         self.assertEqual(self.request('POST','/api/command',payload,{**alice,'X-Request-ID':''})[0],400)
 
+    def test_inventory_csv_permissions_atomicity_and_restore(self):
+        admin, _, _ = self.authenticated()
+        operator, _, _ = self.authenticated('operator')
+        header = '位置,设备编号,名称,IP,分组,固件版本,SDK版本'
+        lines = ['bumi-01,A01,一号,192.0.2.1,甲,1,3', 'bumi-02,A02,二号,192.0.2.2,甲,1,3']
+        payload = {'csv':chr(10).join([header,*lines])}
+        route = '/api/inventory'
+        original = self.server.maintenance.export()
+        self.assertEqual(self.request('POST',route,payload,operator)[0],403)
+        self.assertEqual(self.request('POST',route+'/check',payload,admin)[0],200)
+        for bad in ('192.0.2.1','127.0.0.1','bad'):
+            invalid = {'csv':payload['csv'].replace('192.0.2.2',bad)}
+            self.assertEqual(self.request('POST',route,invalid,admin)[0],400)
+        self.assertEqual(self.request('POST',route,{'csv':payload['csv'].replace('A02','A01')},admin)[0],400)
+        self.assertEqual(original['devices'],self.server.maintenance.export()['devices'])
+        self.assertEqual(self.request('POST',route,payload,admin)[0],200)
+        backup = self.server.maintenance.export()
+        self.assertEqual(backup['devices'][1]['group'],'甲')
+        for device in original['devices']:
+            for key in ('group','firmware','sdk','code'):
+                del device[key]
+        for doc in (original,backup):
+            plan = self.server.maintenance.preview_restore(doc,'admin')
+            self.server.maintenance.restore(plan['token'],'admin')
+        self.assertEqual(self.server.fleet.robots['bumi-02']['code'],'A02')
+
+    def test_monitoring_fault_and_connecting_block_actions(self):
+        admin, _, _ = self.authenticated()
+        for patch, status in [({'connecting':True},'连接中'),({'online':True,'alarm':'模拟跌倒'},'故障'),
+                              ({'alarm':'模拟堵转'},'故障')]:
+            self.assertEqual(self.request('POST','/api/robots',{'id':'bumi-01',**patch},admin)[0],200)
+            r = self.server.fleet.snapshot()['robots'][0]
+            self.assertEqual(r['connection'],status)
+            self.assertFalse(self.server.fleet.command(step())['results'][0]['ok'])
+        self.assertEqual(r['error_code'],'SIM-STALL')
+        self.assertTrue(self.server.fleet.logs_page({'kind':['error'],'q':['堵转']})['items'])
+
     def test_csrf_origin_and_logout(self):
         headers, _, _ = self.authenticated()
         self.assertEqual(self.request('POST','/api/command',step(),{**headers,'X-Fleet-Token':'wrong'})[0],403)
