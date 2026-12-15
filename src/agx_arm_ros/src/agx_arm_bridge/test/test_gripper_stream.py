@@ -194,3 +194,15 @@ def test_enable_wait_does_not_bypass_firmware_faults(monkeypatch,fault):
     with pytest.raises(ValueError,match='使能'):Bridge._gripper_ready(n)
     setattr(n.gripper_status,fault,True)
     with pytest.raises(ValueError):Bridge._gripper_ready(n,allow_disabled=True)
+
+
+def test_zero_feedback_after_enable_reports_power_check_without_retry(monkeypatch):
+    monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic', lambda: 10.)
+    n = node()
+    n._gripper_ready.return_value = NS(width=0., force=0., driver_enable_status=False)
+    handle(n, dict(request(), velocity_mm_s=5))
+    n.gripper_stream.deadline = 11.
+    tick(n, 10.81)
+    assert '供电' in n.gripper_stream.failure
+    n._send_gripper_can.assert_called_once_with(0., 1.)
+    n._hold_gripper.assert_called_once()

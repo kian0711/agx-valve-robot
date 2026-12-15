@@ -166,6 +166,8 @@ def tick(node, now):
             if now >= stream.deadline:
                 raise TimeoutError('使能期间遥控心跳中断，已取消')
             if now >= stream.enable_deadline:
+                if not status.driver_enable_status and status.width == status.force == 0:
+                    raise TimeoutError('未收到夹爪使能确认，开度与力度均为零，请检查夹爪指示灯、末端供电和连接线')
                 raise TimeoutError('未收到夹爪使能确认，请检查厂家通信状态')
             if not status.driver_enable_status:
                 stream.last = now
