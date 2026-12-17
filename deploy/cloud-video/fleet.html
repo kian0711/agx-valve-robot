@@ -52,7 +52,7 @@
 <section class="card"><h2>机身位置与姿态</h2><div class="pose">
 <div><small>X / 米</small><b id="x">—</b></div><div><small>Y / 米</small><b id="y">—</b></div><div><small>Z / 米</small><b id="z">—</b></div>
 <div><small>Roll / 度</small><b id="roll">—</b></div><div><small>Pitch / 度</small><b id="pitch">—</b></div><div><small>Yaw / 度</small><b id="yaw">—</b></div></div>
-<p id="coordinateNotice" class="notice">尚无位姿数据</p><details><summary>查看原始位姿和定位状态</summary><pre id="poseRaw">等待数据</pre></details></section>
+<p id="mileage" class="status"></p><p id="coordinateNotice" class="notice">尚无位姿数据</p><details><summary>查看原始位姿和定位状态</summary><pre id="poseRaw">等待数据</pre></details></section>
 <section class="card"><h2>任务状态</h2><p id="taskState" class="status">连接后读取，每 10 秒更新</p><div id="tasks"></div><details open><summary>当前运行</summary><pre id="run">等待数据</pre></details></section>
 </div><section class="card" id="controlPanel" hidden style="margin-top:18px">
 <div class="panel-head"><h2>底盘控制</h2><span class="tag">独立控制权限</span></div>
@@ -85,7 +85,7 @@ function clearPose(){
  mapTelemetryChannels=null;drawSavedMap();
  for(const id of ['battery','frame','localization','updated','x','y','z','roll','pitch','yaw'])put(id,'—');
  put('charging','数据不可用');put('poseState','数据不可用');put('map','状态不可用');
- put('coordinateNotice','没有新鲜位姿数据');put('poseRaw','数据不可用');
+ put('mileage','');put('coordinateNotice','没有新鲜位姿数据');put('poseRaw','数据不可用');
 }
 function stopVideo(){
  if(videoStop)videoStop();videoStop=null;videoAt=0;$('video').removeAttribute('src');
@@ -131,15 +131,23 @@ function telemetry(message,gen){
  put('battery',c.battery?.available?number(c.battery.data?.data,0)+' %':'—');
  put('charging',c.charging?.available?(c.charging.data?.data?'正在充电':'未充电'):'充电状态不可用');
  const p=c.pose?.available?c.pose.data:null;
- put('frame',p?.frame_id||'—');put('poseState',p?(p.map_localized?'地图位姿':'局部机身位姿'):'位姿不可用');
+ put('frame',p?.frame_id==='unknown'?'未标明':p?.frame_id||'—');
+ put('poseState',p?(p.map_localized?'地图位姿':p.frame_id==='odom'?'局部机身位姿':'机身位姿 · 未确认地图'):'暂无机身坐标');
  const loc=c.localization?.available?c.localization.data:null;
- put('localization',loc?(loc.ready?'定位就绪':loc.phase==='localizing'?'正在定位':loc.phase||'未知'):'—');
+ put('localization',loc?(loc.ready?'定位就绪':loc.phase==='localizing'?'正在定位':loc.phase==='idle'?'未启动':loc.phase||'未知'):'—');
  put('map',loc?.map_id!=null?'地图 ID：'+loc.map_id:'地图状态不可用');
  const position=p?.position||p?.pose?.position||p;
  for(const axis of ['x','y','z'])put(axis,number(position?.[axis]));
- for(const axis of ['roll','pitch','yaw'])put(axis,p?.source==='tf'?number(p[axis]*180/Math.PI,2):'—');
- put('coordinateNotice',p?(p.map_localized?'已提供地图位姿。':'局部坐标：尚未定位到场地地图，不能当作地图绝对位置。'):'位姿数据不可用');
- put('poseRaw',JSON.stringify({pose:p,localization:loc},null,2));
+ for(const axis of ['roll','pitch','yaw']){
+  const v=p?.[axis],rad=p?.source==='tf'||p?.angle_unit==='rad';
+  put(axis,Number.isFinite(v)&&rad?number(v*180/Math.PI,2):'—');
+ }
+ const m=c.mileage?.available?c.mileage.data:null;
+ const distances=[['本次开机',m?.boot_distance_m],['累计里程',m?.system_distance_m??m?.distance_traveled_m],['导航里程',m?.navigation_distance_m]];
+ put('mileage',distances.filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+' '+v.toFixed(2)+' 米').join(' · '));
+ const missing=loc?.phase==='idle'?'定位未启动，底盘暂未返回机身坐标。已建地图仍可单独查看。':'正在等待底盘返回有效位姿。';
+ put('coordinateNotice',!p?missing:p.map_localized?'已提供地图位姿。':p.frame_id==='odom'?'局部坐标：尚未定位到场地地图，不能当作地图绝对位置。':'尚未确认坐标系或定位地图，暂不在地图上标记。');
+ put('poseRaw',JSON.stringify({pose:p,localization:loc,mileage:m},null,2));
 }
 async function pollCloud(gen){
  try{
@@ -305,21 +313,18 @@ async function refreshSavedMaps(){
 }
 async function loadSavedMap(){
  if(!client||!$('savedMaps').value)return;
- const gen=epoch,job=++mapGeneration,id=positiveId($('savedMaps').value),name=$('savedMaps').selectedOptions[0].textContent,api=client;
+ const gen=epoch,job=++mapGeneration,id=$('savedMaps').value,name=$('savedMaps').selectedOptions[0].textContent,api=client;
  if(mapAbort)mapAbort.abort();const controller=new AbortController();mapAbort=controller;requests.add(controller);
  const timeout=setTimeout(()=>controller.abort(),60000);
  savedMap=null;drawSavedMap();$('loadMap').disabled=true;put('savedMapNote','正在下载地图…');put('savedMapState',name);
  try{
-  const r=await fetch(api.base+'/maps/'+id+'/pointcloud',{headers:{Authorization:'Bearer '+api.readToken},signal:controller.signal,credentials:'omit',cache:'no-store'});
-  if(!r.ok)throw new Error('地图下载失败 HTTP '+r.status);
-  const reader=r.body.getReader(),chunks=[];let size=0;
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>50*1024*1024){await reader.cancel();throw new Error('地图超过 50 MB，暂不支持预览');}chunks.push(value);}
+  const file=await api.mapPointcloud(id,{signal:controller.signal,maxBytes:50*1024*1024});
+  const buffer=await file.arrayBuffer();
   if(gen!==epoch||job!==mapGeneration)return;
-  const bytes=new Uint8Array(size);let at=0;for(const part of chunks){bytes.set(part,at);at+=part.length;}
-  const cloud=parseSavedPCD(bytes.buffer);
+  const cloud=parseSavedPCD(buffer);
   savedMap={...cloud,id,name};resetMapView();put('savedMapNote','');
   put('savedMapState',api.deviceId+' / '+name+' · '+cloud.total.toLocaleString()+' 点，显示 '+cloud.points.length.toLocaleString()+' 点');
- }catch(e){if(gen===epoch&&job===mapGeneration){put('savedMapNote','地图加载失败');put('savedMapState',e.name==='AbortError'?'下载超时或已取消，请重试':e.message);}}
+ }catch(e){if(gen===epoch&&job===mapGeneration){put('savedMapNote','地图加载失败');put('savedMapState',e.name==='AbortError'?'下载超时或已取消，请重试':e.message==='Map exceeds preview limit'?'地图超过 50 MB，暂不支持预览':e.message);}}
  finally{clearTimeout(timeout);requests.delete(controller);if(mapAbort===controller)mapAbort=null;if(gen===epoch&&job===mapGeneration)$('loadMap').disabled=false;}
 }
 // BEGIN MAP ROBOT MARKER

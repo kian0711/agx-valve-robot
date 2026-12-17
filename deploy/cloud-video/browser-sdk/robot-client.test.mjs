@@ -59,3 +59,16 @@ test("health rejects a different robot and preserves proxy errors", async () => 
     assert.throws(()=>new RobotClient({}), /deviceId/);
   } finally {globalThis.fetch=old;}
 });
+
+test("map preview checks device and limits streamed bytes", async () => {
+  const prev=globalThis.fetch;
+  const api=new RobotClient({deviceId:"dog-001", readToken:"read"});
+  try {
+    globalThis.fetch=async()=>new Response("wrong",{headers:{"X-Device-ID":"dog-002"}});
+    await assert.rejects(api.mapPointcloud(3),/mismatch/);
+    globalThis.fetch=async()=>new Response("pcd");
+    await assert.rejects(api.mapPointcloud(3,{maxBytes:2}),RangeError);
+    assert.equal(await (await api.mapPointcloud(3,{maxBytes:3})).text(),"pcd");
+    await assert.rejects(api.mapPointcloud("../2"),/ID/);
+  } finally {globalThis.fetch=prev;}
+});

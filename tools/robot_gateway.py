@@ -97,6 +97,54 @@ class LocalPose:
         return result
 
 
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def sdk_pose(value, source, state):
+    """Normalize the two FISHNAV read APIs; distance counters alone are not a pose."""
+    if not isinstance(value, dict):
+        return None
+    body = value.get("pose", value)
+    if isinstance(body, dict):
+        body = body.get("pose", body)
+    if not isinstance(body, dict):
+        return None
+    pos = body.get("position", body)
+    if not isinstance(pos, dict) or not all(finite(pos.get(k)) for k in ("x", "y")):
+        return None
+    point = {k: pos[k] for k in ("x", "y", "z") if finite(pos.get(k))}
+    header = value.get("header")
+    frame = value.get("frame_id") or (header.get("frame_id") if isinstance(header, dict) else None)
+    map_id = value.get("map_id")
+    ready = (state.get("ready") is True and state.get("map_id") is not None
+             and (map_id is None or str(map_id) == str(state["map_id"])))
+    if not frame:
+        frame = "map" if ready else "unknown"
+    frame = str(frame).lstrip("/")
+    localized = ready and frame == "map" and value.get("map_localized") is not False
+    result = dict(point, position=point, source=source, frame_id=frame,
+                  map_localized=localized, map_id=state["map_id"] if localized else map_id)
+    q = body.get("orientation") or value.get("quaternion")
+    if not q and "qw" in value:
+        q = {k: value.get("q"+k) for k in "xyzw"}
+    if isinstance(q, dict) and all(finite(q.get(k)) for k in "xyzw"):
+        norm = math.hypot(*(q[k] for k in "xyzw"))
+        if norm > 1e-8:
+            x, y, z, w = (q[k]/norm for k in "xyzw")
+            result.update(orientation=dict(x=x,y=y,z=z,w=w),
+                          roll=math.atan2(2*(w*x+y*z), 1-2*(x*x+y*y)),
+                          pitch=math.asin(max(-1, min(1, 2*(w*y-z*x)))),
+                          yaw=math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z)), angle_unit="rad")
+    if "orientation" not in result:
+        unit = value.get("angle_unit") or value.get("yaw_unit") or "rad"
+        if unit in ("deg", "degree", "degrees", "rad", "radian", "radians"):
+            result.update({k: math.radians(body[k]) if unit.startswith("deg") else body[k]
+                           for k in ("roll","pitch","yaw") if finite(body.get(k))})
+            result["angle_unit"] = "rad"
+    return result
+
+
 class Gateway:
     def __init__(self, config, video):
         self.config, self.video = config, video
@@ -111,6 +159,7 @@ class Gateway:
         self.source = "http://" + config.get("source_host", "127.0.0.1") + ":8888"
         self.nav = None
         self.nav_token = None
+        self.pose_client = None
         self.login_lock = asyncio.Lock()
         self.control_lock = asyncio.Lock()
         self.sockets = set()
@@ -435,6 +484,62 @@ class Gateway:
             await ws.close()
         return ws
 
+    async def pose_snapshot(self, latest):
+        async def read(path):
+            try:
+                if self.pose_client is not None:
+                    await self.login()
+                    client = self.pose_client(base_url=self.source + "/api/nav", timeout=2)
+                    client.token = self.nav_token
+                    methods = {"/nav/state": client.nav_state,
+                               "/status/current_pose": client.status_current_pose,
+                               "/nav/current_position": client.nav_current_position}
+                    response = await asyncio.to_thread(methods[path])
+                    if response.get("code") == 401:
+                        self.nav_token = None
+                    if response.get("code") not in (0, 200):
+                        return {}
+                else:
+                    status, response = await asyncio.wait_for(self.nav_json("GET", path), 2)
+                    if status != 200:
+                        return {}
+                data = response.get("data") if isinstance(response, dict) else None
+                return data if isinstance(data, dict) else {}
+            except Exception as error:
+                if getattr(error, "status", None) == 401:
+                    self.nav_token = None
+                return {}
+
+        state, sdk = await asyncio.gather(read("/nav/state"), read("/status/current_pose"))
+        at = time.monotonic()
+        if state:
+            latest["localization"] = (at, {k: state.get(k) for k in
+                ("map_id", "phase", "ready", "localization", "error", "running")})
+        else:
+            latest.pop("localization", None)
+        counters = {k: sdk[k] for k in ("boot_distance_m", "system_distance_m",
+                    "distance_traveled_m", "navigation_distance_m") if finite(sdk.get(k))}
+        if counters:
+            latest["mileage"] = (at, counters)
+        else:
+            latest.pop("mileage", None)
+        for name in ("map_pose", "sdk_pose"):
+            latest.pop(name, None)
+        for source in ("status_current_pose", "nav_current_position"):
+            value = sdk if source == "status_current_pose" else await read("/nav/current_position")
+            stamp = value.get("time")
+            if finite(stamp) and stamp > 1e9:
+                age = time.time() - stamp / (1000 if stamp > 1e12 else 1)
+                if not -1 <= age < 3:
+                    continue
+            else:
+                age = 0
+            pose = sdk_pose(value, source, state)
+            if pose is not None:
+                key = "map_pose" if pose["map_localized"] else "sdk_pose"
+                latest[key] = (time.monotonic() - max(0, age), pose)
+                return
+
     async def telemetry_ws(self, request):
         ws, ok = await self.authenticate_ws(request)
         if not ok:
@@ -463,33 +568,18 @@ class Gateway:
                     await asyncio.sleep(2)
         async def position():
             while not ws.closed:
-                try:
-                    status, data = await self.nav_json("GET", "/nav/current_position")
-                    value = data.get("data") if isinstance(data, dict) else None
-                    if status == 200 and isinstance(value, dict) and any(k in value for k in ("position", "pose", "x")):
-                        latest["map_pose"] = (time.monotonic(), dict(value, frame_id=value.get("frame_id", "map"), source="nav_current_position", map_localized=True))
-                    else:
-                        latest.pop("map_pose", None)
-                except Exception:
-                    latest.pop("map_pose", None)
-                try:
-                    status, state = await self.nav_json("GET", "/nav/state")
-                    state = state.get("data") if isinstance(state, dict) else None
-                    if status == 200 and isinstance(state, dict):
-                        latest["localization"] = (time.monotonic(), {k: state.get(k) for k in ("map_id", "phase", "ready", "localization", "error")})
-                except Exception:
-                    pass
+                await self.pose_snapshot(latest)
                 await asyncio.sleep(1)
         async def send():
             seq = 0
             while not ws.closed:
                 latest.pop("pose", None)
-                for candidate in ("map_pose", "local_pose"):
+                for candidate in ("map_pose", "local_pose", "sdk_pose"):
                     if candidate in latest and time.monotonic() - latest[candidate][0] < 3:
                         latest["pose"] = latest[candidate]
                         break
                 channels = {}
-                for name in ("battery", "charging", "pose", "map_pose", "local_pose", "localization", "transforms", "gnss"):
+                for name in ("battery", "charging", "pose", "map_pose", "local_pose", "sdk_pose", "mileage", "localization", "transforms", "gnss"):
                     at, data = latest.get(name, (None, None))
                     age = time.monotonic() - at if at is not None else None
                     fresh = age is not None and age < 3

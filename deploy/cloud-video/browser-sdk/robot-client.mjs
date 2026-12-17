@@ -52,12 +52,30 @@ export class RobotClient {
       throw new Error("maxPoints must be 1..20000");
     return this.request("/pointcloud?max_points=" + maxPoints);
   }
-  async mapPointcloud(mapId, {signal} = {}) {
+  async mapPointcloud(mapId, {signal, maxBytes} = {}) {
+    if (!this.readToken) throw new Error("Read token required");
+    if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes <= 0))
+      throw new Error("Invalid map size limit");
     const r = await fetch(this.base + "/maps/" + positiveId(mapId) + "/pointcloud", {
-      headers: {Authorization: "Bearer " + this.readToken}, signal, credentials: "omit"
+      headers: {Authorization: "Bearer " + this.readToken}, signal, credentials: "omit", cache: "no-store"
     });
     if (!r.ok) throw new Error("Map download HTTP " + r.status);
-    return r.blob();
+    const device = r.headers.get("X-Device-ID");
+    if (device && device !== this.deviceId) throw new Error("Device mismatch");
+    if (maxBytes === undefined) return r.blob();
+    const reader = r.body.getReader(), chunks = [];
+    let size = 0;
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new RangeError("Map exceeds preview limit");
+      }
+      chunks.push(value);
+    }
+    return new Blob(chunks, {type: r.headers.get("Content-Type") || "application/octet-stream"});
   }
   createTask(data, requestId) {
     return this.request("/tasks", {method: "POST", body: data, requestId});

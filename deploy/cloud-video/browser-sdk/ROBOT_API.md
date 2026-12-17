@@ -154,7 +154,7 @@ window.addEventListener("pagehide", () => ws.close());
 
 各通道独立判断新鲜度；超过 3 秒不再输出该通道旧值。
 `timestamp` 是二开空间发送时间，`age_s` 是接入层收到上游消息后的时间差，不等于传感器绝对采样年龄。
-`pose` 优先来自原厂 `/nav/current_position`；地图位姿不可用时返回带明确 odom 坐标系的局部机身位姿。请按文末“位姿通道与坐标系”处理。`transforms` 保留 ROS TF 的 frame_id、child_frame_id、translation、rotation 四元数。
+dog-001 在底盘二开空间内直接调用原厂 SDK，先读 `status_current_pose()`，缺少有效坐标时再读 `nav_current_position()`。定位状态由 `nav_state()` 提供。设备通过自身隧道上报，运行时无需连接 Jetson。`transforms` 保留 ROS TF 的 frame_id、child_frame_id、translation、rotation 四元数。
 定位或传感器未运行时可能没有 pose/TF/点云；不填零、不重放旧图、不自动启动导航或建图。
 前端应显示“数据不可用”，不要把 null 当成机器人位于原点。
 
@@ -220,9 +220,11 @@ SDK 对只读 WebSocket 自动退避重连；认证失败不重连。页面离�
 
 ### 位姿通道与坐标系（实时接入修复）
 
-- `channels.pose`：优先给出有效地图位姿；地图定位未完成时给出真实局部机身位姿。
-- `channels.local_pose`：直接读取 `odom → base_link`，位置单位米，roll/pitch/yaw 单位弧度，保留四元数与源 stamp。默认机身帧可用私有配置 `pose_child_frame` 明确设置。
-- `channels.map_pose`：仅在原厂地图位姿接口成功时可用。
+- `channels.pose` 按 `map_pose`、`local_pose`、`sdk_pose` 的顺序选取新鲜位姿。没有对应场地地图也可展示机身坐标。仅有里程时，位姿的 `available` 为 false。
+- `channels.local_pose` 读取 `odom → base_link`，保留四元数和源时间戳。可在私有配置中设置 `pose_child_frame`。
+- `channels.sdk_pose` 提供尚未确认地图定位的 SDK 坐标，`frame_id` 可能为 `unknown`。坐标单位为米，角度统一为弧度。缺少的高度或姿态角留空。
+- `channels.map_pose` 仅在定位就绪且坐标与当前地图匹配时提供。切换地图时应先隐藏原有标记。
+- `channels.mileage` 独立提供 `boot_distance_m`、`system_distance_m`、`distance_traveled_m` 和 `navigation_distance_m` 中可用的字段，单位为米。
 - `channels.localization`：提供选中 map_id、phase、ready 与原厂定位状态/错误。
 - 局部位姿带 `frame_id: "odom"`、`map_localized: false`，不得直接画成地图 20 上的绝对坐标。地图定位成功后 pose 会优先使用地图位姿。
 - 不用 IMU 或雷达安装点的坐标冒充机身坐标；重复或倒退的 TF 时间戳不会刷新机身位姿的新鲜度。
@@ -231,23 +233,31 @@ SDK 对只读 WebSocket 自动退避重连；认证失败不重连。页面离�
 ```js
 api.watchTelemetry(({ channels }) => {
   const pose = channels.pose;
-  if (!pose.available) return showPoseUnavailable();
+  showLocalization(channels.localization?.data ?? null);
+  showMileage(channels.mileage?.available ? channels.mileage.data : null);
+  if (!pose.available) {
+    clearMapRobot();
+    return showPoseUnavailable();
+  }
   const p = pose.data;
   showPosition(p.x, p.y, p.z);
   showAttitude(p.roll, p.pitch, p.yaw); // 局部位姿的角度单位为 rad
   showCoordinateFrame(p.frame_id);
-  if (p.map_localized) {
+  if (p.map_localized && p.frame_id === 'map' && channels.localization?.data?.ready &&
+      p.map_id != null && String(p.map_id) === String(selectedMapId) &&
+      String(channels.localization.data.map_id) === String(selectedMapId)) {
     updateMapRobot(p);
   } else {
     clearMapRobot(); // 仍可展示实时局部位置和姿态，地图定位状态单独显示
   }
-  showLocalization(channels.localization.data);
 });
 ```
 
-当前维护记录：地图 20「一楼大厅」原先未生成离线定位库，已通过原厂重建接口生成并启动定位（未指定目标点、未执行任务）。
-雷达实时点云与局部机身位姿已通过公网验证；若原厂仍显示 localizing，必须确认机器狗处于对应场地或提供正确初始位姿，不能降低匹配门槛伪造定位成功。
+### 无现场地图时的只读接入
 
+用 `await api.maps()` 列出已建地图。用 `await api.mapPointcloud(mapId, {signal, maxBytes: 50 * 1024 * 1024})` 下载 PCD，结果为 Blob。取消下载可调用对应的 AbortController。超出预览上限时抛出 RangeError。预览不会切换底盘定位地图，也不要求在线位姿。
+
+通过 `api.watchTelemetry(callback)` 独立订阅状态和位姿。没有现场地图时仍可查看历史地图和里程。收到有效局部坐标后直接显示，待以后启用对应场地地图并完成定位后再叠加标记。
 
 ## 服务器查看界面
 

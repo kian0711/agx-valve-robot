@@ -1,6 +1,7 @@
 """Run a navigation or spatial gateway without loading the camera SDK."""
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from aiohttp import web
@@ -18,7 +19,11 @@ def main():
     if type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError("Invalid local service port")
     application = web.Application()
-    install(application, config, None)
+    gateway = install(application, config, None)
+    if args.role == "spatial" and config.get("sdk_path"):
+        sys.path.insert(0, config["sdk_path"])
+        from nav_sdk import NavClient
+        gateway.pose_client = NavClient
     web.run_app(application, host="127.0.0.1", port=port, access_log=None,
                 handler_cancellation=True)
 

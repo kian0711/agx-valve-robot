@@ -225,6 +225,57 @@ class APITest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status,200)
         self.assertEqual(len(self.calls),1)
 
+    async def test_installed_sdk_reads_pose_without_navigation_commands(self):
+        class SDK:
+            def __init__(self, base_url, timeout):
+                self.base = base_url
+            def nav_state(self):
+                return {"code":200, "data":{"ready":True,"map_id":3}}
+            def status_current_pose(self):
+                return {"code":0, "data":{"system_distance_m":24.34}}
+            def nav_current_position(self):
+                return {"code":0, "data":{"x":2,"y":4,"yaw":0}}
+        self.g.pose_client = SDK
+        self.g.nav_token = "mock"
+        latest = {}
+        await self.g.pose_snapshot(latest)
+        self.assertEqual(latest["map_pose"][1]["position"], {"x":2, "y":4})
+        self.assertEqual(latest["mileage"][1]["system_distance_m"], 24.34)
+        self.assertEqual(self.calls, [])
+
+    async def test_sdk_pose_and_distance_only_fallback(self):
+        import time
+        calls, latest = [], {}
+        sdk = dict(x=1.5, y=-2, z=.3, yaw=1.0, boot_distance_m=0)
+        state = dict(ready=True, map_id=7)
+        nav = {}
+        async def read(method, path):
+            self.assertEqual(method, "GET")
+            calls.append(path)
+            return 200, {"code":0, "data":{"/nav/state":state,
+                "/status/current_pose":sdk, "/nav/current_position":nav}[path]}
+        self.g.nav_json = read
+        await self.g.pose_snapshot(latest)
+        self.assertEqual(latest["map_pose"][1]["position"]["x"], 1.5)
+        self.assertEqual(latest["map_pose"][1]["angle_unit"], "rad")
+        self.assertNotIn("/nav/current_position",calls)
+        sdk.clear()
+        sdk.update(boot_distance_m=0., system_distance_m=24.34)
+        await self.g.pose_snapshot(latest)
+        self.assertNotIn("map_pose", latest)
+        self.assertNotIn("sdk_pose", latest)
+        self.assertEqual(latest["mileage"][1]["boot_distance_m"],0)
+        nav.update(position=dict(x=2,y=3,z=4), orientation=dict(x=0,y=0,z=1,w=1))
+        await self.g.pose_snapshot(latest)
+        self.assertAlmostEqual(latest["map_pose"][1]["yaw"],1.57079632679)
+        state["ready"] = False
+        await self.g.pose_snapshot(latest)
+        self.assertNotIn("map_pose",latest)
+        self.assertFalse(latest["sdk_pose"][1]["map_localized"])
+        nav["time"] = time.time()-30
+        await self.g.pose_snapshot(latest)
+        self.assertNotIn("sdk_pose",latest)
+
     async def test_live_local_pose_when_map_localization_is_unavailable(self):
         source=web.Application()
         async def ros(request):
