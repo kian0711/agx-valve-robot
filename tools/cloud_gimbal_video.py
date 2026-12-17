@@ -272,7 +272,7 @@ async def index(request):
         '<img src="/stream.mjpg" style="max-width:100%" alt="云台实时画面"></body></html>'),
         content_type='text/html')
 
-def app(video):
+def app(video, config=None):
     application = web.Application()
     application[VIDEO] = video
     application.router.add_get('/healthz', health)
@@ -282,6 +282,9 @@ def app(video):
     async def cleanup(_):
         await video.close()
     application.on_cleanup.append(cleanup)
+    if config and config.get("device_id"):
+        from robot_gateway import install
+        install(application, config, video)
     return application
 
 
@@ -304,7 +307,7 @@ def main():
         return AdaptiveReceiver(primary, lambda: fetch_snapshot(host))
     logging.basicConfig(level=logging.INFO)
     logging.getLogger('aioice').setLevel(logging.WARNING)
-    web.run_app(app(Video(receiver, fps, width, quality, idle_timeout=30)),
+    web.run_app(app(Video(receiver, fps, width, quality, idle_timeout=30), config),
                 host=config.get('listen_host', '127.0.0.1'), port=int(config.get('listen_port', 19011)), access_log=None, handler_cancellation=True)
 
 

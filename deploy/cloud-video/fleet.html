@@ -1,59 +1,573 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>机器人视频</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>机器狗 · 实时监测</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;background:#f5f6f8;color:#262a30;margin:0}
-main{max-width:1100px;margin:30px auto;padding:0 20px}h1{font-size:26px}select,button{font:inherit;padding:10px 16px;max-width:100%;border:1px solid #bcc2cc;border-radius:8px;background:white}
-button{cursor:pointer;margin:12px 8px 12px 0}button:first-of-type{background:#a82028;color:white}button:disabled{opacity:.5;cursor:not-allowed}
-.viewer{background:#101820;min-height:240px;border-radius:12px;overflow:hidden}img{display:block;width:100%;color:white}
-#status,#detail{overflow-wrap:anywhere}#detail{font-size:14px;color:#59616b}
-</style>
-<main><h1>机器人视频</h1>
-<label>选择设备 <select id="devices" aria-label="设备列表"></select></label>
-<p id="status" role="status" aria-live="polite">正在读取设备列表</p>
-<div class="viewer"><img id="video" alt="选择已在线设备后点击观看"></div>
-<button id="watch" disabled>观看视频</button><button id="stop">停止观看</button>
-<p id="detail"></p><p>狗端主动建立加密通道。此页面提供只读视频和视频链路状态。</p></main>
-<script>
-'use strict';
+:root{font-family:Inter,system-ui,"Microsoft YaHei",sans-serif;color:#dce5ee;background:#0c131e;font-size:15px}
+*{box-sizing:border-box}body{margin:0}main{max-width:1440px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}h1{font-size:26px;letter-spacing:1px;margin:0}h2{font-size:16px;margin:0 0 16px}.muted,small{color:#91a3b9}p{line-height:1.7;margin:8px 0}.tag{color:#6ee7c3;background:#16352f;border:1px solid #28594c;padding:5px 12px;border-radius:20px;font-size:13px}
+.card{background:#141f2f;border:1px solid #26354a;border-radius:14px;padding:20px;min-width:0}.access{margin-bottom:18px}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}label{display:grid;gap:7px;font-size:13px;color:#aebed0}input,select,button{font:inherit;padding:10px 12px;border-radius:7px;border:1px solid #3b4d65;color:#e3ebf5;background:#1b2a3e}input{width:min(330px,100%)}button{cursor:pointer}button.primary{background:#3ad3aa;color:#09251c;border-color:#3ad3aa;font-weight:650}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(1.15)}input[type=file]{max-width:270px;font-size:12px}
+.status{font-size:13px;min-height:22px;margin-top:12px;color:#a9bdd2}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}.value{font-size:24px;margin:10px 0 2px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.screen{height:330px;background:#080e17;border-radius:9px;position:relative;overflow:hidden;display:grid;place-items:center}img{width:100%;height:100%;object-fit:contain}canvas{width:100%;height:100%;display:block}.screen-note{position:absolute;pointer-events:none;color:#91a3b9;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;max-height:210px;overflow:auto;background:#0e1724;border-radius:7px;padding:12px;color:#b4c6d9}.pose{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.pose div{background:#0e1724;padding:12px;border-radius:8px}.pose b{display:block;font-size:19px;font-weight:500;margin-top:5px}.notice{color:#f4c98d}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.panel-head h2{margin:0}footer{color:#768ba4;font-size:12px;margin-top:20px}a{color:#72dec6}details{margin-top:12px}summary{cursor:pointer;color:#aebed0}#tasks{max-height:220px;overflow:auto}.task{padding:9px 0;border-bottom:1px solid #26354a;font-size:14px}
+@media(max-width:900px){.metrics{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}@media(max-width:520px){main{padding:16px}.card{padding:15px}header{align-items:start}h1{font-size:22px}.screen{height:260px}.value{font-size:20px}.pose{grid-template-columns:1fr 1fr}.row label{width:100%}input{width:100%}}
+.component{padding:7px 12px;border:1px solid #415065;border-radius:8px;color:#c5d3e4}
+.component[data-state="online"]{color:#63ddbb;border-color:#276856}
+.component[data-state="bad"]{color:#ffbe80;border-color:#82502c}
+</style></head>
+<body><main>
+<header><div><small>SAFEPRO / ROBOT MONITOR</small><h1>机器狗实时监测</h1><p class="muted">视频 · 点云 · 位姿 · 任务</p></div><span class="tag">监测与控制</span></header>
+<section class="card access"><div class="row">
+<label>机器狗<select id="devices" aria-label="机器狗"></select></label>
+<label>只读密钥<input id="token" type="password" autocomplete="off" placeholder="输入该机器狗的只读密钥"></label>
+<button id="connect" class="primary" disabled>连接设备</button><button id="disconnect" disabled>断开</button>
+<label>或导入接入文件<input id="accessFile" type="file" accept=".json,application/json"></label>
+</div><p id="status" class="status" role="status" aria-live="polite">正在读取设备列表…</p><small>密钥仅用于当前页面连接，不写入网址或浏览器存储。切换设备后请使用对应密钥。</small></section>
+<section class="card access" id="servicePanel" hidden>
+<div class="panel-head"><h2>服务状态</h2><span id="healthTime" class="muted"></span></div>
+<div class="row" id="services" role="status"></div></section>
+<div class="metrics">
+<section class="card"><small>电池电量</small><div class="value" id="battery">—</div><small id="charging">等待遥测</small></section>
+<section class="card"><small>位置坐标系</small><div class="value" id="frame">—</div><small id="poseState">尚未连接</small></section>
+<section class="card"><small>地图定位</small><div class="value" id="localization">—</div><small id="map">等待定位状态</small></section>
+<section class="card"><small>数据更新时间</small><div class="value" id="updated">—</div><small id="deviceLabel">未连接设备</small></section>
+</div>
+<div class="grid">
+<section class="card"><div class="panel-head"><h2>实时视频</h2><button id="videoToggle">观看视频</button></div>
+<div class="screen"><img id="video" alt=""><span id="videoNote" class="screen-note">点击观看视频</span></div><p id="videoState" class="status">支持单独观看视频；连接后使用鉴权视频通道。</p></section>
+<section class="card"><div class="panel-head"><h2>实时点云</h2><select id="projection" aria-label="点云投影"><option value="xy">俯视 · XY</option><option value="xz">侧视 · XZ</option></select></div>
+<div class="screen"><canvas id="cloud" aria-label="实时点云投影"></canvas><span id="cloudNote" class="screen-note">连接后加载点云</span></div>
+<p id="cloudState" class="status">等待数据</p><small>按原始雷达坐标显示，非地图叠加。颜色表示高度；每 2 秒采样，最多 5,000 点。</small></section>
+<section class="card" style="grid-column:1/-1">
+<div class="panel-head"><h2>已建地图</h2><button id="refreshMaps" disabled>刷新地图列表</button></div>
+<div class="row">
+<label>选择地图<select id="savedMaps" disabled aria-label="已建地图"><option value="">请先连接设备</option></select></label>
+<button id="loadMap" class="primary" disabled>加载并查看</button>
+<label>查看角度<select id="mapProjection"><option value="3d">三维 · 自由旋转</option><option value="xy">俯视 · XY</option><option value="xz">侧视 · XZ</option></select></label>
+<label>拖动方式<select id="mapInteraction"><option value="rotate">旋转</option><option value="pan">平移</option></select></label>
+<button id="mapZoomIn" aria-label="放大地图">＋</button><button id="mapZoomOut" aria-label="缩小地图">－</button><button id="mapFit">适应窗口</button>
+</div>
+<div class="screen" style="height:420px;margin-top:14px"><canvas id="savedMapCanvas" aria-label="已建地图预览" style="touch-action:none;position:absolute;inset:0;width:100%;height:100%"></canvas><span id="savedMapNote" class="screen-note">连接设备后选择已建地图</span></div>
+<p id="savedMapState" class="status" role="status">尚未加载地图</p>
+<p id="mapRobotState" class="status" role="status">连接设备并加载地图后查看机器人位置</p>
+<small>仅查看已保存地图，不启动定位或导航。三维视图拖动旋转，右键或切换拖动方式平移，滚轮或按钮缩放；青色圆点为机器人位置，箭头为朝向；仅叠加当前地图内的新鲜定位位姿。</small>
+</section>
+<section class="card"><h2>机身位置与姿态</h2><div class="pose">
+<div><small>X / 米</small><b id="x">—</b></div><div><small>Y / 米</small><b id="y">—</b></div><div><small>Z / 米</small><b id="z">—</b></div>
+<div><small>Roll / 度</small><b id="roll">—</b></div><div><small>Pitch / 度</small><b id="pitch">—</b></div><div><small>Yaw / 度</small><b id="yaw">—</b></div></div>
+<p id="coordinateNotice" class="notice">尚无位姿数据</p><details><summary>查看原始位姿和定位状态</summary><pre id="poseRaw">等待数据</pre></details></section>
+<section class="card"><h2>任务状态</h2><p id="taskState" class="status">连接后读取，每 10 秒更新</p><div id="tasks"></div><details open><summary>当前运行</summary><pre id="run">等待数据</pre></details></section>
+</div><section class="card" id="controlPanel" hidden style="margin-top:18px">
+<div class="panel-head"><h2>底盘控制</h2><span class="tag">独立控制权限</span></div>
+<div class="row">
+<label>控制密钥<input id="controlToken" type="password" autocomplete="off" placeholder="只读密钥不能控制"></label>
+<button id="enableControl">启用控制</button><button id="disableControl" disabled>关闭控制</button>
+<label>导入控制接入文件<input id="controlFile" type="file" accept=".json,application/json"></label>
+</div>
+<p id="controlStatus" class="status" role="status">控制未启用</p><p id="controlResult" class="notice" role="status"></p>
+<div class="row" id="drivePad" style="align-items:center">
+<button id="standDog" disabled>站起</button><button id="sitDog" disabled>坐下</button>
+<button data-drive="forward" disabled>↑ 前进</button><button data-drive="back" disabled>↓ 后退</button>
+<button data-drive="left" disabled>← 左移</button><button data-drive="right" disabled>→ 右移</button>
+<button data-drive="turn_left" disabled>↶ 左转</button><button data-drive="turn_right" disabled>↷ 右转</button>
+<button id="stopDog" disabled style="background:#852b38;border-color:#e47b89">停止移动</button>
+</div>
+<p class="notice">方向键按住运行、松开停止。平移 0.20 m/s，转向 0.20 rad/s。失焦或断线会停止续约；本机控制器续约超时为 1.5 秒。</p>
+<small>请确认现场可操作。沿用机械臂、急停和导航互锁；“停止移动”只停止手动方向控制，不替代实体急停，也不取消导航任务。姿态请求被接受不代表实机动作已完成。</small>
+</section><footer>数据通过服务器 HTTPS / WSS 转发 · 手动控制需设备支持并单独授权 · 离线与过期数据会标记为不可用</footer>
+</main><script type="module">
+import {RobotClient} from "./robot-client.mjs";
+const fleet = new Map();
+const supports = feature => fleet.get($('devices').value)?.capabilities?.[feature] === true;
 const $=id=>document.getElementById(id);
-let timer, request, generation=0, watching=false, closed=false;
-function stop(){watching=false;$('video').removeAttribute('src');}
-function path(){return './dogs/'+encodeURIComponent($('devices').value)+'/';}
-async function poll(){
- clearTimeout(timer);request?.abort();
- const current=++generation;request=new AbortController();
- const activeRequest=request;
- const deadline=setTimeout(()=>activeRequest.abort(),5000);
- try{
-  const r=await fetch(path()+'healthz',{cache:'no-store',signal:activeRequest.signal});
-  if(!r.ok)throw new Error('设备未接通');
-  const h=await r.json();if(current!==generation || closed)return;
-  $('watch').disabled=false;
-  $('status').textContent= h.fresh ? '设备在线 · 视频帧正在更新' : '设备在线 · 等待视频';
-  $('detail').textContent='视频模式：'+(h.source_mode || 'idle')+'；已处理帧数：'+h.frames;
- }catch(e){
-  if(current!==generation || closed)return;
-  $('watch').disabled=true;$('status').textContent='设备离线或上传通道未接通';
-  $('detail').textContent='请检查狗端上传服务与互联网连接。';stop();
- }finally{
-  clearTimeout(deadline);
-  if(current===generation && !closed)timer=setTimeout(poll,5000);
- }
+const put=(id,text)=>$(id).textContent=text;
+let client=null,epoch=0,stops=[],timers=new Set(),requests=new Set(),videoStop=null,cloudData=null,lastTelemetry=0;
+let videoAt=0,cloudAt=0;
+const labels={connecting:'正在连接',ready:'已连接',offline:'连接断开或认证失败',stopped:'已停止'};
+function clearPose(){
+ mapTelemetryChannels=null;drawSavedMap();
+ for(const id of ['battery','frame','localization','updated','x','y','z','roll','pitch','yaw'])put(id,'—');
+ put('charging','数据不可用');put('poseState','数据不可用');put('map','状态不可用');
+ put('coordinateNotice','没有新鲜位姿数据');put('poseRaw','数据不可用');
 }
-$('devices').onchange=()=>{stop();$('watch').disabled=true;poll();};
-$('watch').onclick=()=>{watching=true;$('video').src=path()+'stream.mjpg?t='+Date.now();};
-$('stop').onclick=stop;
-$('video').onerror=()=>{if(watching){stop();$('detail').textContent='视频加载失败，请稍后点击观看重试。';}};
-window.addEventListener('pagehide',()=>{closed=true;++generation;clearTimeout(timer);request?.abort();stop();});
+function stopVideo(){
+ if(videoStop)videoStop();videoStop=null;videoAt=0;$('video').removeAttribute('src');
+ put('videoToggle','观看视频');put('videoNote','点击观看视频');put('videoState','视频已停止');
+}
+function displayHealth(report){
+ const names={video:'视频',telemetry:'遥测',navigation:'导航',pointcloud:'点云',control:'控制'};
+ const states={online:'正常',idle:'待机',timeout:'超时',unreachable:'链路断开',unavailable:'无数据',no_publisher:'无发布者',disconnected:'未连接',mismatch:'设备不符'};
+ const panel=$('services');panel.textContent='';$('servicePanel').hidden=false;
+ for(const [key,name] of Object.entries(names)){
+  const state=report.services[key];if(!state)continue;
+  const tag=document.createElement('span');tag.className='component';
+  tag.dataset.state=['online','idle'].includes(state)?state:'bad';
+  tag.textContent=name+' · '+(states[state]||state.replace('http_','HTTP '));panel.append(tag);
+ }
+ put('healthTime',new Date(report.observed_at*1000).toLocaleTimeString()+' 更新');
+}
+async function pollHealth(gen){
+ if(gen!==epoch||!supports('health'))return;
+ try{const report=await request('/health',gen);if(gen===epoch)displayHealth(report);}
+ catch(e){if(gen===epoch){$('servicePanel').hidden=false;put('healthTime','状态读取失败');put('services',e.message);}}
+ later(()=>pollHealth(gen),15000,gen);
+}
+function disconnect(){
+ $('servicePanel').hidden=true;put('services','');
+ ++epoch;client=null;clearSavedMap();lastTelemetry=0;stops.splice(0).forEach(fn=>fn());timers.forEach(clearTimeout);timers.clear();
+ requests.forEach(c=>c.abort());requests.clear();stopVideo();cloudData=null;cloudAt=0;drawCloud();
+ clearPose();put('status','未连接');put('deviceLabel','未连接设备');put('cloudNote','连接后加载点云');
+ put('cloudState','等待数据');put('taskState','未连接');put('tasks','');put('run','等待数据');$('disconnect').disabled=true;
+}
+async function request(path,gen){
+ const controller=new AbortController();requests.add(controller);
+ const timeout=setTimeout(()=>controller.abort(),9000);
+ try{return await client.request(path,{signal:controller.signal});}
+ finally{clearTimeout(timeout);requests.delete(controller);}
+}
+function later(fn,delay,gen){if(gen===epoch){const timer=setTimeout(()=>{timers.delete(timer);fn();},delay);timers.add(timer);}}
+function number(value,digits=3){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(digits):'—';}
+function telemetry(message,gen){
+ if(gen!==epoch||message.device_id!==client?.deviceId)return;lastTelemetry=Date.now();const c=message.channels;
+ mapTelemetryChannels=c;queueMapDraw();
+ put('updated',new Date().toLocaleTimeString());put('status','实时遥测已连接');
+ put('battery',c.battery?.available?number(c.battery.data?.data,0)+' %':'—');
+ put('charging',c.charging?.available?(c.charging.data?.data?'正在充电':'未充电'):'充电状态不可用');
+ const p=c.pose?.available?c.pose.data:null;
+ put('frame',p?.frame_id||'—');put('poseState',p?(p.map_localized?'地图位姿':'局部机身位姿'):'位姿不可用');
+ const loc=c.localization?.available?c.localization.data:null;
+ put('localization',loc?(loc.ready?'定位就绪':loc.phase==='localizing'?'正在定位':loc.phase||'未知'):'—');
+ put('map',loc?.map_id!=null?'地图 ID：'+loc.map_id:'地图状态不可用');
+ const position=p?.position||p?.pose?.position||p;
+ for(const axis of ['x','y','z'])put(axis,number(position?.[axis]));
+ for(const axis of ['roll','pitch','yaw'])put(axis,p?.source==='tf'?number(p[axis]*180/Math.PI,2):'—');
+ put('coordinateNotice',p?(p.map_localized?'已提供地图位姿。':'局部坐标：尚未定位到场地地图，不能当作地图绝对位置。'):'位姿数据不可用');
+ put('poseRaw',JSON.stringify({pose:p,localization:loc},null,2));
+}
+async function pollCloud(gen){
+ try{
+  const response=await request('/pointcloud?max_points=5000',gen);if(gen!==epoch)return;
+  cloudData=response.data;cloudAt=Date.now();put('cloudNote','');
+  put('cloudState',(cloudData.returned_points??cloudData.points?.length??0)+' 点 · '+cloudData.frame_id+' · '+new Date().toLocaleTimeString());
+  drawCloud();
+ }catch(e){if(gen!==epoch)return;cloudData=null;drawCloud();put('cloudNote','点云不可用');put('cloudState','读取失败：'+e.message);}
+ later(()=>pollCloud(gen),2000,gen);
+}
+function nativeData(response){const d=response.data;return d&&Object.hasOwn(d,'code')?d.data:d;}
+async function pollTasks(gen){
+ const results=await Promise.allSettled([request('/tasks',gen),request('/tasks/runs/current',gen)]);
+ if(gen!==epoch)return;
+ const [tasks,run]=results;
+ if(tasks.status==='fulfilled'){
+  const d=nativeData(tasks.value),list=Array.isArray(d)?d:(d?.tasks||d?.items||[]);
+  put('tasks','');for(const task of list){const el=document.createElement('div');el.className='task';el.textContent='#'+(task.id??task.task_id??'—')+' · '+(task.name||task.title||'未命名任务');$('tasks').append(el);}
+  put('taskState',list.length?'已读取 '+list.length+' 个任务 · '+new Date().toLocaleTimeString():'暂无已保存任务');
+ }else{put('tasks','');put('taskState','任务列表不可用：'+tasks.reason.message);}
+ if(run.status==='fulfilled'){const d=nativeData(run.value);put('run',d?JSON.stringify(d,null,2):'当前无运行任务');}
+ else put('run','读取失败：'+run.reason.message);
+ later(()=>pollTasks(gen),10000,gen);
+}
+function drawCloud(){
+ const canvas=$('cloud'),r=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+ canvas.width=Math.max(1,r.width*ratio);canvas.height=Math.max(1,r.height*ratio);
+ const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);const w=r.width,h=r.height;
+ ctx.fillStyle='#080e17';ctx.fillRect(0,0,w,h);
+ if(!cloudData?.points?.length)return;
+ const axis=$('projection').value==='xy'?1:2;
+ const points=cloudData.points.filter(p=>p.length>=3&&p.every(Number.isFinite));
+ if(!points.length)return;
+ let span=1;for(const p of points)span=Math.max(span,Math.abs(p[0]),Math.abs(p[axis]));
+ const scale=(Math.min(w,h)-40)/(2*span);
+ ctx.strokeStyle='#233348';ctx.beginPath();ctx.moveTo(w/2,10);ctx.lineTo(w/2,h-10);ctx.moveTo(10,h/2);ctx.lineTo(w-10,h/2);ctx.stroke();
+ for(const p of points){ctx.fillStyle='hsl('+Math.max(25,Math.min(200,160-p[2]*20))+' 75% 62%)';ctx.fillRect(w/2+p[0]*scale,h/2-p[axis]*scale,2,2);}
+ ctx.fillStyle='#a5bbd1';ctx.font='12px system-ui';ctx.fillText('中心为雷达原点 · 半径 '+span.toFixed(1)+' m',12,h-12);
+}
+$('connect').onclick=async()=>{
+ const token=$('token').value.trim();if(!token){put('status','请先输入只读密钥或导入接入文件');return;}
+ disconnect();const gen=epoch;client=new RobotClient({baseUrl:location.origin,deviceId:$('devices').value,readToken:token});
+ put('status','正在验证设备密钥…');
+ try{
+  if(supports('health')){
+   try{const report=await request('/health',gen);if(gen===epoch)displayHealth(report);}
+   catch(e){if(gen!==epoch)return;if(e.status===401)throw e;await request('/capabilities',gen);}
+  }else await request('/capabilities',gen);
+  if(gen!==epoch)return;
+ }
+ catch(e){if(gen===epoch){disconnect();put('status','连接失败：'+e.message);}return;}
+ $('token').value='';$('disconnect').disabled=false;put('deviceLabel','设备 ID：'+client.deviceId);
+ later(()=>pollHealth(gen),15000,gen);
+ stops.push(client.watchTelemetry(m=>telemetry(m,gen),{onState:state=>{if(gen===epoch){put('status','遥测：'+labels[state]);if(state!=='ready'){lastTelemetry=0;clearPose();}}}}));
+ pollCloud(gen);pollTasks(gen);refreshSavedMaps();
+};
+$('disconnect').onclick=disconnect;
+$('devices').onchange=()=>{disconnect();$('token').value='';};
+$('videoToggle').onclick=()=>{
+ if(videoStop){stopVideo();return;}const gen=epoch;
+ put('videoToggle','停止视频');put('videoNote','正在连接视频…');videoAt=Date.now();
+ if(client){
+  videoStop=client.watchVideo($('video'),{onState:state=>{if(gen===epoch){put('videoState','视频：'+labels[state]);if(state!=='ready')put('videoNote',labels[state]);}}});
+ }else{
+  $('video').src='./dogs/'+encodeURIComponent($('devices').value)+'/stream.mjpg?t='+Date.now();
+  videoStop=()=>{};put('videoState','正在使用公开视频通道');
+ }
+};
+$('video').onload=()=>{videoAt=Date.now();put('videoNote','');put('videoState','视频帧已更新');};
+$('video').onerror=()=>{put('videoNote','视频不可用');put('videoState','视频读取失败，请停止后重试');};
+$('projection').onchange=drawCloud;window.addEventListener('resize',drawCloud);
+$('accessFile').onchange=async event=>{
+ try{const file=event.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
+  const id=d.device_id||d.deviceId||new URL(d.base_url).pathname.split('/').filter(Boolean).at(-1);
+  if(![...$('devices').options].some(o=>o.value===id))throw new Error('接入文件中的设备未登记');
+  if(typeof d.read_token!=='string'||!d.read_token)throw new Error('文件缺少 read_token');
+  disableControls();disconnect();$('devices').value=id;controlVisibility();$('token').value=d.read_token;put('status','接入文件已读取，点击“连接设备”');
+ }catch(e){put('status','导入失败：'+e.message);}finally{event.target.value='';}
+};
+setInterval(()=>{
+ if(savedMap&&mapTelemetryChannels)queueMapDraw();
+ if(lastTelemetry&&Date.now()-lastTelemetry>4000){lastTelemetry=0;clearPose();put('status','遥测已过期，等待新数据');}
+ if(cloudAt&&Date.now()-cloudAt>12000){cloudAt=0;cloudData=null;drawCloud();put('cloudNote','点云已过期');}
+ if(client&&videoStop&&videoAt&&Date.now()-videoAt>10000){$('video').removeAttribute('src');put('videoNote','等待新视频帧');}
+},1000);
+window.addEventListener('pagehide',disconnect);
 (async()=>{
  try{
-  const r=await fetch('./devices.json',{cache:'no-store'});if(!r.ok)throw new Error('设备列表读取失败');
-  const devices=await r.json();
-  for(const d of devices){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;$('devices').append(o);}
-  if(!devices.length){$('status').textContent='尚未登记设备';return;}
-  if(!closed)poll();
- }catch(e){$('status').textContent=e.message;}
+  for(const d of await RobotClient.devices(location.origin,AbortSignal.timeout(10000))){fleet.set(d.id,d);const o=document.createElement('option');o.value=d.id;o.textContent=d.name+' · '+d.id;$('devices').append(o);}
+  $('connect').disabled=!$('devices').options.length;$('videoToggle').disabled=!$('devices').options.length;
+  put('status',$('devices').options.length?'请选择设备并输入只读密钥；也可单独观看视频。':'暂无登记设备');
+ }catch(e){put('status','设备列表读取失败：'+e.message);}drawCloud();
 })();
-</script></html>
+
+
+// BEGIN SAVED MAP PARSER
+function parseSavedPCD(buffer, limit=100000) {
+ const bytes=new Uint8Array(buffer);
+ if(bytes.length>50*1024*1024)throw new Error('地图超过 50 MB，暂不支持预览');
+ const text=new TextDecoder().decode(bytes.subarray(0,Math.min(bytes.length,65536)));
+ const end=/^DATA[ \t]+(\w+)[ \t]*\r?\n/m.exec(text);
+ if(!end)throw new Error('地图缺少有效 PCD 文件头');
+ const header=text.slice(0,end.index),offset=new TextEncoder().encode(text.slice(0,end.index+end[0].length)).length;
+ const meta={};for(const line of header.split(/\r?\n/)){const a=line.trim().split(/\s+/);meta[a[0]]=a.slice(1);}
+ const fields=meta.FIELDS||meta.FIELD||[],sizes=(meta.SIZE||[]).map(Number),types=meta.TYPE||[],counts=(meta.COUNT||fields.map(()=>1)).map(Number);
+ const n=Number(meta.POINTS?.[0]??Number(meta.WIDTH?.[0])*Number(meta.HEIGHT?.[0]));
+ if(!Number.isSafeInteger(n)||n<0||n>10000000||!fields.length||sizes.length!==fields.length||types.length!==fields.length||counts.length!==fields.length)
+  throw new Error('PCD 点数或字段无效');
+ const axes=['x','y','z'].map(k=>fields.indexOf(k));
+ if(axes.some(i=>i<0))throw new Error('地图缺少 XYZ 坐标');
+ let stride=0,columns=0;const byteOffsets=[],columnOffsets=[];
+ for(let i=0;i<fields.length;i++){
+  if(![1,2,4,8].includes(sizes[i])||!Number.isSafeInteger(counts[i])||counts[i]<1||counts[i]>1024)throw new Error('不支持的 PCD 字段');
+  byteOffsets.push(stride);columnOffsets.push(columns);stride+=sizes[i]*counts[i];columns+=counts[i];
+ }
+ const points=[],step=Math.max(1,Math.ceil(n/limit));
+ const add=p=>{if(p.every(Number.isFinite))points.push(p);};
+ if(end[1]==='binary'){
+  if(bytes.length-offset<n*stride)throw new Error('地图文件不完整');
+  const view=new DataView(buffer,offset);
+  const read=(row,i)=>{
+   const pos=row*stride+byteOffsets[i],size=sizes[i],type=types[i];
+   if(type==='F'&&size===4)return view.getFloat32(pos,true);
+   if(type==='F'&&size===8)return view.getFloat64(pos,true);
+   if((type==='I'||type==='U')&&[1,2,4].includes(size))return view['get'+(type==='I'?'Int':'Uint')+(size*8)](pos,true);
+   throw new Error('不支持的坐标字段类型');
+  };
+  for(let row=0;row<n;row+=step)add(axes.map(i=>read(row,i)));
+ }else if(end[1]==='ascii'){
+  const rows=new TextDecoder().decode(bytes.subarray(offset)).trim().split(/\r?\n/).filter(x=>x.trim());
+  if(rows.length<n)throw new Error('地图文件不完整');
+  for(let row=0;row<n;row+=step){const values=rows[row].trim().split(/\s+/);if(values.length<columns)throw new Error('地图坐标不完整');add(axes.map(i=>Number(values[columnOffsets[i]])));}
+ }else throw new Error('暂不支持 '+end[1]+' 格式的地图，请使用 binary 或 ascii PCD');
+ if(!points.length)throw new Error('地图没有有效坐标点');
+ return {points,total:n};
+}
+// END SAVED MAP PARSER
+let savedMap=null,mapGeneration=0,mapAbort=null,mapZoom=1,mapPan=[0,0],mapDrag=null,mapYaw=Math.PI/6,mapPitch=-Math.PI/3;
+function resetMapView(){mapZoom=1;mapPan=[0,0];mapYaw=Math.PI/6;mapPitch=-Math.PI/3;mapDrag=null;drawSavedMap();}
+function clearSavedMap(){
+ ++mapGeneration;if(mapAbort)mapAbort.abort();mapAbort=null;savedMap=null;mapDrag=null;
+ $('savedMaps').replaceChildren(new Option('请先连接设备',''));$('savedMaps').disabled=true;
+ $('loadMap').disabled=true;$('refreshMaps').disabled=true;
+ put('savedMapNote','连接设备后选择已建地图');put('savedMapState','尚未加载地图');resetMapView();
+}
+async function refreshSavedMaps(){
+ if(!client)return;const gen=epoch,job=++mapGeneration;
+ if(mapAbort)mapAbort.abort();savedMap=null;drawSavedMap();
+ $('loadMap').disabled=true;$('refreshMaps').disabled=true;$('savedMaps').disabled=true;
+ $('savedMaps').replaceChildren(new Option('正在读取…',''));put('savedMapNote','正在读取地图列表…');
+ try{
+  const response=await request('/maps',gen);if(gen!==epoch||job!==mapGeneration)return;
+  const d=nativeData(response),list=Array.isArray(d)?d:d?.maps||[];
+  $('savedMaps').replaceChildren();
+  for(const m of list){if(/^[1-9][0-9]{0,9}$/.test(String(m.id)))$('savedMaps').add(new Option((m.name||'未命名地图')+' · #'+m.id,String(m.id)));}
+  const empty=!$('savedMaps').options.length;
+  if(empty)$('savedMaps').add(new Option('暂无已建地图',''));
+  $('savedMaps').disabled=empty;$('loadMap').disabled=empty;
+  put('savedMapNote',empty?'暂无已建地图':'选择地图后点击“加载并查看”');
+  put('savedMapState','已读取 '+$('savedMaps').options.length+' 个列表项');
+ }catch(e){if(gen===epoch&&job===mapGeneration){put('savedMapNote','地图列表读取失败');put('savedMapState',e.message);}}
+ finally{if(gen===epoch&&job===mapGeneration)$('refreshMaps').disabled=false;}
+}
+async function loadSavedMap(){
+ if(!client||!$('savedMaps').value)return;
+ const gen=epoch,job=++mapGeneration,id=positiveId($('savedMaps').value),name=$('savedMaps').selectedOptions[0].textContent,api=client;
+ if(mapAbort)mapAbort.abort();const controller=new AbortController();mapAbort=controller;requests.add(controller);
+ const timeout=setTimeout(()=>controller.abort(),60000);
+ savedMap=null;drawSavedMap();$('loadMap').disabled=true;put('savedMapNote','正在下载地图…');put('savedMapState',name);
+ try{
+  const r=await fetch(api.base+'/maps/'+id+'/pointcloud',{headers:{Authorization:'Bearer '+api.readToken},signal:controller.signal,credentials:'omit',cache:'no-store'});
+  if(!r.ok)throw new Error('地图下载失败 HTTP '+r.status);
+  const reader=r.body.getReader(),chunks=[];let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>50*1024*1024){await reader.cancel();throw new Error('地图超过 50 MB，暂不支持预览');}chunks.push(value);}
+  if(gen!==epoch||job!==mapGeneration)return;
+  const bytes=new Uint8Array(size);let at=0;for(const part of chunks){bytes.set(part,at);at+=part.length;}
+  const cloud=parseSavedPCD(bytes.buffer);
+  savedMap={...cloud,id,name};resetMapView();put('savedMapNote','');
+  put('savedMapState',api.deviceId+' / '+name+' · '+cloud.total.toLocaleString()+' 点，显示 '+cloud.points.length.toLocaleString()+' 点');
+ }catch(e){if(gen===epoch&&job===mapGeneration){put('savedMapNote','地图加载失败');put('savedMapState',e.name==='AbortError'?'下载超时或已取消，请重试':e.message);}}
+ finally{clearTimeout(timeout);requests.delete(controller);if(mapAbort===controller)mapAbort=null;if(gen===epoch&&job===mapGeneration)$('loadMap').disabled=false;}
+}
+// BEGIN MAP ROBOT MARKER
+function mapRobotMarker(channels,mapId,receivedAt,now=Date.now()){
+ const unavailable=reason=>({available:false,reason});
+ if(!mapId)return unavailable('请先加载已建地图');
+ if(!receivedAt||now-receivedAt>3500)return unavailable('遥测未连接或已过期，机器人位置未显示');
+ const lc=channels?.localization,pc=channels?.map_pose?.available?channels.map_pose:channels?.pose;
+ if(!lc?.available||!Number.isFinite(lc.age_s)||lc.age_s<0||lc.age_s+(now-receivedAt)/1000>=3||!lc.data?.ready)return unavailable('尚未完成地图定位，机器人位置未显示');
+ const loc=lc.data;
+ if(String(loc.map_id)!==String(mapId))return unavailable('当前定位地图 #'+loc.map_id+' 与查看地图 #'+mapId+' 不一致');
+ if(!pc?.available||!Number.isFinite(pc.age_s)||pc.age_s<0||pc.age_s+(now-receivedAt)/1000>=3)return unavailable('地图位姿暂无新鲜数据');
+ const p=pc.data,frame=p?.frame_id||p?.header?.frame_id;
+ if(p?.map_localized!==true||String(frame).replace(/^\//,'')!=='map')return unavailable('仅有局部坐标，不能叠加到已建地图');
+ if(p.map_id!=null&&String(p.map_id)!==String(mapId))return unavailable('位姿所属地图不一致');
+ const body=p.pose?.pose||p.pose||p,pos=body.position||p.position||body;
+ if(![pos.x,pos.y,pos.z].every(Number.isFinite))return unavailable('地图位置坐标不完整');
+ const q=body.orientation||p.orientation||p.quaternion;
+ let direction=null;
+ if(q&&[q.x,q.y,q.z,q.w].every(Number.isFinite)){
+  const n=Math.hypot(q.x,q.y,q.z,q.w);
+  if(n>1e-8){const x=q.x/n,y=q.y/n,z=q.z/n,w=q.w/n;direction=[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y)];}
+ }else if(Number.isFinite(p.yaw)){
+  const unit=p.yaw_unit||p.angle_unit;
+  const angle=['rad','radian','radians'].includes(unit)?p.yaw:['deg','degree','degrees'].includes(unit)?p.yaw*Math.PI/180:null;
+  if(angle!==null)direction=[Math.cos(angle),Math.sin(angle),0];
+ }
+ return {available:true,position:[pos.x,pos.y,pos.z],direction,
+  yaw:direction?Math.atan2(direction[1],direction[0])*180/Math.PI:null,
+  reason:direction?'机器人实时位置与朝向':'机器人位置可用；朝向格式或角度单位尚未明确'};
+}
+// END MAP ROBOT MARKER
+let mapTelemetryChannels=null;
+
+// BEGIN SAVED MAP CAMERA
+function rotateMapPoint(p,yaw,pitch){
+ const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const x=c*p[0]-s*p[1],y=s*p[0]+c*p[1];
+ return [x,cp*y-sp*p[2],sp*y+cp*p[2]];
+}
+// END SAVED MAP CAMERA
+function drawSavedMap(){
+ const c=$('savedMapCanvas'),r=c.getBoundingClientRect(),ratio=devicePixelRatio||1;
+ c.width=Math.max(1,r.width*ratio);c.height=Math.max(1,r.height*ratio);
+ const ctx=c.getContext('2d');ctx.scale(ratio,ratio);ctx.fillStyle='#080e17';ctx.fillRect(0,0,r.width,r.height);
+ const marker=mapRobotMarker(mapTelemetryChannels,savedMap?.id,lastTelemetry);put('mapRobotState',marker.reason);
+ if(!savedMap)return;
+ const mode=$('mapProjection').value,is3d=mode==='3d',axis=mode==='xy'?1:2;
+ if(!savedMap.bounds){
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const p of savedMap.points)for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}
+  savedMap.bounds={min,max,center:min.map((v,i)=>(v+max[i])/2),diameter:Math.hypot(...min.map((v,i)=>max[i]-v))};
+ }
+ const {min,max,center,diameter}=savedMap.bounds;
+ const scale=(is3d?Math.min(r.width-36,r.height-60)/Math.max(.1,diameter):
+  Math.min((r.width-36)/Math.max(.1,max[0]-min[0]),(r.height-60)/Math.max(.1,max[axis]-min[axis])))*mapZoom;
+ const projected=savedMap.points.map(p=>{
+  const v=is3d?rotateMapPoint(p.map((a,i)=>a-center[i]),mapYaw,mapPitch):[p[0]-center[0],p[axis]-center[axis],0];
+  return [r.width/2+v[0]*scale+mapPan[0],r.height/2-v[1]*scale+mapPan[1],v[2],p[2]];
+ });
+ // Orthographic camera: render far points before nearer points.
+ if(is3d)projected.sort((a,b)=>a[2]-b[2]);
+ for(const p of projected){if(p[0]<0||p[1]<0||p[0]>r.width||p[1]>r.height)continue;
+  ctx.fillStyle='hsl('+Math.max(25,Math.min(200,160-p[3]*15))+' 70% 62%)';ctx.fillRect(p[0],p[1],1.8,1.8);
+ }
+
+ // A screen-space marker stays readable while its position follows the map camera.
+ if(marker.available){
+  const project=p=>{
+   const v=is3d?rotateMapPoint(p.map((a,i)=>a-center[i]),mapYaw,mapPitch):[p[0]-center[0],p[axis]-center[axis],0];
+   return [r.width/2+v[0]*scale+mapPan[0],r.height/2-v[1]*scale+mapPan[1]];
+  };
+  const [x,y]=project(marker.position);
+  const description='机器人 · X '+marker.position[0].toFixed(2)+' / Y '+marker.position[1].toFixed(2)+' / Z '+marker.position[2].toFixed(2)+' m'+(marker.yaw===null?' · 朝向不可用':' · 朝向 '+marker.yaw.toFixed(1)+'°');
+  if(x<12||y<12||x>r.width-12||y>r.height-12){put('mapRobotState',description+' · 标记在当前视野外，可缩小或平移查看');}
+  else{
+   ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=6;
+   ctx.fillStyle='#35e5ec';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();
+   if(marker.direction){
+    const end=project(marker.position.map((v,i)=>v+marker.direction[i]));
+    const dx=end[0]-x,dy=end[1]-y,len=Math.hypot(dx,dy);
+    if(len>.01){
+     const ux=dx/len,uy=dy/len,tx=x+ux*34,ty=y+uy*34;
+     ctx.strokeStyle='#35e5ec';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-ux*10-uy*6,ty-uy*10+ux*6);ctx.lineTo(tx-ux*10+uy*6,ty-uy*10-ux*6);ctx.closePath();ctx.fill();
+    }
+   }
+   ctx.font='bold 12px system-ui';ctx.fillStyle='#fff';ctx.textAlign=x>r.width-100?'right':'left';ctx.fillText('机器人',x>r.width-100?x-12:x+12,y-12);ctx.restore();
+   put('mapRobotState',description+(marker.direction?'':'；等待有效朝向'));
+  }
+ }
+ ctx.font='12px system-ui';ctx.fillStyle='#b4c6d9';
+ ctx.fillText((is3d?'三维 · 正交视图':mode==='xy'?'俯视 · XY':'侧视 · XZ')+' · '+mapZoom.toFixed(1)+'×',12,r.height-12);
+ const origin=[r.width-55,r.height-55];
+ for(const [v,label,color] of [[[1,0,0],'X','#f28c95'],[[0,1,0],'Y','#6ee7b7'],[[0,0,1],'Z','#7db7ff']]){
+  const a=is3d?rotateMapPoint(v,mapYaw,mapPitch):[v[0],v[axis],0];
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...origin);
+  ctx.lineTo(origin[0]+a[0]*30,origin[1]-a[1]*30);ctx.stroke();
+  if(Math.hypot(a[0],a[1])>.1)ctx.fillText(label,origin[0]+a[0]*39-3,origin[1]-a[1]*39+4);
+ }
+}
+let mapDrawPending=false;
+function queueMapDraw(){if(mapDrawPending)return;mapDrawPending=true;requestAnimationFrame(()=>{mapDrawPending=false;drawSavedMap();});}
+function zoomMap(factor){mapZoom=Math.min(30,Math.max(.2,mapZoom*factor));drawSavedMap();}
+$('refreshMaps').onclick=refreshSavedMaps;$('loadMap').onclick=loadSavedMap;
+$('savedMaps').onchange=()=>{++mapGeneration;if(mapAbort)mapAbort.abort();savedMap=null;resetMapView();$('loadMap').disabled=!client||!$('savedMaps').value;put('savedMapNote','点击“加载并查看”');put('savedMapState','尚未加载所选地图');};
+$('mapProjection').onchange=resetMapView;$('mapFit').onclick=resetMapView;
+$('mapZoomIn').onclick=()=>zoomMap(1.4);$('mapZoomOut').onclick=()=>zoomMap(1/1.4);
+$('savedMapCanvas').addEventListener('wheel',e=>{if(!savedMap)return;e.preventDefault();zoomMap(e.deltaY<0?1.12:1/1.12);},{passive:false});
+$('savedMapCanvas').addEventListener('pointerdown',e=>{
+ if(!savedMap||![0,2].includes(e.button)||mapDrag)return;
+ e.preventDefault();mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey||$('mapInteraction').value==='pan'};
+ e.target.setPointerCapture(e.pointerId);
+});
+$('savedMapCanvas').addEventListener('pointermove',e=>{
+ if(!mapDrag||e.pointerId!==mapDrag.id)return;
+ const dx=e.clientX-mapDrag.x,dy=e.clientY-mapDrag.y;
+ if($('mapProjection').value==='3d'&&!mapDrag.pan){
+  mapYaw+=dx*.008;mapPitch=Math.max(-Math.PI,Math.min(0,mapPitch+dy*.008));
+ }else{mapPan[0]+=dx;mapPan[1]+=dy;}
+ mapDrag.x=e.clientX;mapDrag.y=e.clientY;queueMapDraw();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('savedMapCanvas').addEventListener(event,e=>{if(mapDrag?.id===e.pointerId)mapDrag=null;});
+$('savedMapCanvas').addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('resize',drawSavedMap);
+
+/* Cloud control is a separate authenticated adapter to the existing safety controller. */
+let controlDevice='',controlKey='',controlPoll=null,controlEpoch=0,clockOffset=0,posturePending=false;
+let controlClient='cloud-'+crypto.randomUUID(),controlSeq=0,held=null,pulseBusy=false;
+const driveButtons=[...document.querySelectorAll('[data-drive]')];
+function lockDrive(locked){
+ for(const button of driveButtons)button.disabled=locked;
+ $('standDog').disabled=locked;$('sitDog').disabled=locked;
+}
+function controlVisibility(){
+ $('controlPanel').hidden=!supports('chassis_control');
+}
+async function controlRequest(path,body,key=controlKey,requestId){
+ const target=controlDevice;
+ if(!target||fleet.get(target)?.capabilities?.chassis_control!==true)throw new Error('设备未授权');
+ const headers={Authorization:'Bearer '+key};
+ if(body!==undefined)headers['Content-Type']='application/json';
+ if(requestId)headers['Idempotency-Key']=requestId;
+ const r=await fetch('/robot-api/dogs/'+encodeURIComponent(target)+'/control/'+path,{
+  method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),
+  cache:'no-store',credentials:'omit',keepalive:body?.action==='stop',signal:AbortSignal.timeout(path==='posture'?10000:2500)});
+ const d=await r.json();
+ if(!r.ok||d.data?.ok===false)throw new Error(d.data?.message||d.message||'控制请求失败 HTTP '+r.status);
+ if(d.device_id!==target)throw new Error('设备 ID 不一致');
+ return d;
+}
+function controlDeadline(){return Date.now()+clockOffset+1000;}
+async function releaseDrive(all=false){
+ const old=held;held=null;pulseBusy=false;
+ if(old)clearInterval(old.timer);
+ if(!controlKey||(!old&&!all))return;
+ const gen=controlEpoch;
+ try{
+  const d=await controlRequest('direction',{action:'stop',client:controlClient,seq:old?.seq??controlSeq,all});
+  if(gen===controlEpoch)put('controlResult',d.data?.message||'停止请求已提交，请核对现场');
+ }catch(e){if(gen===controlEpoch)put('controlResult','停止请求未确认；已停止续约，请核对现场：'+e.message);}
+}
+function disableControls(){
+ releaseDrive();++controlEpoch;clearTimeout(controlPoll);controlPoll=null;controlKey='';controlDevice='';
+ lockDrive(true);$('stopDog').disabled=true;$('disableControl').disabled=true;
+ $('controlToken').value='';put('controlResult','控制未启用');
+}
+async function pollControl(gen){
+ if(gen!==controlEpoch||!controlKey)return;
+ try{
+  const start=Date.now(),d=await controlRequest('status');if(gen!==controlEpoch)return;
+  clockOffset=d.server_ms-(start+Date.now())/2;
+  const state=d.data,blocked=!state.connected||(state.active&&state.client!==controlClient);
+  lockDrive(blocked||posturePending);$('standDog').disabled=blocked||state.active||!!held||posturePending;$('sitDog').disabled=blocked||state.active||!!held||posturePending;
+  put('controlStatus',state.message||'已连接安全控制服务');
+  if(state.posture_feedback)put('controlStatus',state.message+'；姿态：'+state.posture_feedback.message);
+  if(held&&!state.active&&Date.now()-held.started>1500)releaseDrive();
+ }catch(e){if(gen!==controlEpoch)return;lockDrive(true);releaseDrive();put('controlStatus',e.message);}
+ if(gen===controlEpoch)controlPoll=setTimeout(()=>pollControl(gen),700);
+}
+$('enableControl').onclick=async()=>{
+ if(!supports('chassis_control'))return;
+ const key=$('controlToken').value.trim();if(!key){put('controlResult','请输入或导入当前设备的控制密钥');return;}
+ disableControls();controlDevice=$('devices').value;const gen=controlEpoch;
+ try{
+  await controlRequest('permission',undefined,key);if(gen!==controlEpoch)return;
+  const start=Date.now(),d=await controlRequest('status',undefined,key);if(gen!==controlEpoch)return;
+  if(!d.data?.connected)throw new Error(d.data?.message||'底盘未连接');
+  controlKey=key;clockOffset=d.server_ms-(start+Date.now())/2;
+  $('controlToken').value='';$('disableControl').disabled=false;$('stopDog').disabled=false;
+  pollControl(gen);
+ }catch(e){if(gen===controlEpoch)put('controlResult','控制未启用：'+e.message);}
+};
+$('disableControl').onclick=disableControls;
+$('stopDog').onclick=()=>releaseDrive(true);
+async function pressDrive(direction){
+ if(!controlKey||controlDevice!==$('devices').value||held||posturePending||!supports('chassis_control'))return;
+ const gen=controlEpoch,job={seq:++controlSeq,started:Date.now(),timer:null};held=job;
+ $('standDog').disabled=true;$('sitDog').disabled=true;
+ try{
+  const d=await controlRequest('direction',{action:'start',direction,client:controlClient,seq:job.seq,deadline_ms:controlDeadline()});
+  if(gen!==controlEpoch||held!==job)return;
+  put('controlResult',d.data?.message||'请求已提交，松开停止');
+  job.timer=setInterval(async()=>{
+   if(held!==job||pulseBusy)return;pulseBusy=true;
+   try{await controlRequest('direction',{action:'pulse',client:controlClient,seq:job.seq,deadline_ms:controlDeadline()});}
+   catch(e){if(held===job){releaseDrive();put('controlResult','续约失败，已请求停止：'+e.message);}}
+   finally{pulseBusy=false;}
+  },250);
+ }catch(e){if(gen===controlEpoch&&held===job){releaseDrive();put('controlResult',e.message);}}
+}
+for(const button of driveButtons){
+ button.style.touchAction='none';
+ button.addEventListener('pointerdown',event=>{
+  if(event.button!==0||button.disabled)return;event.preventDefault();button.setPointerCapture(event.pointerId);pressDrive(button.dataset.drive);
+ });
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>releaseDrive());
+ button.addEventListener('keydown',event=>{if([' ','Enter'].includes(event.key)){event.preventDefault();if(!event.repeat&&!button.disabled)pressDrive(button.dataset.drive);}});
+ button.addEventListener('keyup',event=>{if([' ','Enter'].includes(event.key))releaseDrive();});
+ button.addEventListener('blur',()=>releaseDrive());
+ button.addEventListener('contextmenu',event=>event.preventDefault());
+}
+async function requestPosture(posture){
+ if(!controlKey||controlDevice!==$('devices').value||held||posturePending)return;
+ if(!window.confirm('确认现场安全并请求'+(posture==='stand'?'站起':'坐下')+'？'))return;
+ const gen=controlEpoch;posturePending=true;lockDrive(true);
+ try{
+  const d=await controlRequest('posture',{posture,deadline_ms:controlDeadline()},controlKey,crypto.randomUUID());
+  if(gen===controlEpoch)put('controlResult',d.data?.message||'姿态请求已接受，请核对现场');
+ }catch(e){if(gen===controlEpoch)put('controlResult',e.message+'；不要自动重复点击');}
+ finally{posturePending=false;}
+}
+$('standDog').onclick=()=>requestPosture('stand');$('sitDog').onclick=()=>requestPosture('sit');
+$('controlFile').onchange=async event=>{
+ try{
+  const f=event.target.files[0];if(!f)return;const d=JSON.parse(await f.text());
+  if(!supports('chassis_control')||d.device_id!==$('devices').value||typeof d.control_token!=='string'||!d.control_token)throw new Error('需要当前设备的控制接入文件');
+  disableControls();$('controlToken').value=d.control_token;put('controlResult','控制文件已读取，确认现场可操作后点击启用控制');
+ }catch(e){put('controlResult',e.message);}finally{event.target.value='';}
+};
+$('devices').addEventListener('change',()=>{disableControls();controlVisibility();});
+$('disconnect').addEventListener('click',disableControls);
+$('connect').addEventListener('click',disableControls);
+window.addEventListener('blur',()=>releaseDrive());
+window.addEventListener('pointerup',()=>releaseDrive());
+window.addEventListener('pagehide',disableControls);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseDrive();});
+new MutationObserver(controlVisibility).observe($('devices'),{childList:true});
+controlVisibility();
+</script></body></html>

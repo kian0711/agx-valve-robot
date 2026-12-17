@@ -1,0 +1,20 @@
+[Unit]
+Description=Read-only robot fleet health
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/agx-fleet-health
+EnvironmentFile=/etc/agx-fleet-health.env
+ExecStart=/usr/bin/java -Xms16m -Xmx64m -cp /opt/agx-fleet-health FleetHealth /opt/agx-fleet-health/health.registry ${HEALTH_PORT}
+User=agx-fleet-health
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
