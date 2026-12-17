@@ -7,6 +7,8 @@ import math
 import time
 
 MAX_FORCE = 3.0
+APPROACH_FORCE = 1.0
+CONTACT_FORCE = .7
 MAX_SPEED = 20.0
 LEASE = .35
 
@@ -22,6 +24,7 @@ class Stream:
         self.last = 0.
         self.anchor = None
         self.stationary_at = 0.
+        self.loaded_since = None
         self.blocked_owners = set()
         self.failure = ""
         self.enable_deadline = 0.
@@ -52,8 +55,11 @@ class Stream:
             self.target = width if not self.contact else self.target
             self.last = now
             self.anchor, self.stationary_at = width, now
+            self.loaded_since = None
         if velocity > 0 and self.velocity <= 0 or velocity < 0 and self.velocity > 0:
             self.contact = False
+            self.loaded_since = None
+            self.anchor, self.stationary_at = width, now
             self.target = width
         self.failure = ""
         self.owner, self.seq = owner, seq
@@ -77,7 +83,7 @@ class Stream:
         self.target = width
         return width, 1.0
 
-    def tick(self, width, effort, now):
+    def tick(self, width, effort, now, *, feedback_at=None):
         if not self.active:
             return None
         if not math.isfinite(width) or not math.isfinite(effort) or not 0 <= width <= self.maximum:
@@ -90,11 +96,23 @@ class Stream:
         self.last = now
         if self.anchor is None or abs(width - self.anchor) > .15:
             self.anchor, self.stationary_at = width, now
+            self.loaded_since = None
         stationary = now - self.stationary_at
         # Loading, closing error and stationary feedback must all agree.
         gap = width - self.target
-        if self.velocity < 0 and gap >= .8 and stationary >= .3 and abs(effort) >= 2.4:
-            self.contact = True
+        # Do not boost on a single load spike or at the closed end stop.
+        stamp = now if feedback_at is None else feedback_at
+        if (self.velocity < 0 and width >= 1. and gap + 1e-6 >= min(.8, self.lead)
+                and 0 <= now - stamp <= .12
+                and abs(effort) >= CONTACT_FORCE):
+            if self.loaded_since is None:
+                self.loaded_since = stamp
+            elif not self.contact and stationary >= .3 and stamp - self.loaded_since >= .15:
+                self.contact = True
+                # Avoid retaining the full travel lookahead at maximum force.
+                self.target = max(self.target, width - 1.)
+        else:
+            self.loaded_since = None
         if self.contact:
             if abs(width - self.target) > self.lead + .2:
                 raise ValueError("夹持位置发生变化，请重新确认抓取")
@@ -103,7 +121,7 @@ class Stream:
             raise ValueError('夹爪停止移动但未确认夹持力，请检查实物')
         self.target = min(self.maximum, max(0., self.target + self.velocity * dt))
         self.target = min(width + self.lead, max(width - self.lead, self.target))
-        return self.target, MAX_FORCE if self.velocity < 0 else 1.0
+        return self.target, APPROACH_FORCE if self.velocity < 0 else 1.0
 
 
 def handle(node, data):
@@ -116,7 +134,8 @@ def handle(node, data):
     velocity = data.get('velocity_mm_s')
     was_active = stream.active
     waiting_enable = bool(stream.enable_deadline)
-    if velocity == 0 and data.get('client') == stream.owner:
+    relax = data.get('release_grasp') is True
+    if not relax and velocity == 0 and data.get('client') == stream.owner:
         status = node._gripper_ready(allow_disabled=waiting_enable)
     else:
         node._healthy()
@@ -128,6 +147,22 @@ def handle(node, data):
                 or any(abs(v) > .1 for v in node.joints.velocity)
                 or (node.gripper_busy and not stream.active)):
             raise ValueError('机械臂或其他夹爪操作正忙')
+    if relax:
+        # A single low-force position command consumes this specific grasp.
+        # Never enable, retry, or fall back to an absolute target on failure.
+        width, seq = status.width * 1000., data.get('seq')
+        if (velocity != 0 or was_active or waiting_enable or stream.failure
+                or not status.driver_enable_status or not stream.contact
+                or not 0 <= now - node.gripper_at <= .2
+                or not stream.owner or not stream.owner.startswith('g11-gripper-')
+                or data.get('client') != stream.owner or type(seq) is not int or seq <= stream.seq
+                or stream.anchor is None or not 0 <= width <= 100
+                or abs(width - stream.anchor) > .5):
+            raise ValueError('放松需要已确认的稳定夹持及旋钮回中')
+        if not width + 5. <= (node.gripper_max_mm or 30.) <= 100.:
+            raise ValueError('剩余开口不足 5 mm')
+        node.gripper_command(dict(target_mm=width + 5., force_n=.5, seq=seq), allow_enable=False)
+        return
     frame = stream.command(data.get('client'), data.get('seq'), velocity,
                            status.width * 1000., node.gripper_max_mm or 30.,
                            data.get('lead_mm', 5.), now)
@@ -178,7 +213,7 @@ def tick(node, now):
             stream.anchor, stream.stationary_at = stream.target, now
             stream.last = now
             return
-        frame = stream.tick(status.width * 1000., status.force, now)
+        frame = stream.tick(status.width * 1000., status.force, now, feedback_at=node.gripper_at)
         if frame is not None:
             node._send_gripper_can(*frame)
             stream.frames_sent += 1

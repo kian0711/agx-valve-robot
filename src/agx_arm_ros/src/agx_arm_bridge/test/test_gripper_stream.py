@@ -10,7 +10,7 @@ def test_continuous_targets_do_not_wait_for_arrival():
     for n in range(1,10):
         t=10+n*.05;s.command('a',n+1,-20,w,100,5,t)
         target,f=s.tick(w,0,t)
-        assert target < w and w-target <= 5 and f==MAX_FORCE
+        assert target < w and w-target <= 5 and f==1.
         w=target
     assert w == pytest.approx(21)
 
@@ -70,7 +70,7 @@ from agx_arm_bridge.gripper_stream import handle, tick
 
 def node():
     status=NS(width=.03,force=0.,driver_enable_status=True)
-    return NS(_healthy=Mock(),assert_limits_ready=Mock(),_gripper_ready=Mock(return_value=status),
+    return NS(gripper_at=10.,_healthy=Mock(),assert_limits_ready=Mock(),_gripper_ready=Mock(return_value=status),
               hold_active=False,busy=None,arm_action_active=False,gripper_action_active=False,
               teach_active=False,teach_pending=False,xyz_active=False,gripper_busy=False,
               status=NS(motion_status=0,ctrl_mode=1),joints=NS(velocity=[0.]*7),
@@ -115,7 +115,7 @@ def test_external_width_change_invalidates_old_grasp_target():
     s.command('b',1,-20,60,100,5,11)
     assert not s.contact and s.target==60
     target,force=s.tick(60,0,11.05)
-    assert 55<=target<=60 and force==3
+    assert 55<=target<=60 and force==1
 
 
 def test_velocity_admission_stamps_server_clock(monkeypatch):
@@ -150,7 +150,7 @@ def test_disabled_gripper_enables_at_current_width_before_travel(monkeypatch):
     status.driver_enable_status=True;tick(n,10.25)
     assert n._send_gripper_can.call_count==1
     tick(n,10.3)
-    assert n._send_gripper_can.call_args.args==(pytest.approx(29),3.)
+    assert n._send_gripper_can.call_args.args==(pytest.approx(29),1.)
     assert n.gripper_stream.enable_deadline==0.
 
 def test_enable_without_feedback_times_out_despite_live_operator(monkeypatch):
@@ -206,3 +206,76 @@ def test_zero_feedback_after_enable_reports_power_check_without_retry(monkeypatc
     assert '供电' in n.gripper_stream.failure
     n._send_gripper_can.assert_called_once_with(0., 1.)
     n._hold_gripper.assert_called_once()
+
+
+def test_sustained_load_only_boosts_away_from_closed_stop():
+    for width, sustained in [(30., True), (30., False), (.9, True)]:
+        s = start(width=width)
+        for i in range(1, 11):
+            now = 10 + i * .05
+            s.command('a', i+1, -20, width, 100, 5, now)
+            _, force = s.tick(width, .9 if sustained or i == 8 else 0., now)
+            if i < 6 or not sustained or width < 1:
+                assert force == 1.
+        assert s.contact == (sustained and width >= 1.)
+        if s.contact:
+            assert force == MAX_FORCE
+            assert s.command('a', 12, 0, width, 100, 5, 10.6)[1] == MAX_FORCE
+
+
+def held_node(monkeypatch):
+    monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic', lambda: 11.)
+    n = node()
+    n.gripper_stream = s = grasp()
+    n.gripper_at = 11.
+    s.command('a', 11, 0, 30, 100, 5, 10.5)
+    s.owner = 'g11-gripper-test'
+    n.gripper_command = Mock(side_effect=lambda *a, **kw: setattr(n, 'gripper_stream', None))
+    return n, dict(request(11), client=s.owner, velocity_mm_s=0, seq=12, release_grasp=True)
+
+
+def test_relax_once_relative_to_measured_width(monkeypatch):
+    n, data = held_node(monkeypatch)
+    n._gripper_ready.return_value.width = .0302
+    handle(n, data)
+    n.gripper_command.assert_called_once_with(dict(target_mm=pytest.approx(35.2), force_n=.5, seq=12),
+                                              allow_enable=False)
+    with pytest.raises(ValueError):
+        handle(n, dict(data, seq=13))
+    assert n.gripper_command.call_count == 1
+    n._send_gripper_can.assert_not_called()
+
+
+@pytest.mark.parametrize('reason', ['disabled', 'moving', 'slip', 'wrong_owner', 'busy', 'stale',
+                                    'replay', 'no_grasp', 'stroke', 'nonzero', 'failed'])
+def test_relax_refuses_unsafe_or_ambiguous_state(monkeypatch, reason):
+    n, data = held_node(monkeypatch)
+    s = n.gripper_stream
+    if reason == 'disabled': n._gripper_ready.return_value.driver_enable_status = False
+    if reason == 'moving': s.active = True
+    if reason == 'slip': n._gripper_ready.return_value.width = .032
+    if reason == 'wrong_owner': data['client'] = 'g11-gripper-other'
+    if reason == 'busy': n.gripper_busy = True
+    if reason == 'stale': data['_gripper_received_at'] = 10.
+    if reason == 'replay': data['seq'] = 11
+    if reason == 'no_grasp': s.contact = False
+    if reason == 'stroke': n.gripper_max_mm = 34.
+    if reason == 'nonzero': data['velocity_mm_s'] = -1
+    if reason == 'failed': s.failure = 'timeout'
+    with pytest.raises(ValueError):
+        handle(n, data)
+    n.gripper_command.assert_not_called()
+    n._send_gripper_can.assert_not_called()
+
+
+def test_single_stale_feedback_cannot_trigger_force_boost():
+    s = start()
+    for i in range(1, 12):
+        now = 10 + i * .05
+        s.command('a', i + 1, -20, 30., 100, 5, now)
+        assert s.tick(30., .95, now, feedback_at=10.1)[1] == 1.
+    assert not s.contact
+
+
+def test_contact_limits_remaining_closing_travel():
+    assert grasp().target >= 29.
