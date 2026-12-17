@@ -26,3 +26,21 @@ calibration and homing speed unchanged. Reboot verification requires a clear
 motion envelope and an onsite observer because the existing boot routine moves
 the arm. Private measurements and initial failed test logs remain under
 `runtime-private/boot-startup-speed/`; do not publish them as configuration.
+
+## ROS and MoveIt startup
+
+The generated workspace setup already sources the Humble underlay. Load it
+separately only if colcon omitted that chain. The planning launcher executes
+the same installed planning_boot entry point directly. It still requires fresh
+joint feedback and the full stationary interval before launching MoveIt.
+
+The measured launch expands the robot model once for its included launch
+files. Each consumer gets independent parameters. The cache is local to the
+launch context and keyed by model arguments, TCP offset and measured file
+path and contents. No measurements persist in the cache across launches.
+Run tools/test_boot_moveit_config.py with the installed Humble workspace
+environment. It constructs parameters offline without starting ROS nodes.
+
+For cold boot comparisons use journalctl -o short-monotonic. Time the initial
+CAN alignment separately from planning readiness, both trajectory completions
+and the final jog-ready check. Wall time can jump during network clock sync.

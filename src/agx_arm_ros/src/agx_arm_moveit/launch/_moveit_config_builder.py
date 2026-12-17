@@ -1,4 +1,7 @@
 import ast
+from copy import deepcopy
+import os
+from pathlib import Path
 
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
@@ -97,6 +100,16 @@ def build_moveit_config(context):
         "revo2_type": revo2_type,
     }
 
+    # The five includes of a measured boot share one LaunchContext. Reuse
+    # only this launch's expanded model, never a prior boot's joint sample.
+    cache_key = None
+    if initial_file and os.environ.get("AGX_SYSTEMD_MANAGED") == "1":
+        cache_key = (arm_type, effector_type, revo2_type, tuple(tcp_offset),
+                     initial_file, Path(initial_file).read_bytes())
+        cached = context.get_locals_as_dict().get("_agx_measured_moveit")
+        if cached is not None and cached[0] == cache_key:
+            return deepcopy(cached[1])
+
     moveit_config = (
         MoveItConfigsBuilder("agx_arm", package_name="agx_arm_moveit")
         .robot_description(file_path="config/agx_arm.urdf.xacro", mappings=urdf_mappings)
@@ -129,4 +142,7 @@ def build_moveit_config(context):
             "joint5", "joint6", "joint7",
         ]
 
+    if cache_key is not None:
+        # Node setup may mutate nested parameter dictionaries.
+        context.extend_globals({"_agx_measured_moveit": (cache_key, deepcopy(moveit_config))})
     return moveit_config

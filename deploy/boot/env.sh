@@ -3,8 +3,16 @@
 AGX_WORKSPACE=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 AGX_WORKSPACE=${AGX_WS:-$AGX_WORKSPACE}
 export AGX_WS="$AGX_WORKSPACE"
-source /opt/ros/humble/setup.bash
+# Colcon normally chains Humble already. Keep the explicit underlay for
+# workspaces generated without it, and never launch against another distro.
+if ! grep -Fxq 'COLCON_CURRENT_PREFIX="/opt/ros/humble"' "$AGX_WORKSPACE/install/setup.bash"; then
+  source /opt/ros/humble/setup.bash
+fi
 source "$AGX_WORKSPACE/install/setup.bash"
+if [ "${ROS_DISTRO:-}" != humble ] || ! command -v ros2 >/dev/null; then
+  echo 'ROS Humble environment unavailable' >&2
+  return 2
+fi
 export ROS_DOMAIN_ID=0
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 export AGX_SYSTEMD_MANAGED=1

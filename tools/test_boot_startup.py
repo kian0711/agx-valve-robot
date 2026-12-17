@@ -66,3 +66,10 @@ def test_missing_address_stays_closed_and_wait_is_bounded():
 @pytest.mark.parametrize('ip,timeout',[('0.0.0.0',30),('224.0.0.1',30),('not-an-ip',30),('192.168.144.109',0),('192.168.144.109',float('nan'))])
 def test_invalid_address_or_timeout_rejected(ip,timeout):
     with pytest.raises(ValueError):address.wait_address(ip,timeout)
+
+
+def test_planning_still_uses_the_installed_feedback_validator():
+    script = (ROOT / 'deploy/boot/run-arm-planning.sh').read_text()
+    assert script.strip().endswith(
+        'exec "$AGX_WORKSPACE/install/valve_detector/lib/valve_detector/planning_boot"')
+    assert 'ros2 launch' not in script
