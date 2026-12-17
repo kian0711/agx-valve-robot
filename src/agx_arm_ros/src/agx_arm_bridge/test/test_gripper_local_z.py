@@ -77,3 +77,65 @@ def test_limit_message_and_partial_rejection():
         Bridge._plan_result(rig, NS(result=lambda: result), 1, {}, 4)
         assert rig.plan is None and reason in rig.last_plan_error
         assert rig.last_plan_error.startswith("夹爪自转")
+
+
+@pytest.mark.parametrize('speed', [4., 12.125, 30.])
+def test_g11_spin_preserves_return_setting_and_path(speed):
+    from agx_arm_bridge.arm_application import ArmApplication
+    from agx_arm_bridge.relative_shortcuts import ResidentShortcut, shortcut_speed
+    pose = NS(position=NS(x=.2, y=.1, z=.3), orientation=NS(x=0., y=0., z=0., w=1.))
+    arm = NS(teach_active=False, teach_pending=False, reseed_required=False, busy=False,
+             hold_active=False, arm_action_active=False, gripper_action_active=False,
+             gripper_busy=False, recovery_active=True, _healthy=Mock(), _planning_urdf=MODEL,
+             sequence_cancelled=lambda *args: False, _arm_jog_alignment=lambda: (True, ''),
+             tcp=NS(pose=pose), plan_target=Mock(), submit=Mock())
+    arm._target_pose = lambda p: Bridge._target_pose(arm, p)
+    setting = shortcut_speed(spin.ACTION, 'g11-presets-test', speed)
+    ResidentShortcut(arm, spin.ACTION, {'speed_deg_s': setting})
+    command = arm.submit.call_args.args[0]
+    ArmApplication.start_xyz(arm, command, False)
+    assert arm.xyz_operation['speed_deg_s'] == speed
+    assert arm.preview_desired_duration == pytest.approx(90. / speed)
+    assert len(arm.plan_target.call_args.args[0]['waypoints']) == 45
+    default, _, _ = shortcut_target([.2, .1, .3], [0, 0, 0, 1], spin.ACTION, model_xml=MODEL)
+    assert arm.xyz_operation['target'] == default
+
+
+def test_spin_does_not_accelerate_other_shortcuts_or_unconfigured_clients():
+    from agx_arm_bridge.relative_shortcuts import FIXED_WRIST_X, shortcut_speed
+    assert shortcut_speed(FIXED_WRIST_X, 'g11-presets-test', 30.) == 4.
+    assert shortcut_speed('relative_base_x', 'g11-presets-test', 30.) == 10.
+    assert shortcut_speed(spin.ACTION, None, 30.) == 4.
+    assert shortcut_speed(spin.ACTION, 'web', 30.) == 4.
+    for invalid in (0, -1, True, np.nan, np.inf):
+        with pytest.raises(ValueError):
+            shortcut_speed(spin.ACTION, 'g11-presets-test', invalid)
+
+
+@pytest.mark.parametrize('speed,model_cap', [(4., 2.), (30., 2.), (30., .2)])
+def test_spin_has_same_joint_retiming_as_saved_return(speed, model_cap):
+    from agx_arm_bridge.base_x_lower import retime
+    from agx_arm_bridge.saved_pose import validate_path
+    names = [f'joint{i}' for i in range(1, 8)]
+    limits = dict.fromkeys(names, (-3., 3.))
+    model = dict.fromkeys(names, (model_cap, 2.))
+    initial, final = dict.fromkeys(names, 0.), dict.fromkeys(names, 1.)
+    tr = NS(joint_names=names, points=[
+        NS(positions=[float(i)]*7, velocities=[1.]*7, accelerations=[0.]*7,
+           time_from_start=NS(sec=i, nanosec=0)) for i in (0, 1)])
+    _, secs, scale = validate_path(tr, final, initial, limits, speed, model)
+    assert retime(tr, initial, limits, model, speed_deg_s=speed) == pytest.approx(secs * scale)
+    assert tr.points[0].velocities[0] == pytest.approx(min(np.deg2rad(speed), model_cap))
+
+def test_joint_speed_policy_only_applies_to_confirmed_spin(monkeypatch):
+    from agx_studio_common import speed_limits
+    monkeypatch.setattr(speed_limits, 'load_limits', lambda: NS(angular=10., linear=10.))
+    validate = speed_limits.validate_web_command
+    command = dict(cmd='xyz_move', client='dog_ops_recovery', coordinate_mode='shortcut',
+                   shortcut=spin.ACTION, speed_deg_s=30., speed_mm_s=5.)
+    validate(command)
+    for change in (dict(client='browser'), dict(shortcut='relative_base_x'),
+                   dict(speed_mm_s=11.), dict(speed_deg_s=-1.), dict(speed_deg_s=True),
+                   dict(cmd='xyz_preview'), dict(coordinate_mode='absolute')):
+        with pytest.raises(ValueError):
+            validate(dict(command, **change))

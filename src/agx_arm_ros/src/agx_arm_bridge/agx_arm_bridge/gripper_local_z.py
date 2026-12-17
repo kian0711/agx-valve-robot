@@ -44,7 +44,9 @@ def mount(xml):
     return p, r
 
 
-def target(position, quaternion, xml):
+def target(position, quaternion, xml, *, speed_deg_s=MAX_JOINT_SPEED_DEG_S):
+    from agx_arm_bridge.motion_speed import positive_speed
+    speed_deg_s = positive_speed(speed_deg_s, '夹爪自转关节速度 °/s')
     offset, rotation = mount(xml)
     start = R.from_quat(quaternion)
     base = np.asarray(position) + start.apply(offset)
@@ -55,7 +57,7 @@ def target(position, quaternion, xml):
         # Right multiplication in gripper_base, then convert back to the planner TCP.
         tcp = start * rotation * R.from_euler('z', degrees, degrees=True) * rotation.inv()
         poses.append(dict(p=(base - tcp.apply(offset)).tolist(), q=tcp.as_quat().tolist()))
-    return poses[-1], 90. / MAX_JOINT_SPEED_DEG_S, poses
+    return poses[-1], 90. / speed_deg_s, poses
 
 
 def validate_path(trajectory, goal, xml):

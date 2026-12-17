@@ -20,15 +20,25 @@ SHORTCUTS = {
 }
 
 
+def shortcut_speed(action, client, speed_deg_s):
+    # Only G11 sends the operator-confirmed initial-position setting for spin.
+    # Keep the commissioned defaults for every other caller and shortcut.
+    if (action == gripper_local_z.ACTION and isinstance(client, str)
+            and client.startswith('g11-presets-')):
+        from agx_arm_bridge.motion_speed import positive_speed
+        return positive_speed(speed_deg_s, '夹爪自转关节速度 °/s')
+    return 4. if action in SLOW_X_ACTIONS else 10.
+
+
 def validate_distance(value):
     if type(value) not in (int,float) or not math.isfinite(value) or not .1 <= value <= 100.:
         raise ValueError('X 移动距离须为 0.1–100 mm')
     return float(value)
 
 
-def shortcut_target(position, quaternion, action, distance_mm=None, *, model_xml=None):
+def shortcut_target(position, quaternion, action, distance_mm=None, *, model_xml=None, speed_deg_s=4.):
     if action == gripper_local_z.ACTION:
-        return gripper_local_z.target(position, quaternion, model_xml)
+        return gripper_local_z.target(position, quaternion, model_xml, speed_deg_s=speed_deg_s)
     if action == jaw_pivot.ACTION:
         return jaw_pivot.target(position, quaternion)
     if action == BASE_X_LOWER:
@@ -127,9 +137,12 @@ class ResidentShortcut:
         self.position_tolerance = .002
         self.done_deadline = None
         self.message = ''
-        arm.submit({'cmd':'xyz_move','client':'dog_ops_recovery','seq':self.seq,
-                    'coordinate_mode':'shortcut','shortcut':action,'speed_mm_s':5.,
-                    'distance_mm':recovery.get('distance_mm')})
+        command = {'cmd':'xyz_move','client':'dog_ops_recovery','seq':self.seq,
+                   'coordinate_mode':'shortcut','shortcut':action,'speed_mm_s':5.,
+                   'distance_mm':recovery.get('distance_mm')}
+        if action == gripper_local_z.ACTION:
+            command['speed_deg_s'] = recovery.get('speed_deg_s', 4.)
+        arm.submit(command)
 
     def poll(self):
         if self.returncode is not None:

@@ -179,8 +179,8 @@ class DogOpsBridge:
                 distance_mm=validate_distance(distance_mm)
                 direction='−' if pose_id=='relative_base_x_back' else '+'
                 pose_name=f'沿底座 X 轴 {direction}{distance_mm:g} mm'
-            from agx_arm_bridge.relative_shortcuts import SLOW_X_ACTIONS
-            speed_deg_s=4. if pose_id in SLOW_X_ACTIONS else 10.
+            from agx_arm_bridge.relative_shortcuts import shortcut_speed
+            speed_deg_s = shortcut_speed(pose_id, client, speed_deg_s)
         else:
             pose_id,pose_name,target=select_pose({'pose_id':pose_id},JOINT_LIMITS)
         if client is not None and (not isinstance(client,str) or not 1<=len(client)<=100 or isinstance(seq,bool) or not isinstance(seq,int) or seq<0):

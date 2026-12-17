@@ -53,11 +53,11 @@ def validate_path(trajectory, target_pose, model_xml):
             'max_axis_error_deg':round(math.degrees(max_axis),3)}
 
 
-def retime(trajectory, actual, limits, model_limits):
+def retime(trajectory, actual, limits, model_limits, *, speed_deg_s=MAX_JOINT_SPEED_DEG_S):
     from agx_arm_bridge.saved_pose import validate_path as validate_joint_path
     target_joints = dict(zip(trajectory.joint_names, trajectory.points[-1].positions))
     _, seconds, scale = validate_joint_path(trajectory, target_joints, actual, limits,
-                                           MAX_JOINT_SPEED_DEG_S, model_limits)
+                                           speed_deg_s, model_limits)
     for point in trajectory.points:
         ns = round((point.time_from_start.sec+point.time_from_start.nanosec/1e9)*scale*1e9)
         point.time_from_start.sec, point.time_from_start.nanosec = divmod(ns, 1000000000)

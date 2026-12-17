@@ -127,6 +127,13 @@ def validate_web_command(data):
     if 'speed_mm_s' in data:
         web_speed(data['speed_mm_s'], 'linear')
     if 'speed_deg_s' in data:
+        # G11 spin is a confirmed preset with a joint-rate setpoint, not a
+        # free Cartesian angular command. Its linear limit still applies.
+        if (data['cmd'] == 'xyz_move' and data.get('client') == 'dog_ops_recovery'
+                and data.get('coordinate_mode') == 'shortcut'
+                and data.get('shortcut') == 'relative_gripper_local_z_minus90'):
+            requested_speed(data['speed_deg_s'])
+            return
         kind = ('playback' if data['cmd'] == 'saved_pose_move' else
                 'joint' if data['cmd'].startswith('joint') else 'angular')
         web_speed(data['speed_deg_s'], kind)

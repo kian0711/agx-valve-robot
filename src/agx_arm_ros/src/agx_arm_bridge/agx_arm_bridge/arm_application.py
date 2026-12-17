@@ -166,13 +166,16 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
         quaternion=[pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w]
         shortcut=data.get('shortcut') if data.get('coordinate_mode')=='shortcut' else None
         waypoints=[]
+        spin_speed = 4.
         if shortcut is not None:
             if data.get('client')!='dog_ops_recovery' or not self.recovery_active:
                 raise ValueError('相对快捷运动必须经统一恢复会话提交')
             from agx_arm_bridge.relative_shortcuts import shortcut_target
+            if shortcut == arm_bridge.gripper_local_z.ACTION:
+                spin_speed = positive_speed(data.get('speed_deg_s', 4.), '夹爪自转关节速度 °/s')
             target, duration, waypoints = shortcut_target(
                 position, quaternion, shortcut, data.get('distance_mm'),
-                model_xml=getattr(self, '_planning_urdf', None))
+                model_xml=getattr(self, '_planning_urdf', None), speed_deg_s=spin_speed)
             tolerance=min(.002,max(.00005,float(data['distance_mm'])/4000.)) if shortcut in ('relative_base_x','relative_base_x_back') else .002
         else:
             if data.get('coordinate_mode')!='absolute':
@@ -185,6 +188,8 @@ class ArmApplication(LimitRecovery, SavedPoseControl, ContinuousJog, arm_bridge.
         self.xyz_operation={'phase':'planning','seq':self.xyz_seq,'target':target,'speed_mm_s':float(data['speed_mm_s']),
                             'message':'正在规划完整相对路径' if shortcut else '正在规划 XYZ 合成直线路径',
                             'shortcut':shortcut,'client':self.xyz_client,'position_tolerance':tolerance}
+        if shortcut == arm_bridge.gripper_local_z.ACTION:
+            self.xyz_operation['speed_deg_s'] = spin_speed
         command={'seq':self.xyz_seq,'target':target}
         if waypoints:command['waypoints']=[self._target_pose(p).pose for p in waypoints]
         self.plan_target(command)

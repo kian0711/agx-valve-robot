@@ -812,8 +812,11 @@ class Bridge(Node):
                 duration_s = self._retime_plan(self.preview_desired_duration)
             self.preview_desired_duration = 0.0
             if getattr(self,'xyz_active',False) and self.xyz_operation.get('shortcut') in SLOW_X_ACTIONS:
-                from agx_arm_bridge.base_x_lower import retime
-                duration_s = retime(trajectory, actual, JOINT_LIMITS, model_speed_limits())
+                from agx_arm_bridge.base_x_lower import MAX_JOINT_SPEED_DEG_S, retime
+                speed = MAX_JOINT_SPEED_DEG_S
+                if self.xyz_operation['shortcut'] == gripper_local_z.ACTION:
+                    speed = self.xyz_operation.get('speed_deg_s', speed)
+                duration_s = retime(trajectory, actual, JOINT_LIMITS, model_speed_limits(), speed_deg_s=speed)
             if getattr(self,'xyz_active',False):
                 from agx_arm_bridge.xyz_move import xyz_joint_velocity_limits
                 validate_xyz_joint_path(trajectory, JOINT_LIMITS, self.xyz_sample_step, xyz_joint_velocity_limits(), enforce_sample_jump=False)
