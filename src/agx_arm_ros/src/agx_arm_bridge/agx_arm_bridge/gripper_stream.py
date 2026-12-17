@@ -30,6 +30,28 @@ class Stream:
         self.enable_deadline = 0.
         self.frames_sent = 0
         self.last_sent_target = None
+        self.settled_since = self.settled_at = None
+        self.settled_width = None
+
+    def observe_hold(self, width, stamp, now):
+        """Observe fresh feedback only. Never send a frame while holding."""
+        if not math.isfinite(width) or not 0 <= now - stamp <= .2:
+            self.settled_since = self.settled_at = None
+            return
+        if (self.settled_at is None or not 0 <= stamp - self.settled_at <= .18
+                or abs(width - self.settled_width) > .1):
+            self.settled_since, self.settled_width = stamp, width
+        self.settled_at = stamp
+
+    def settled_for_release(self, width, stamp, now):
+        # Under load the jaws can settle towards the commanded hold target.
+        # Keep both ends bounded; never follow a slowly slipping object.
+        self.observe_hold(width, stamp, now)
+        if self.anchor is None or self.target is None or self.settled_since is None:
+            return False
+        return (stamp - self.settled_since >= .2
+                and min(self.anchor, self.target) - .5 <= width <= max(self.anchor, self.target) + .5
+                and abs(width - self.anchor) <= 1.5 and abs(width - self.target) <= 1.5)
 
     def command(self, owner, seq, velocity, width, maximum, lead, now):
         if not isinstance(owner, str) or not 1 <= len(owner) <= 100:
@@ -74,6 +96,7 @@ class Stream:
             if len(self.blocked_owners) > 256:
                 raise ValueError('too many expired sessions; restart controller')
         self.active = False
+        self.settled_since = self.settled_at = None
         self.velocity = 0.
         if self.contact and (self.anchor is None or abs(width - self.anchor) > .5
                              or abs(width - self.target) > self.lead + .2):
@@ -153,12 +176,12 @@ def handle(node, data):
         width, seq = status.width * 1000., data.get('seq')
         if (velocity != 0 or was_active or waiting_enable or stream.failure
                 or not status.driver_enable_status or not stream.contact
-                or not 0 <= now - node.gripper_at <= .2
                 or not stream.owner or not stream.owner.startswith('g11-gripper-')
                 or data.get('client') != stream.owner or type(seq) is not int or seq <= stream.seq
-                or stream.anchor is None or not 0 <= width <= 100
-                or abs(width - stream.anchor) > .5):
-            raise ValueError('放松需要已确认的稳定夹持及旋钮回中')
+                or not 0 <= width <= 100):
+            raise ValueError('夹持会话已变化，请重新确认夹持及旋钮回中')
+        if not stream.settled_for_release(width, node.gripper_at, now):
+            raise ValueError('夹持开口仍在变化或超出保持范围，未放松')
         if not width + 5. <= (node.gripper_max_mm or 30.) <= 100.:
             raise ValueError('剩余开口不足 5 mm')
         node.gripper_command(dict(target_mm=width + 5., force_n=.5, seq=seq), allow_enable=False)
@@ -187,7 +210,15 @@ def handle(node, data):
 
 def tick(node, now):
     stream = getattr(node, 'gripper_stream', None)
-    if stream is None or not stream.active:
+    if stream is None:
+        return
+    if not stream.active:
+        if stream.contact:
+            status = node.gripper_status
+            if status is not None and status.driver_enable_status:
+                stream.observe_hold(status.width * 1000., node.gripper_at, now)
+            else:
+                stream.settled_since = stream.settled_at = None
         return
     try:
         node._healthy()

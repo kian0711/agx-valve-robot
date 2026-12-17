@@ -223,20 +223,25 @@ def test_sustained_load_only_boosts_away_from_closed_stop():
             assert s.command('a', 12, 0, width, 100, 5, 10.6)[1] == MAX_FORCE
 
 
-def held_node(monkeypatch):
+def held_node(monkeypatch, width=30.):
     monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic', lambda: 11.)
     n = node()
     n.gripper_stream = s = grasp()
     n.gripper_at = 11.
     s.command('a', 11, 0, 30, 100, 5, 10.5)
     s.owner = 'g11-gripper-test'
+    n.gripper_status = n._gripper_ready.return_value
+    n.gripper_status.width = width / 1000.
+    for at in (10.7, 10.8, 10.9, 11.):
+        n.gripper_at = at
+        tick(n, at)
+    n._send_gripper_can.assert_not_called()
     n.gripper_command = Mock(side_effect=lambda *a, **kw: setattr(n, 'gripper_stream', None))
     return n, dict(request(11), client=s.owner, velocity_mm_s=0, seq=12, release_grasp=True)
 
 
 def test_relax_once_relative_to_measured_width(monkeypatch):
-    n, data = held_node(monkeypatch)
-    n._gripper_ready.return_value.width = .0302
+    n, data = held_node(monkeypatch, 30.2)
     handle(n, data)
     n.gripper_command.assert_called_once_with(dict(target_mm=pytest.approx(35.2), force_n=.5, seq=12),
                                               allow_enable=False)
@@ -279,3 +284,31 @@ def test_single_stale_feedback_cannot_trigger_force_boost():
 
 def test_contact_limits_remaining_closing_travel():
     assert grasp().target >= 29.
+
+
+@pytest.mark.parametrize('width', [36.858, 36.922, 36.485])
+def test_loaded_grip_settles_toward_target_then_opens_from_actual_width(monkeypatch, width):
+    n, data = held_node(monkeypatch, width)
+    n.gripper_stream.anchor, n.gripper_stream.target = 37.396, 36.396
+    handle(n, data)
+    n.gripper_command.assert_called_once_with(dict(target_mm=pytest.approx(width + 5.), force_n=.5, seq=12),
+                                              allow_enable=False)
+
+
+@pytest.mark.parametrize('reason', ['still_moving', 'stable_slip', 'frozen_stamp', 'feedback_gap', 'disabled'])
+def test_release_requires_recent_stable_samples_inside_grasp_envelope(monkeypatch, reason):
+    n, data = held_node(monkeypatch, 28. if reason == 'stable_slip' else 30.)
+    if reason == 'still_moving':
+        n.gripper_status.width = .0296
+    if reason == 'frozen_stamp':
+        n.gripper_at = 10.5
+    if reason == 'feedback_gap':
+        n.gripper_stream.settled_at = 10.6
+    if reason == 'disabled':
+        n.gripper_status.driver_enable_status = False
+        tick(n, 11.)
+        n.gripper_status.driver_enable_status = True
+    with pytest.raises(ValueError, match='保持范围'):
+        handle(n, data)
+    n.gripper_command.assert_not_called()
+    n._send_gripper_can.assert_not_called()
