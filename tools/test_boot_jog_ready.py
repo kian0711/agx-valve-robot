@@ -157,6 +157,58 @@ class BootJogReadyTests(unittest.TestCase):
         with patch.object(time, 'monotonic', return_value=seconds):
             self.home.tick()
 
+    def test_waits_for_completion_before_reading_final_snapshot(self):
+        self.home.completed('home')
+        self.bridge.arm_status.reset_mock()
+        self.bridge.recovery['active'] = True
+        self.observe(0)
+        self.bridge.arm_status.assert_not_called()
+        self.bridge.recovery['active'] = False
+        for i in range(8):
+            self.observe(1 + i * .12)
+        self.assertEqual(self.phase(), 'ready')
+        self.bridge.recover_arm.assert_called_once()
+
+    def planning_lag(self):
+        self.arm.update(execution_ready=False, control_mode_fresh=True, control_mode=1,
+                        enabled_result=True, joint_ready=True, limit_recovery={'phase':'idle'})
+        self.arm['telemetry'].update(arm_status=0, moveit=True, arm_jog_ready=False)
+
+    def test_planning_must_realign_then_complete_a_new_quiet_window(self):
+        self.home.completed('home')
+        for i in range(5):
+            self.observe(i * .12)
+        self.planning_lag()
+        self.observe(.6)
+        self.assertEqual(self.phase(), 'preparing_jog')
+        self.arm.update(execution_ready=True)
+        self.arm['telemetry']['arm_jog_ready'] = True
+        self.observe(.75)
+        self.assertEqual(self.phase(), 'preparing_jog')
+        for i in range(1, 8):
+            self.observe(.75 + i * .12)
+        self.assertEqual(self.phase(), 'ready')
+        self.bridge.recover_arm.assert_called_once()
+
+    def test_planning_lag_never_retries_motion_or_extends_deadline(self):
+        self.home.completed('home')
+        self.planning_lag()
+        self.observe(0)
+        self.observe(8.1)
+        self.assertEqual(self.phase(), 'failed')
+        self.bridge.recover_arm.assert_called_once()
+        self.bridge.announce_boot_home.assert_not_called()
+
+    def test_fault_during_alignment_fails_immediately(self):
+        self.home.completed('home')
+        self.planning_lag()
+        self.observe(0)
+        self.arm['telemetry']['gripper']['fault'] = True
+        self.observe(.12)
+        self.assertEqual(self.phase(), 'failed')
+        self.assertIn('夹爪', json.loads(self.state.read_text())['message'])
+        self.bridge.recover_arm.assert_called_once()
+
     def test_velocity_spikes_require_quiet_endpoints_and_stable_positions(self):
         self.home.completed('home')
         self.arm['travel_ready'] = False

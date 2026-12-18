@@ -106,12 +106,29 @@ class BootHome:
                 recovery.get('phase') != 'done' or recovery.get('pose_id') != task['pose_id']
                 or recovery.get('client') != 'boot-jog-ready' or recovery.get('seq') != task['seq']):
             reason = '回位任务未确认到达指定准备位'
-        elif (not t.get('fresh') or t.get('error') or not arm.get('execution_ready')
-              or (t.get('gripper') or {}).get('fault') or auto_home_paused_for_can()
-              or any(t.get(k) for k in ('busy','holding','controller_active','stop_pending'))):
-            reason = '反馈、控制状态或通信检查未通过'
+        elif not t.get('fresh') or t.get('error') or t.get('arm_status', 0) != 0:
+            reason = '机械臂反馈过期或驱动异常'
+        elif (t.get('gripper') or {}).get('fault'):
+            reason = '夹爪报告故障'
+        elif auto_home_paused_for_can():
+            reason = 'CAN 通信或维护检查未通过'
+        elif any(t.get(k) for k in ('busy','holding','controller_active','stop_pending')):
+            reason = '运动控制仍占用或尚未确认停止'
         elif not reached:
             reason = '关节位置与准备位偏差超过 0.15° 或反馈不完整'
+        elif not arm.get('execution_ready'):
+            # Only wait for planning to catch up on an otherwise healthy,
+            # completed return. Do not reuse earlier quiet data or issue motion.
+            if (not task.get('verify_only') and now - started < 8.
+                    and arm.get('control_mode_fresh') and arm.get('control_mode') == 1
+                    and arm.get('enabled_result') is True and arm.get('joint_ready')
+                    and t.get('arm_status') == 0 and t.get('moveit')
+                    and not t.get('arm_jog_ready') and not arm.get('reseed_required')
+                    and not arm.get('teach_active') and not arm.get('teach_pending')
+                    and (arm.get('limit_recovery') or {}).get('phase') in ('idle','done')):
+                task.pop('window', None)
+                return
+            reason = '执行条件未就绪：' + str(arm.get('planning_reason') or '请核对使能、控制模式及规划状态')[:120]
         elif now - started >= 8.:
             reason = '8 秒内未确认七关节停稳'
         else:
@@ -159,10 +176,15 @@ class BootHome:
         gate = boot_status()
         if gate['phase'] == 'disabled': return
         b = self.web.bridge
-        arm = b.arm_status(); t = arm.get('telemetry') or {}
         if gate['phase'] == 'preparing_jog':
-            self._wait_jog_prepare(arm)
+            # Read the final snapshot *after* observing completion. Otherwise
+            # a transition during arm_status() can verify a still-moving sample.
+            if (self.jog_prepare and not self.jog_prepare.get('verify_only')
+                    and b.recovery.get('active')):
+                return
+            self._wait_jog_prepare(b.arm_status())
             return
+        arm = b.arm_status(); t = arm.get('telemetry') or {}
         if gate.get('alignment_failed') and not b.recovery['active']:
             # Driver startup/offline transitions cannot acknowledge a refused SDK step.
             return
@@ -362,8 +384,9 @@ class BootHome:
 
     def run(self):
         while True:
-            checking = self.jog_prepare is not None and 'checking_since' in self.jog_prepare
-            if self.web._worker_stop.wait(.12 if checking else 1.):
+            # Poll the in-memory task flag, without fetching full snapshots
+            # while the wrist is unfolding.
+            if self.web._worker_stop.wait(.12 if self.jog_prepare is not None else 1.):
                 return
             try:
                 self.tick()

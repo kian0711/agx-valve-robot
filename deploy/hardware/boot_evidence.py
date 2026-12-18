@@ -25,9 +25,15 @@ def arm_evidence():
         if (t.get('fresh') is not True or
                 not all(type(q) in (float, int) and math.isfinite(q) for q in values)):
             return {'fresh': False}
+        home = status.get('boot_home') or {}
+        jaw = t.get('gripper') or {}
         return {'fresh': True, 'joint_deg': [round(math.degrees(q), 3) for q in values],
                 'arm_status': t.get('arm_status'), 'controller_active': t.get('controller_active'),
-                'phase': (status.get('boot_home') or {}).get('phase')}
+                'phase': home.get('phase'),
+                'boot_failure': str(home.get('message') or '')[:200] if home.get('phase') == 'failed' else None,
+                'execution_ready': status.get('execution_ready'),
+                'gripper': {k: jaw.get(k) for k in ('fresh', 'enabled', 'fault', 'stall_protected',
+                            'width_mm', 'force_n', 'grasp_holding', 'stream_target_mm')}}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {'fresh': False}
 

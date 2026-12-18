@@ -44,6 +44,15 @@ def test_no_force_stall_is_not_declared_success():
             t=10+n*.05;s.command('a',n+1,-20,30,100,5,t);s.tick(30,0,t)
     assert not s.contact
 
+def test_opening_obstruction_does_not_report_missing_grasp():
+    s=start(v=20)
+    with pytest.raises(ValueError,match='张开受阻.*30.00 mm.*35.00 mm') as exc:
+        for n in range(1,30):
+            t=10+n*.05
+            s.command('a',n+1,20,30,100,5,t)
+            s.tick(30,0,t)
+    assert '夹持力' not in str(exc.value) and not s.contact
+
 def test_disconnect_stops_and_old_session_cannot_resume():
     s=start();s.tick(30,0,10.05)
     assert s.tick(29.8,0,10.4)==(29.8,1)
@@ -312,3 +321,37 @@ def test_release_requires_recent_stable_samples_inside_grasp_envelope(monkeypatc
         handle(n, data)
     n.gripper_command.assert_not_called()
     n._send_gripper_can.assert_not_called()
+
+
+def test_relax_then_fresh_g11_close_after_arrival(monkeypatch):
+    """No motion on release alone and no old hold force on a new close."""
+    from agx_arm_bridge.arm_bridge import Bridge
+    n, data = held_node(monkeypatch)
+    n.busy = None
+    n._gripper_frame = Mock()
+    n.gripper_command = lambda *a, **kw: Bridge.gripper_command(n, *a, **kw)
+    handle(n, data)
+    n._send_gripper_can.assert_called_once_with(35., .5)
+    assert n.gripper_stream is None and n.gripper_busy
+    # Supply a settled arrival from the simulated drive, then a new operator input.
+    n.gripper_status.width = .035
+    n.gripper_busy = False
+    n._send_gripper_can.reset_mock()
+    tick(n, 11.)
+    n._send_gripper_can.assert_not_called()
+    clock = [12.]
+    monkeypatch.setattr('agx_arm_bridge.gripper_stream.time.monotonic', lambda: clock[0])
+    n.gripper_status.force = 0.
+    for i in range(50):
+        now = 12. + i * .06
+        clock[0] = n.gripper_at = now
+        handle(n, dict(request(now), client='g11-gripper-next', seq=100+i))
+        if not i:
+            continue
+        tick(n, now)
+        target, force = n._send_gripper_can.call_args.args
+        assert force == 1. and 0 <= target <= n.gripper_status.width * 1000 + 1e-6
+        n.gripper_status.width = target / 1000.
+    assert target == 0. and not n.gripper_stream.contact
+    handle(n, dict(request(now), client='g11-gripper-next', seq=150, velocity_mm_s=0))
+    assert not n.gripper_busy and not n.gripper_stream.active

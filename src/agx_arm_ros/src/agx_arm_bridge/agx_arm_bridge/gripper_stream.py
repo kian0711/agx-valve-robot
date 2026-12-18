@@ -141,7 +141,9 @@ class Stream:
                 raise ValueError("夹持位置发生变化，请重新确认抓取")
             return self.target, MAX_FORCE
         if abs(self.target - width) >= .8 and stationary > 1.0:
-            raise ValueError('夹爪停止移动但未确认夹持力，请检查实物')
+            reason = ('夹爪闭合受阻，未确认夹持力' if self.velocity < 0 else '夹爪张开受阻')
+            raise ValueError(f'{reason}，实测 {width:.2f} mm，目标 {self.target:.2f} mm，'
+                             f'力反馈 {effort:.2f} N，请检查实物')
         self.target = min(self.maximum, max(0., self.target + self.velocity * dt))
         self.target = min(width + self.lead, max(width - self.lead, self.target))
         return self.target, APPROACH_FORCE if self.velocity < 0 else 1.0
