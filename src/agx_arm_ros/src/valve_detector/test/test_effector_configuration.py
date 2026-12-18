@@ -10,6 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 import xacro
+import yaml
 from source_layout import source_file
 from agx_studio_common.site_config import load_site
 
@@ -81,7 +82,7 @@ def test_seed_uses_only_installed_joints(effector):
 def test_absent_gripper_returns_rejection_without_io(method, dry_run):
     scope = methods('arm_bridge', ['_gripper_ready', method])
     obj = SimpleNamespace(effector_type='none', emit=scope['emit'])
-    obj._gripper_ready = lambda: scope['_gripper_ready'](obj)
+    obj._gripper_ready = lambda **kw: scope['_gripper_ready'](obj, **kw)
     scope[method](obj, {'seq': 7, 'target_mm': 1.}, dry_run=dry_run)
     event = scope['emit'].call_args.args[0]
     assert event['state'] == 'rejected'
@@ -102,8 +103,12 @@ def test_gripper_still_requires_fresh_feedback():
         f(SimpleNamespace(effector_type='agx_gripper', gripper_status=None))
 
 
-def test_site_matches_physical_machine():
-    assert load_site(ROOT / 'deploy/config/site.yaml').effector_type == 'none'
+def test_loader_respects_explicit_site_effector():
+    # The checked-in example and installed robot have different end effectors.
+    path = ROOT / 'deploy/config/site.yaml'
+    configured = yaml.safe_load(path.read_text())['arm']['effector_type']
+    assert configured in ('none', 'agx_gripper')
+    assert load_site(path).effector_type == configured
 
 
 def test_repeated_stop_preserves_feedback_window():

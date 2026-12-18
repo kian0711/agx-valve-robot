@@ -232,10 +232,31 @@ class Bridge(Node):
 
     def _load_gripper_range(self):
         # Read-only CAN query off the ROS executor: never starve live feedback.
-        try:
-            self.gripper_max_mm = self._configured_gripper_max_mm()
-        except Exception:
-            self.get_logger().warning("Gripper range unavailable; retaining conservative limit")
+        # The independent boot check also asks for 0x47E. If our first
+        # enquiry misses it, leave a quiet interval before one bounded retry.
+        def idle():
+            return (self.gripper_max_mm is None and getattr(self, "gripper_seq", None) is None
+                    and not self.gripper_busy and not self.gripper_action_active
+                    and getattr(self, "gripper_stream", None) is None)
+
+        for attempt in range(2):
+            if attempt:
+                time.sleep(1.2)
+            if not idle():
+                return
+            try:
+                maximum = self._configured_gripper_max_mm()
+            except Exception:
+                if attempt:
+                    self.get_logger().warning("Gripper range unavailable; retaining conservative limit")
+                else:
+                    self.get_logger().warning("Gripper range enquiry failed; rechecking once at startup")
+                continue
+            # Do not expand the live limit after a user command, including
+            # a command started and completed while the CAN query was pending.
+            if idle() and maximum in (70., 100.):
+                self.gripper_max_mm = maximum
+            return
 
     def _on_tcp(self, msg):
         self.tcp = msg

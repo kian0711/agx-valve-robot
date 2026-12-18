@@ -355,3 +355,34 @@ def test_relax_then_fresh_g11_close_after_arrival(monkeypatch):
     assert target == 0. and not n.gripper_stream.contact
     handle(n, dict(request(now), client='g11-gripper-next', seq=150, velocity_mm_s=0))
     assert not n.gripper_busy and not n.gripper_stream.active
+
+
+@pytest.mark.parametrize("answers,expected", [
+    ([70.], 70.), ([ValueError(), 100.], 100.), ([OSError(), ValueError()], None),
+])
+def test_boot_range_recheck_is_bounded_and_read_only(monkeypatch, answers, expected):
+    from agx_arm_bridge.arm_bridge import Bridge
+    n = node()
+    n.gripper_max_mm = n.gripper_seq = None
+    n.get_logger = Mock()
+    n._configured_gripper_max_mm = Mock(side_effect=answers)
+    pause = Mock()
+    monkeypatch.setattr('agx_arm_bridge.arm_bridge.time.sleep', pause)
+    Bridge._load_gripper_range(n)
+    assert n.gripper_max_mm == expected
+    assert n._configured_gripper_max_mm.call_count == len(answers)
+    assert pause.call_count == len(answers) - 1
+    n._send_gripper_can.assert_not_called()
+
+
+def test_range_reply_cannot_change_an_operator_session():
+    from agx_arm_bridge.arm_bridge import Bridge
+    n = node()
+    n.gripper_max_mm = n.gripper_seq = None
+    def raced():
+        n.gripper_seq = 1
+        return 100.
+    n._configured_gripper_max_mm = raced
+    Bridge._load_gripper_range(n)
+    assert n.gripper_max_mm is None
+    n._send_gripper_can.assert_not_called()
